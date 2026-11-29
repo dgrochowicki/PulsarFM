@@ -326,21 +326,42 @@
     .pop.about-pop { left: 24px; right: 24px; width: auto; top: calc(env(safe-area-inset-top) + 50px); max-height: calc(100dvh - 140px); overflow: auto; }
     .pop.about-pop.center { left: 24px; top: 50%; translate: 0 -50%; }
     .top { padding: calc(env(safe-area-inset-top) + 24px) 24px 0; }
-    .bar { left: 24px; right: 24px; bottom: calc(env(safe-area-inset-bottom) + 10px); gap: 6px; }
-    .play, .station .ico { width: 48px; height: 48px; }
-    .station { flex: 1; width: auto; min-width: 0; height: 64px; padding-right: 8px; }
-    .st-main { padding-left: 18px; gap: 18px; }
+    /* Odtwarzacz na telefonie wg projektu autora (Figma, 29.11.2026): na całą szerokość, #121212, 66 px nad dolną krawędzią,
+       górne rogi 18; nad nim gradient 68 px do #121212 przy 50%, żeby przyciski i napisy nad odtwarzaczem były czytelne. */
+    .bar { left: 0; right: 0; bottom: 0; height: calc(66px + env(safe-area-inset-bottom)); padding: 12px 12px env(safe-area-inset-bottom);
+      background: #121212; border-radius: 18px 18px 0 0; align-items: flex-start; justify-content: stretch; gap: 0; pointer-events: auto; }
+    .bar::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 68px; pointer-events: none;
+      background: linear-gradient(rgba(18,18,18,0), rgba(18,18,18,0.5)); }
+    .station.tile { flex: 1; width: auto; min-width: 0; height: 42px; padding: 0; gap: 0; background: none; box-shadow: none; border-radius: 0; }
+    .st-main { padding: 0; gap: 10px; }
+    .st-main > .dot { display: none; } /* punkt pulsara jest na okładce */
+    /* Okładka: żywy marmur w kolorach pulsara (drawCover), na środku punkt, który błyska z pulsarem. */
+    .cover { position: relative; width: 42px; height: 42px; border-radius: 12px; overflow: hidden; flex: 0 0 auto; background: #1b0609; }
+    .cover canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    .cover::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 19px rgba(27,6,9,0.25); }
+    .cover i { position: absolute; z-index: 1; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff;
+      box-shadow: 0 0 0 2px rgba(255,255,255,0.3), 0 0 2px 3px rgba(255,244,220,0.9); }
+    .st-main b { font: 500 15px/18px "JetBrains Mono", ui-monospace, Menlo, monospace; letter-spacing: -0.01em; margin-top: 2px; }
+    .st-main .t div { font: 12px/15px "JetBrains Mono", ui-monospace, Menlo, monospace; letter-spacing: -0.02em; color: rgba(255,255,255,0.7); margin-top: 1px; }
+    .st-main .t div i { font-style: normal; font-size: 11px; color: rgba(255,255,255,0.4); margin: 0 6px; }
+    .st-main .t div .per { color: rgba(255,255,255,0.4); }
+    .pico { width: 42px; height: 42px; padding: 0; border: 1px solid transparent; border-radius: 12px; background: none; color: rgba(255,255,255,0.5);
+      display: grid; place-items: center; flex: 0 0 auto; cursor: pointer; }
+    .pico svg { width: 18px; height: 18px; }
+    .pico[aria-pressed="true"] { border-color: rgba(255,255,255,0.14); color: rgba(255,255,255,0.8); }
+    .play { width: 42px; height: 42px; border-radius: 12px; background: rgba(255,255,255,0.3); color: #fff; box-shadow: inset 0 0 19px rgba(27,6,9,0.25); order: 2; }
+    .play svg { width: 16px; height: 16px; }
     :root { --player-w: auto; }
     /* Projekt autora na telefon (9.11.2026): pasek Live pod nazwą na całą szerokość, nad odtwarzaczem rząd trzech małych przycisków:
        dane ze Słońca | wybór obrazu (na mapie Auto) | przejście mapa/obraz. Nad nim same pomiary; klik pokazuje podpisy. */
     .livebar { left: 24px; right: 24px; width: auto; transform: none; top: calc(env(safe-area-inset-top) + 50px); font-size: 13px; } /* 4 px pod nazwą (autor) */
     .livebar .lb-r { color: var(--dim); }
-    .side { left: 24px; right: 24px; width: auto; transform: none; bottom: calc(env(safe-area-inset-bottom) + 86px); }
+    .side { left: 24px; right: 24px; width: auto; transform: none; bottom: calc(env(safe-area-inset-bottom) + 78px); }
     .side .sq { height: 30px; }
     #sideAuto { font-size: 11.5px; }
     .info-pop { max-height: 62vh; }
-    .st-main .t div, .st-main .bpm { font-size: 11px; } /* autor, 9.11.2026 */
     .stats { left: 24px; right: 24px; top: auto; bottom: calc(env(safe-area-inset-bottom) + 126px); transform: none; width: auto; grid-template-columns: repeat(5, 1fr); gap: 5px; align-items: end; }
+    .stats { bottom: calc(env(safe-area-inset-bottom) + 118px); }
     body:not(.data-on) .stats { transform: translateY(12px); }
     .stat { padding: 8px 4px; border-radius: 14px; text-align: center; }
     /* Same pomiary; kolor mówi, jak mocno (żółty → czerwony; Bz różowy, Kp zielony jak w obrazie). */
@@ -455,13 +476,14 @@
   <div class="bar">
     <div class="station tile">
       <button class="st-main" id="stMain" type="button" aria-haspopup="true" aria-expanded="false" title="About this pulsar">
+        <span class="cover m-only" id="cover" aria-hidden="true"><i id="coverDot"></i></span>
         <span class="dot" id="psrDot"></span>
         <span class="t"><b id="psrName">PSR B0329+54</b><div id="psrLine"></div></span>
       </button>
       <canvas class="pwave d-only" id="pWave" aria-hidden="true"></canvas>
       <button class="ico" id="psrBtn" type="button" title="Choose a pulsar" aria-label="Choose a pulsar"></button>
       <button class="play" id="play" type="button" aria-label="Play" title="Play"></button>
-      <button class="pico d-only" id="shuffleBtn" type="button" aria-pressed="false" title="Shuffle · changes every 3 min" aria-label="Shuffle"></button>
+      <button class="pico" id="shuffleBtn" type="button" aria-pressed="false" title="Shuffle · changes every 3 min" aria-label="Shuffle"></button>
       <button class="pico d-only" id="autoBtn" type="button" aria-pressed="false" title="Auto · highest pulsar in your sky" aria-label="Auto"></button>
       <span class="psep d-only"></span>
       <div class="vseg d-only" role="group" aria-label="View">
@@ -2244,11 +2266,12 @@ const frameMs = () => 1000 / (playing ? 30 : 15);
 let lastT = performance.now();
 // Kropka w pasku miga jak pulsar na mapie: wolny błyska i gaśnie w swoim okresie, szybki drga.
 // Błysk liczony od ostatniego impulsu, więc przy grze zgadza się z dźwiękiem.
-const dotEl = document.getElementById("psrDot");
+const dotEl = document.getElementById("psrDot"), coverDot = document.getElementById("coverDot");
 function dotGlow(now) {
   const glow = psr.P < 0.2 ? 0.55 + 0.25 * Math.sin(now * 40) : Math.exp(-Math.max(0, now - (vis.pulseAt || 0)) / psr.P * 9);
   dotEl.style.opacity = (0.45 + 0.55 * glow).toFixed(2);
   dotEl.style.boxShadow = `0 0 ${(4 + glow * 10).toFixed(1)}px rgba(255,214,140,${(0.25 + glow * 0.6).toFixed(2)})`;
+  if (coverDot && coverDot.offsetWidth) coverDot.style.opacity = (0.6 + 0.4 * glow).toFixed(2);
 }
 // Słupki w odtwarzaczu (komputer), jak analizator widma w radiu (autor, 19.11.2026): każdy słupek stoi w miejscu i ma swoje pasmo,
 // basy z lewej, góra z prawej (pasma rozłożone jak słuch, logarytmicznie). Szybko rosną, wolno opadają. Bez grania płaska, szara linia.
@@ -2294,6 +2317,7 @@ function frame(t) {
   }
   dotGlow(t / 1000);
   drawPlayerWave(t);
+  drawCover(dt);
   // Mapa zakrywa scenę, więc nie ma po co jej rysować.
   if (sheetOpen) syncSkyMarks();
   else {
@@ -2763,9 +2787,15 @@ function makeShader(frag, names) {
 const hexRGB = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16) / 255);
 // Rozmiar, paleta pulsara (przejście 2 s) i czas; potem styl ustawia swoje dane, rysuje i kładzie obraz na scenę.
 function runShader(S, dt, speed, set) {
-  const { c, gl, U } = S;
   // Około 960 px szerokości wystarcza: obraz jest miękki, a pełna rozdzielczość kosztuje kilka razy więcej.
-  const k = Math.min(1, 960 / W), w = Math.round(W * k), h = Math.round(H * k);
+  const k = Math.min(1, 960 / W);
+  shaderFrame(S, Math.round(W * k), Math.round(H * k), dt, speed, set);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(S.c, 0, 0, W, H);
+}
+// Rysuje jedną klatkę shadera na jego własnym płótnie (scena albo okładka w odtwarzaczu).
+function shaderFrame(S, w, h, dt, speed, set) {
+  const { c, gl, U } = S;
   if (c.width !== w || c.height !== h) { c.width = w; c.height = h; gl.viewport(0, 0, w, h); }
   const want = (MARBLE_PAL[psr.genre] || MARBLE_PAL.ambient).map(hexRGB);
   if (!S.pal) S.pal = want.map((x) => x.slice());
@@ -2775,10 +2805,23 @@ function runShader(S, dt, speed, set) {
   gl.uniform2f(U.R, w, h); gl.uniform1f(U.T, S.t);
   set(gl, U);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
-  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(c, 0, 0, W, H);
 }
 const MARBLE = makeShader(MARBLE_FRAG, ["beat", "warp", "dark", "flare"]);
+// Okładka w odtwarzaczu na telefonie (projekt autora, 29.11.2026): ten sam marmur w kolorach pulsara, własny mały kontekst
+// 84 × 84 px, więc płynie także na mapie (scena wtedy stoi), a kosztuje tyle co nic. Tworzona dopiero, gdy okładka jest widoczna.
+let COVER = null;
+const coverEl = $("cover");
+function drawCover(dt) {
+  if (!coverEl || !coverEl.offsetWidth) return;
+  if (!COVER) { COVER = makeShader(MARBLE_FRAG, ["beat", "warp", "dark", "flare"]) || false; if (COVER) coverEl.prepend(COVER.c); }
+  if (!COVER) return;
+  shaderFrame(COVER, 84, 84, dt, map(cur.wind, 300, 800, 0.35, 1.3), (gl, U) => {
+    gl.uniform1f(U.beat, Math.min(1, vis.pulseT * 0.8 + vis.beatT));
+    gl.uniform1f(U.warp, map(cur.dens, 1, 20, 1.5, 3.2));
+    gl.uniform1f(U.dark, southward());
+    gl.uniform1f(U.flare, Math.min(1, vis.flareT * 0.6));
+  });
+}
 function drawMarble(L, dt, time) {
   if (!MARBLE) return drawRidges(L, dt, time); // bez WebGL zostają Grzbiety
   runShader(MARBLE, dt, map(cur.wind, 300, 800, 0.35, 1.3), (gl, U) => {
@@ -3087,7 +3130,8 @@ function renderCard() {
   const g = GENRES[psr.genre];
   const tempo = g.flashes ? `${fmt(1 / psr.P, 1)} flashes/s` : `${f.bpm} BPM`;
   const dTempo = g.flashes ? `${fmt(1 / psr.P, 1)} FLASHES/s` : `${f.bpm} BPM`;
-  $("psrLine").innerHTML = `<span class="m-only">${g.label}${g.silent ? "" : `<span class="bpm">${tempo}</span>`}<span class="bpm">Rotation: ${f.per}</span></span>`
+  // Telefon (projekt autora, 29.11.2026): „AMBIENT • 84 BPM • 0.71 s”, okres przygaszony.
+  $("psrLine").innerHTML = `<span class="m-only">${g.label.toUpperCase()}${g.silent ? "" : `<i>•</i>${tempo}`}<i>•</i><span class="per">${f.per}</span></span>`
     + `<span class="d-only">${g.label.toUpperCase()}${g.silent ? "" : ` · ${dTempo}`}</span>`; // bez Rotation (autor, 19.11.2026): jest na karcie pulsara
 }
 
