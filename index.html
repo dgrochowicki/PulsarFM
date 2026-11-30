@@ -3166,7 +3166,7 @@ function updateAutoButton() {
 // Shuffle (pomysł autora 18.11.2026, menu 26.11.2026): co 3 minuty grania inny pulsar, przejście jak przy zmianie stacji (3 s).
 // Wyklucza się z Auto; ręczny wybór pulsara wyłącza oba. Pod ?dev co 30 s, żeby dało się sprawdzić.
 const SHUFFLE_S = () => (devMode ? 30 : 180);
-let shuffleOn = false, shuffleLeft = 180;
+let shuffleOn = false, shuffleLeft = 180, shufflePending = false; // pending: Shuffle włączony w czasie Stop, Play zacznie od losowego (jak w Spotify, autor 30.11.2026)
 const shuffleRecent = [];
 function shuffleNext() {
   shuffleRecent.push(psr); if (shuffleRecent.length > 4) shuffleRecent.shift();
@@ -3175,7 +3175,7 @@ function shuffleNext() {
   selectPulsar(pool[Math.floor(Math.random() * pool.length)]);
 }
 function setPlayMode(m) { // "shuffle" | "auto" | null
-  shuffleOn = m === "shuffle"; shuffleLeft = SHUFFLE_S();
+  shuffleOn = m === "shuffle"; shuffleLeft = SHUFFLE_S(); shufflePending = shuffleOn && !playing;
   if (m === "auto") { if (!autoPulsar) enableAutoPulsar(); } else if (autoPulsar) disableAutoPulsar();
   updatePlayMode();
 }
@@ -3450,6 +3450,7 @@ $("play").onclick = async () => {
     if (!A) await initAudio();
     if (!playing) {
       clearTimeout(suspendTimer);
+      if (shuffleOn && shufflePending) { shufflePending = false; shuffleLeft = SHUFFLE_S(); shuffleNext(); }
       if (Tone.getContext().rawContext.state !== "running") await Tone.getContext().rawContext.resume();
       if (flushTail) { // pulsar zmieniony w czasie Stop: pogłos starego wygasa za zamkniętą bramką
         flushTail = false;
