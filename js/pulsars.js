@@ -1,0 +1,79 @@
+// ---------- Pulsary: katalog, tempo, tonacja ----------
+// ---------- Pulsary ----------
+// Okresy i położenia z literatury (katalog ATNF). ra w godzinach, dec w stopniach.
+// dist: odległość w kpc z katalogu ATNF (2.6.1, pole DIST), na karcie w latach świetlnych; desc: opis na karcie (autor, 18.11.2026).
+const PULSARS = [
+  { id: "B0329", genre: "ambient", name: "PSR B0329+54", short: "B0329+54", P: 0.714520, ra: 3.550, dec: 54.58,
+    dist: 1.68, desc: "The brightest pulsar in the northern sky, in the constellation Camelopardalis. Found in 1968, it is loud enough that radio amateurs with a big dish can hear its ticks themselves." },
+  { id: "B1919", genre: "choral", name: "PSR B1919+21", short: "B1919+21", P: 1.337302, ra: 19.362, dec: 21.88,
+    dist: 0.3, desc: "The first pulsar ever found. Jocelyn Bell Burnell spotted its pulses in 1967 at Cambridge; they were so regular that it was nicknamed LGM-1, for “little green men”. A plot of its pulses became the cover of Joy Division’s Unknown Pleasures." },
+  { id: "J2144", genre: "drone", name: "PSR J2144−3933", short: "J2144", P: 8.509827, ra: 21.737, dec: -39.57,
+    dist: 0.16, desc: "One of the slowest radio pulsars known: it turns once every 8.5 seconds. By theory a neutron star this slow should have stopped shining in radio waves long ago, yet it still does." },
+  { id: "Geminga", genre: "techno", name: "Geminga", short: "Geminga", P: 0.237099, ra: 6.565, dec: 17.77,
+    dist: 0.19, desc: "A neutron star in Gemini, bright in gamma rays and X-rays but almost silent in radio. Its name is a pun in Milanese dialect: “gh’è minga”, “it isn’t there”. About 300,000 years old and one of the nearest pulsars." },
+  { id: "B0950", genre: "deep", name: "PSR B0950+08", short: "B0950+08", P: 0.253065, ra: 9.886, dec: 7.93,
+    dist: 0.261, desc: "One of the nearest and brightest pulsars in the radio sky, found in 1968, the year after the first. It is old and calm: about 17 million years, judging by how slowly its spin winds down." },
+  { id: "Vela", genre: "vela", name: "Vela Pulsar", short: "Vela", P: 0.089328, ra: 8.589, dec: -45.18,
+    dist: 0.28, desc: "Born in a supernova about 11,000 years ago, it sits inside the Vela supernova remnant. It is the brightest pulsar in gamma rays and famous for its glitches: every few years it suddenly spins a little faster." },
+  { id: "Crab", genre: "crab", name: "Crab Pulsar", short: "Crab", P: 0.03374, ra: 5.576, dec: 22.01,
+    dist: 2.0, desc: "The heart of the Crab Nebula, left by a supernova that Chinese astronomers recorded in 1054. It shines from radio waves to gamma rays and powers the glow of the whole nebula." },
+  // Liquid przeniesiony z J0437 (autor, 17.11.2026): wolne pulsary grają zwykłe gatunki, szybkie dostaną muzykę eksperymentalną.
+  // Sam błyska 162,9 razy na minutę, bez mnożenia (autor: 81 BPM to hip-hop, nie liquid).
+  { id: "B2255", genre: "glass", name: "PSR B2255+58", short: "B2255+58", P: 0.368246, ra: 22.966, dec: 59.15,
+    dist: 3.0, desc: "A pulsar in Cepheus, so far north that it never sets over Europe. Found in 1972, it is about a million years old." },
+  // Hip-hop (autor, 19.11.2026): 91,9 błysku na minutę, każdy błysk to ćwierćnuta, bez mnożenia. Dane z ATNF 2.6.0.
+  { id: "B1706", genre: "hiphop", name: "PSR B1706−16", short: "B1706−16", P: 0.653061, ra: 17.157, dec: -16.68,
+    dist: 0.562, desc: "A pulsar in Ophiuchus, about a degree from the star Sabik. It turns 92 times a minute, the tempo of a classic hip-hop beat, and is about 1.6 million years old, judging by how fast its spin winds down." },
+  // Trip-hop (autor, 19.11.2026): 81,1 błysku na minutę, każdy błysk to ćwierćnuta. Dane z ATNF 2.6.0 (P0, DIST, AGE, VTRANS).
+  { id: "B1508", genre: "triphop", name: "PSR B1508+55", short: "B1508+55", P: 0.739682, ra: 15.157, dec: 55.53,
+    dist: 2.1, desc: "So far north that it never sets over Europe. It races through the Galaxy at nearly 1,000 km/s, one of the fastest-moving stars known. It turns 81 times a minute and is about 2.3 million years old." },
+  // Downtempo (autor, 19.11.2026): 63,6 błysku na minutę, każdy błysk to ćwierćnuta. Okres i odległość z ATNF 2.6.0 (zapytanie z 19.11.2026).
+  { id: "B0031", genre: "downtempo", name: "PSR B0031−07", short: "B0031−07", P: 0.94295, ra: 0.574, dec: -7.35,
+    dist: 1.03, desc: "A pulsar in Cetus, famous for switching off: it often falls silent for a while, and when it shines, its pulses drift across the beam in a few distinct patterns. It turns 64 times a minute." },
+  // Na mapie zostaje, ale nie gra, dopóki nie ma swojej eksperymentalnej muzyki.
+  { id: "J0437", genre: "orbit", name: "PSR J0437−4715", short: "J0437", P: 0.005757452, ra: 4.621, dec: -47.25, orbit: { pb: 5.7410459, t0: 54530.1722 }, // orbita z ATNF: okres w dniach, T0 w MJD
+    dist: 0.157, desc: "The nearest and brightest millisecond pulsar, spinning 174 times a second. It circles a white dwarf every 5.7 days and keeps time so precisely that astronomers use it to listen for gravitational waves." },
+  { id: "Ter5", genre: "terzan", name: "PSR J1748−2446ad", short: "Terzan 5", P: 0.00139595, ra: 17.810, dec: -24.77,
+    dist: 6.62, desc: "The fastest-spinning pulsar known: 716 turns a second. It lives in Terzan 5, a dense cluster of stars near the centre of our Galaxy, and circles a companion star every 26 hours." },
+];
+// Gdzie na orbicie jest teraz pulsar podwójny: 0–1 od periastronu, z prawdziwego czasu (MJD).
+const orbitPhase = (o) => (((Date.now() / 864e5 + 40587 - o.t0) / o.pb) % 1 + 1) % 1;
+const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+const NOTE_PL = { "C#": "Cis", "D#": "Dis", "F#": "Fis", "G#": "Gis", "A#": "B", B: "H" };
+
+// Wolny pulsar ustala tempo, szybki tonację i dokładne strojenie całego utworu.
+function musicFor(p) {
+  if (p.P >= 0.2) return { kind: "tempo", tr: 0, cents: 0, f: 1 / p.P };
+  const f = 1 / p.P;
+  const midi = 69 + 12 * Math.log2(f / 440);
+  const root = Math.round(midi);
+  let tr = (((root - 62) % 12) + 12) % 12; // względem D
+  if (tr > 6) tr -= 12;
+  const name = NOTE_NAMES[((root % 12) + 12) % 12];
+  return { kind: "tone", tr, cents: (midi - root) * 100, f, note: (NOTE_PL[name] || name) + (f < 30 ? "" : Math.floor(root / 12) - 1) };
+}
+// Tempo z błysków: wolno je tylko mnożyć lub dzielić przez 2, jak oktawy, żeby rytm był prawdziwym podziałem błysków.
+function bpmFor(p) {
+  const floor = GENRES[p.genre].tempoFloor || 80;
+  let bpm = 60 / p.P;
+  while (bpm < floor) bpm *= 2;
+  while (bpm >= floor * 2) bpm /= 2;
+  return bpm;
+}
+// Wszystko, co pulsar ustala w muzyce, opisane tak samo dla każdego. Liczby idą z tego, co naprawdę gra.
+function psrFacts(p) {
+  const m = musicFor(p), bpm = bpmFor(p), perMin = 60 / p.P, ratio = perMin / bpm;
+  const per = p.P >= 0.5 ? fmt(p.P, 2) + " s" : p.P >= 0.01 ? fmt(p.P * 1000, 1) + " ms" : fmt(p.P * 1000, 2) + " ms";
+  const each = Math.round(ratio), hits = Math.round(1 / ratio);
+  const nth = (n) => n + ([11, 12, 13].includes(n % 100) ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+  const beat = ratio < 0.75 ? `${hits} beats per flash` : each === 1 ? "every flash is a beat" : `every ${nth(each)} flash is a beat`;
+  const bpmTxt = (Math.round(bpm * 10) / 10) % 1 ? fmt(bpm, 1) : fmt(bpm, 0);
+  const rate = fmt(1 / p.P, p.P >= 0.01 ? 1 : 0);
+  const key = m.kind === "tempo" ? "D" : m.note.replace(/\d/, ""), c = Math.round(m.cents), cents = `${c >= 0 ? "+" : "−"}${Math.abs(c)}`;
+  const keySub = m.kind === "tempo" ? "fixed" : `${fmt(m.f, 1)} Hz, ${cents} c`;
+  const keyWhy = m.kind === "tempo" ? `The key stays D: at ${rate} flashes per second the pulsar is a rhythm, not a pitch.`
+    : m.f < 20 ? `It flashes ${rate} times a second, too low to hear as a pitch, but a few octaves up the nearest note is ${m.note.replace(/\d/, "")}, so that's the key.`
+    : `The pulsar flashes ${rate} times a second, so it sounds like a ${fmt(m.f, 1)} Hz tone. The nearest note is ${m.note}, so that's the key, tuned ${cents} cents.`;
+  return { per, bpm: bpmTxt, beat, key, keySub, why: `${bpmTxt} BPM: ${beat}. ${keyWhy}` };
+}
+let psr = PULSARS[0];

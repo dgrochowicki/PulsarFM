@@ -1,0 +1,103 @@
+// ---------- Styl: Marmur (ze szkicu dashboardu, autor 26.11.2026: główna wizualizacja) ----------
+// Marmurkowanie farbą z zawijanej szumem przestrzeni (domain warping), WebGL. Każdy pulsar ma swoją paletę (przejście 2 s
+// przy zmianie stacji); wiatr to prędkość płynięcia, gęstość drobność wzoru, Bz na południe ściemnia i różowi, błysk
+// i bit pulsara rozjaśniają żyłki, rozbłysk rozświetla całość. Liczone w mniejszej rozdzielczości i rozciągane: wzór jest miękki.
+const MARBLE_PAL = {
+  ambient: ["#04121a", "#0c4656", "#3fa0a8", "#f2a46a"], hiphop: ["#120402", "#8a2606", "#f0661c", "#ffe2bc"],
+  techno: ["#020101", "#24030a", "#d8140f", "#ff5a3a"], triphop: ["#0c0212", "#4a0c58", "#c8287e", "#ffa0d4"],
+  downtempo: ["#020e0a", "#0d4a38", "#5cb08a", "#f6d27a"], drone: ["#030508", "#101c28", "#3c5a70", "#b8d0e0"],
+  choral: ["#0e0904", "#4a3410", "#c49a3c", "#fff0c8"], deep: ["#03020a", "#141050", "#3a3ad0", "#a8a0ff"],
+  vela: ["#010607", "#063a3a", "#18c0b0", "#e8fff8"], crab: ["#050608", "#1e3a1a", "#9cc040", "#ffb060"],
+  glass: ["#020812", "#0b3060", "#4aa8e8", "#e6f6ff"], orbit: ["#060805", "#283010", "#a0a838", "#fff6b0"],
+  terzan: ["#04020c", "#2a0a48", "#9a2ad8", "#ff9ae0"], dub: ["#020a04", "#0c3a14", "#3aa048", "#e8f0a0"],
+};
+const MARBLE_FRAG = `precision highp float;
+uniform vec2 R; uniform float T, beat, warp, dark, flare; uniform vec3 c0, c1, c2, c3;
+// Losowanie bez sin(): sin() z dużych liczb jest na części kart (i w Safari) niedokładne i rysuje pasy.
+float h(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float n(vec2 p){ vec2 i = floor(p), f = fract(p), u = f*f*(3.-2.*f);
+  return mix(mix(h(i), h(i+vec2(1,0)), u.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), u.x), u.y); }
+float fbm(vec2 p){ float v = 0., a = .5; mat2 m = mat2(1.6, 1.2, -1.2, 1.6);
+  for (int i = 0; i < 6; i++) { v += a * n(p); p = m * p; a *= .5; } return v; }
+void main(){
+  vec2 uv = (gl_FragCoord.xy - .5*R) / R.y;
+  vec2 p = uv * warp + 1.3;
+  vec2 q = vec2(fbm(p + .07*T), fbm(p + vec2(5.2, 1.3) - .05*T));
+  vec2 r = vec2(fbm(p + 3.8*q + vec2(1.7, 9.2) + .11*T), fbm(p + 3.8*q + vec2(8.3, 2.8) - .09*T));
+  float f = fbm(p + 4.*r);
+  vec3 col = mix(c0, c1, clamp(f*f*3.2, 0., 1.));
+  col = mix(col, c2, clamp(length(q)*q.x*1.1, 0., 1.));
+  col = mix(col, c3, clamp(pow(r.x, 3.)*1.6, 0., 1.));
+  float vein = pow(1. - abs(sin(f*30. + r.y*8.)), 40.);
+  col += c3 * vein * (.28 + .5*beat) * smoothstep(.35, .75, f);
+  // Bez ziarna (autor, 26.11.2026): losowanie z sin() dawało na GPU paski przesuwające się co klatkę.
+  col *= .5 + .85*f + .2*beat + .6*flare;
+  col = smoothstep(0., 1., col*1.08);
+  col = mix(col, vec3(dot(col, vec3(.3,.5,.2))) * vec3(1.05,.55,.8), dark*.35);
+  col *= 1. - .45*dot(uv, uv);
+  gl_FragColor = vec4(pow(max(col, 0.), vec3(.95)), 1.);
+}`;
+// Wspólne dla stylów WebGL: jeden trójkąt na cały ekran, shader liczy każdy piksel. Każdy styl ma swój kontekst.
+function makeShader(frag, names) {
+  const c = document.createElement("canvas");
+  const gl = c.getContext("webgl", { antialias: false, premultipliedAlpha: false });
+  if (!gl) return null;
+  const sh = (type, src) => { const x = gl.createShader(type); gl.shaderSource(x, src); gl.compileShader(x); return x; };
+  const pr = gl.createProgram();
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, "attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }"));
+  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, frag)); gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+  gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  const U = {}; for (const k of ["R", "T", "c0", "c1", "c2", "c3", ...names]) U[k] = gl.getUniformLocation(pr, k);
+  return { c, gl, U, t: Math.random() * 50, pal: null };
+}
+const hexRGB = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16) / 255);
+// Rozmiar, paleta pulsara (przejście 2 s) i czas; potem styl ustawia swoje dane, rysuje i kładzie obraz na scenę.
+function runShader(S, dt, speed, set) {
+  // Około 960 px szerokości wystarcza: obraz jest miękki, a pełna rozdzielczość kosztuje kilka razy więcej.
+  const k = Math.min(1, 960 / W);
+  shaderFrame(S, Math.round(W * k), Math.round(H * k), dt, speed, set);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(S.c, 0, 0, W, H);
+}
+// Rysuje jedną klatkę shadera na jego własnym płótnie (scena albo okładka w odtwarzaczu).
+function shaderFrame(S, w, h, dt, speed, set) {
+  const { c, gl, U } = S;
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; gl.viewport(0, 0, w, h); }
+  const want = (MARBLE_PAL[psr.genre] || MARBLE_PAL.ambient).map(hexRGB);
+  if (!S.pal) S.pal = want.map((x) => x.slice());
+  const a = 1 - Math.exp(-dt * 2);
+  S.pal.forEach((col, i) => { for (let j = 0; j < 3; j++) col[j] += (want[i][j] - col[j]) * a; gl.uniform3fv(U["c" + i], col); });
+  S.t += dt * speed;
+  gl.uniform2f(U.R, w, h); gl.uniform1f(U.T, S.t);
+  set(gl, U);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+const MARBLE = makeShader(MARBLE_FRAG, ["beat", "warp", "dark", "flare"]);
+// Okładka w odtwarzaczu na telefonie (projekt autora, 29.11.2026): ten sam marmur w kolorach pulsara, własny mały kontekst
+// 84 × 84 px, więc płynie także na mapie (scena wtedy stoi), a kosztuje tyle co nic. Tworzona dopiero, gdy okładka jest widoczna.
+let COVER = null;
+const coverEl = $("cover");
+function drawCover(dt) {
+  if (!coverEl || !coverEl.offsetWidth) return;
+  if (!COVER) { COVER = makeShader(MARBLE_FRAG, ["beat", "warp", "dark", "flare"]) || false; if (COVER) coverEl.prepend(COVER.c); }
+  if (!COVER) return;
+  shaderFrame(COVER, 84, 84, dt, map(cur.wind, 300, 800, 0.35, 1.3), (gl, U) => {
+    gl.uniform1f(U.beat, Math.min(1, vis.pulseT * 0.8 + vis.beatT));
+    gl.uniform1f(U.warp, map(cur.dens, 1, 20, 1.5, 3.2));
+    gl.uniform1f(U.dark, southward());
+    gl.uniform1f(U.flare, Math.min(1, vis.flareT * 0.6));
+  });
+}
+function drawMarble(L, dt, time) {
+  if (!MARBLE) return drawRidges(L, dt, time); // bez WebGL zostają Grzbiety
+  runShader(MARBLE, dt, map(cur.wind, 300, 800, 0.35, 1.3), (gl, U) => {
+    gl.uniform1f(U.beat, Math.min(1, vis.pulseT * 0.8 + vis.beatT));
+    gl.uniform1f(U.warp, map(cur.dens, 1, 20, 1.5, 3.2));
+    gl.uniform1f(U.dark, southward());
+    gl.uniform1f(U.flare, Math.min(1, vis.flareT * (vis.flareLevel >= 4 ? 1 : 0.6)));
+  });
+}

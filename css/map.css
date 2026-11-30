@@ -1,0 +1,37 @@
+/* Pulsar FM: mapa nieba z pulsarami. */
+/* Mapa pulsarów */
+.sheet { position: fixed; inset: 0; z-index: 5; background: #05060b;
+  display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 20px);
+  opacity: 0; pointer-events: none; transition: opacity .3s ease; }
+.sheet.open { opacity: 1; pointer-events: auto; }
+.sheet-head { display: flex; justify-content: flex-end; align-items: flex-start; gap: 12px; padding-left: 18px; min-height: 40px; }
+.sheet-actions { margin-top: -8px; } /* Auto na wysokości nazwy */
+.sheet-head b { font-size: 16px; font-weight: 500; }
+.sheet-actions { display: flex; gap: 8px; align-items: center; }
+.auto-toggle { height: 36px; padding: 0 14px; border: 0; border-radius: 12px; color: var(--icon); font-size: 13px; cursor: pointer; }
+.auto-toggle.on { background: #fff; color: #000; }
+.sheet-head .sq { width: 36px; height: 36px; border-radius: 12px; }
+.sheet-head { position: relative; z-index: 1; }
+/* Na mapie zostaje odtwarzacz i przyciski; dane pokazują się tak samo jak na obrazie. */
+
+.skywrap { position: absolute; inset: 0; isolation: isolate; }
+#sky { display: block; touch-action: manipulation; cursor: pointer; }
+/* Pulsary na mapie: elementy nad niebem, klik i najechanie obsługuje płótno pod spodem. */
+#skyMarks { position: absolute; left: 0; top: 0; pointer-events: none; }
+.pm { position: absolute; left: 0; top: 0; }
+.pm.sel { z-index: 1; }
+.pg { position: absolute; left: -29px; top: -29px; width: 58px; height: 58px; border-radius: 50%; will-change: transform, opacity;
+  background: radial-gradient(closest-side, rgba(255,214,140,0.85), rgba(255,214,140,0)); }
+.pi { position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; overflow: visible; }
+.pi circle { fill: #fff4dc; } .pi .ring, .pi path { fill: none; stroke: #fff4dc; stroke-width: 2; stroke-linejoin: round; }
+.pl { position: absolute; left: 15px; top: -10px; white-space: nowrap; color: #fff;
+  font: 400 12px/20px var(--mono);
+  text-shadow: 0 0 1px #05060b, 0 0 2px #05060b, 0 0 3px rgba(5,6,11,0.85); }
+.pl b { display: block; font-weight: 400; }
+.pl small { display: none; font-size: 12px; line-height: 16px; color: rgba(255,255,255,0.6); margin-top: 0; }
+.pm.hover:not(.sel) small { display: block; }
+.pm.left .pl { left: auto; right: 15px; text-align: right; }
+/* Wybrany: biała pigułka z trójkątem Play 8 px i czarnym napisem. */
+.pm.sel .pl b { position: relative; height: 20px; padding: 0 6px 0 18px; border-radius: 10px; background: rgba(255,255,255,0.9);
+  color: #000; text-shadow: none; }
+.pm.sel .pl b::before { content: ""; position: absolute; left: 7px; top: 6px; border-left: 7px solid #000; border-top: 4px solid transparent; border-bottom: 4px solid transparent; }

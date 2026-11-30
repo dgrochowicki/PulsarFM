@@ -1,0 +1,98 @@
+/* Pulsar FM: komputer (szerzej niż 640 px). */
+/* Odtwarzacz na komputerze wg projektu autora (Pulsar 1600_main, 19.11.2026): co gra, fala dźwięku, Play | losowanie, Live, dane.
+   Ikony: domyślnie 40% bieli, włączona dostaje ramkę i 80% bieli. Telefon na razie bez zmian. */
+@media (min-width: 641px) {
+  .station { width: min(826px, calc(100vw - 48px)); gap: 10px; padding: 0 10px 0 0; }
+  /* Odtwarzacz jak karty danych (autor, 26.11.2026): kryjące tło i ta sama obwódka, zamiast półprzezroczystego kafelka. */
+  /* Rozmycie na warstwie pod spodem, nie na samym odtwarzaczu: inaczej okienko z informacją (w środku) nie rozmywałoby tła. */
+  .station.tile { background: none; box-shadow: inset 0 0 0 1px var(--card-line); }
+  .station.tile::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--card);
+    -webkit-backdrop-filter: var(--card-blur); backdrop-filter: var(--card-blur); }
+  .st-main { flex: 0 1 auto; gap: 18px; padding-left: 24px; }
+  .st-main b { font-size: 17px; }
+  .st-main .t div { font: 10px/1.4 var(--mono); letter-spacing: 0; color: var(--dim); margin-top: 3px; }
+  .st-main .t div .bpm { display: none; }
+  .pwave { flex: 1 1 0; min-width: 60px; height: 36px; margin: 0 8px 0 16px; } /* stała przerwa od nazwy, słupki wypełniają resztę */
+  .play { width: 42px; height: 42px; border-radius: 14px; background: rgba(255,255,255,0.05); border: 0; color: #fff; } /* bez obwódki (autor, 26.11.2026) */
+  @media (hover: hover) { .play:hover { background: rgba(255,255,255,0.1); } }
+  .psep { width: 1px; height: 38px; background: rgba(255,255,255,0.09); margin: 0 6px; flex: 0 0 auto; }
+  .pico { width: 42px; height: 42px; padding: 0; border: 1px solid transparent; border-radius: 14px; background: none; color: rgba(255,255,255,0.4); display: grid; place-items: center; cursor: pointer; flex: 0 0 auto;
+    font: 13px var(--mono); transition: color .2s, border-color .2s, transform .2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .pico svg { width: 18px; height: 18px; }
+  .pico[aria-pressed="true"] { border-color: rgba(255,255,255,0.14); color: rgba(255,255,255,0.8); }
+  @media (hover: hover) { .pico:not([aria-disabled="true"]):hover { color: rgba(255,255,255,0.8); } }
+  .pico:not([aria-disabled="true"]):active { transform: scale(0.94); }
+  .pico[aria-disabled="true"] { cursor: default; }
+  .info-pop { width: 440px; }
+  #sunBtn { display: none; } /* dane są w odtwarzaczu */
+  /* Pasek Live w prawym górnym rogu (projekt autora, 26.11.2026). */
+  .livebar { left: auto; right: 24px; width: auto; transform: none; gap: 72px; }
+  /* Nowy panel danych zamiast kafelków (projekt autora, 26.11.2026). */
+  .stats { display: none; }
+  .dpanel { position: fixed; z-index: 10; right: 24px; bottom: calc(env(safe-area-inset-bottom) + 104px); width: 300px; display: grid; gap: 6px;
+    max-height: calc(100vh - 180px); overflow: auto; scrollbar-width: none;
+    transition: opacity .25s ease, transform .3s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s; }
+  body:not(.data-on) .dpanel { opacity: 0; visibility: hidden; transform: translateX(24px); transition: opacity .2s ease, transform .25s ease, visibility 0s linear .25s; }
+  .dcard { border-radius: 18px; border: 1px solid var(--card-line); box-shadow: inset 0 0 0 1px transparent; transition: box-shadow .8s ease;
+    background: var(--card); -webkit-backdrop-filter: var(--card-blur); backdrop-filter: var(--card-blur); } /* kryjące: podpisy mapy nie prześwitują; odcień jak #C4DDFF 8% na ciemnym */
+  .dv, .dv b { transition: color 1.2s ease; }
+  .dv.lit, .dv.lit b { color: #ffcf6e; transition: color .15s ease; }
+  /* Zwinięta karta wiatru pokazuje też gęstość: oba pomiary razem tworzą melodię (autor, 26.11.2026). */
+  .dvs { display: flex; } .dv-dens { margin-left: 1ch; } .dcard.open .dv-dens { display: none; }
+  .dh { display: flex; width: 100%; justify-content: space-between; align-items: baseline; gap: 12px; padding: 13px 18px; border: 0; background: none; color: #fff; cursor: pointer; text-align: left;
+    font: 12px/16px var(--mono); }
+  .dh-in { padding: 0; cursor: default; }
+  .dk { text-transform: uppercase; letter-spacing: .02em; color: rgba(255,255,255,0.7); }
+  .dv { color: #fff; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .dv b { font-weight: 400; color: var(--c, #fff); }
+  @media (hover: hover) { .dcard:not(.open) .dh:hover .dk { color: #fff; } }
+  .db { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .dcard.open .db { grid-template-rows: 1fr; }
+  .db-in { overflow: hidden; min-height: 0; padding: 0 18px; }
+  .dcard.open .db-in { padding-bottom: 16px; }
+  .dchart { display: block; width: 100%; height: 70px; margin: 4px 0 10px; overflow: visible; }
+  .drow { display: flex; justify-content: space-between; gap: 12px; font: 12px/16px var(--mono); color: rgba(255,255,255,0.6); }
+  .dnotes { display: flex; gap: 9px; color: rgba(255,255,255,0.6); white-space: nowrap; overflow: hidden; }
+  .dsep { height: 1px; background: rgba(255,255,255,0.08); margin: 14px 0 12px; }
+  .dsteps { display: grid; grid-template-columns: repeat(16, 1fr); gap: 2px; margin: 10px 0 8px; }
+  .dsteps i { height: 18px; border-radius: 4px; background: rgba(255,255,255,0.06); font: 600 9px/18px -apple-system, BlinkMacSystemFont, sans-serif; font-style: normal; color: #1a1406; text-align: center; overflow: hidden; }
+  .dsteps i.on { background: #f3d68e; }
+  /* Przy graniu kroki z nutą przygasają, a krok, który właśnie gra, zapala się na żółto (autor, 26.11.2026). */
+  .dsteps i { transition: background-color .6s ease, color .6s ease, box-shadow .6s ease; }
+  .dsteps.live i.on { background: rgba(255,207,110,0.22); color: rgba(255,207,110,0.85); }
+  .dsteps i.on.lit { background: #ffcf6e; color: #1a1406; box-shadow: 0 0 10px rgba(255,207,110,0.55); transition: none; }
+  .dnotes span { transition: color .6s ease; } .dnotes span.lit { color: #ffcf6e; transition: none; }
+  .dchart circle[data-i] { transition: fill .6s ease, stroke .6s ease; }
+  .dchart circle.lit { fill: #ffcf6e; stroke: #ffcf6e; transition: none; }
+  .dsmall { font: 11px/14px -apple-system, BlinkMacSystemFont, sans-serif; color: rgba(255,255,255,0.45); }
+  /* Mały przełącznik K / °C w karcie temperatury (autor, 26.11.2026), w stylu przełącznika mapa/obraz. */
+  .dunit { display: inline-flex; gap: 2px; padding: 2px; margin: 10px 0 4px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.14); }
+  .dunit button { min-width: 26px; height: 18px; padding: 0 6px; border: 0; border-radius: 6px; background: none; cursor: pointer;
+    color: rgba(255,255,255,0.4); font: 10px/14px var(--mono); }
+  .dunit button[aria-pressed="true"] { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.8); }
+  .dtext { margin: 2px 0 0; font-size: 12px; line-height: 17px; color: rgba(255,255,255,0.55); }
+  .ddl { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 2px 0 10px; font: 12px/16px var(--mono); }
+  .ddl dt { color: rgba(255,255,255,0.5); } .ddl dd { margin: 0; text-align: right; color: #fff; font-variant-numeric: tabular-nums; }
+  /* Styl obrazu: pigułka z nazwą i kropkami, tylko na obrazie. Klik w nazwę = następny styl, w kropkę = ten styl. */
+  .style-wrap { display: none !important; }
+  .spill { flex: 0 0 auto !important; margin: 0 auto; display: flex; align-items: center; gap: 14px; height: 40px; padding: 0 16px 0 4px; border-radius: 20px;
+    border: 1px solid var(--card-line); background: var(--card); -webkit-backdrop-filter: var(--card-blur); backdrop-filter: var(--card-blur); }
+  body.map .spill { display: none; }
+  .spill { transition: opacity .18s ease; } body.info-open .spill { opacity: 0; pointer-events: none; } /* okienko z informacją leży w tym miejscu */
+  .sp-name { border: 0; background: none; color: #fff; font-size: 14px; padding: 0 0 0 14px; height: 100%; cursor: pointer; white-space: nowrap; }
+  .sp-dots { display: flex; gap: 4px; }
+  .sp-dots button { width: 14px; height: 14px; padding: 3px; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+  .sp-dots button::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.18); transition: background-color .2s; }
+  @media (hover: hover) { .sp-dots button:hover::after { background: rgba(255,255,255,0.5); } }
+  .sp-dots button[aria-current="true"]::after { background: #fff; }
+  #sideView { display: none !important; } /* mapa / obraz jako przełącznik w odtwarzaczu (autor, 26.11.2026) */
+  /* Przełącznik mapa | obraz (autor, 26.11.2026): ramka wokół całego przełącznika, wybrana ikona ma tło i 80% bieli.
+     Wysokość 42 z ramką, w środku przyciski 36, 2 px od ramki; pozostałe przyciski w panelu 42 px. */
+  .vseg { display: flex; gap: 2px; padding: 2px; height: 42px; box-sizing: border-box; border-radius: 14px; border: 1px solid rgba(255,255,255,0.14); flex: 0 0 auto; }
+  .vseg button { width: 36px; height: 36px; padding: 0; border: 0; border-radius: 11px; background: none; color: rgba(255,255,255,0.4);
+    display: grid; place-items: center; cursor: pointer; transition: color .2s, border-color .2s, background-color .2s; }
+  .vseg svg { width: 18px; height: 18px; }
+  .vseg button[aria-pressed="true"] { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.8); cursor: default; }
+  @media (hover: hover) { .vseg button[aria-pressed="false"]:hover { color: rgba(255,255,255,0.8); } }
+  #sideAuto { display: none !important; } /* Auto jest ikoną w odtwarzaczu (autor, 26.11.2026) */
+}

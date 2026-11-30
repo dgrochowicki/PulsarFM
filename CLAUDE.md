@@ -12,7 +12,7 @@ Osobny projekt od Aurora Now (`dgrochowicki/Aurora`, prognoza zorzy). Ten sam au
 
 ## Technika
 
-- Jeden plik `index.html` plus próbki w `audio/` (CC0, opis w `audio/README.md`), bez kroku budowania. Język interfejsu: **angielski** (decyzja autora, 8.11.2026); rozmowa z autorem, komentarze w kodzie, narzędzia pod `?dev` i dokumenty zostają po polsku. W interfejsie Chorał to „Chorale”.
+- `index.html` (sam układ strony) plus style w `css/`, kod w `js/` (zwykłe skrypty po kolei, wspólny zasięg globalny) i próbki w `audio/` (CC0, opis w `audio/README.md`), bez kroku budowania. Podział z jednego pliku 30.11.2026, mapa plików i następne kroki w `docs/ARCHITEKTURA.md`. **Przy wypuszczeniu podbić `?v=`** w `index.html`: `sed -i '' -E "s/\?v=[0-9]+/?v=$(date +%y%m%d%H%M)/g" index.html`. Język interfejsu: **angielski** (decyzja autora, 8.11.2026); rozmowa z autorem, komentarze w kodzie, narzędzia pod `?dev` i dokumenty zostają po polsku. W interfejsie Chorał to „Chorale”.
 - Dźwięk: **Tone.js 14.8.49** z jsDelivr (`Tone.Transport`, `Tone.Draw`; nie przechodzić na v15 bez potrzeby, tam zmieniło się API).
 - Obraz: Canvas 2D, własne rysowanie, bez bibliotek.
 - Hosting: GitHub Pages z gałęzi `main` (plik `.nojekyll` jest w repo).

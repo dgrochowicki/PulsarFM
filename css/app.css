@@ -1,0 +1,166 @@
+/* Pulsar FM: podstawa i elementy wspólne dla komputera i telefonu. */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: #05060b; color: var(--text);
+  font: 15px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+button { font: inherit; color: inherit; }
+/* Kafelek w kolorze z projektu (#C4DDFF, 10%) na lekko przyciemnionym tle, żeby był czytelny nad obrazem. Bez rozmycia: ono kosztuje przy każdej klatce. */
+.tile { background: linear-gradient(var(--tile), var(--tile)), var(--base); border-radius: var(--r); }
+.ico { width: 32px; height: 32px; padding: 0; border: 0; background: none; border-radius: 10px; color: var(--icon); display: grid; place-items: center; cursor: pointer; flex: 0 0 auto; }
+/* Najechanie tylko z myszką: na telefonie :hover zostawał po dotknięciu na stałe. */
+@media (hover: hover) { .ico:hover { background: rgba(255,255,255,0.08); color: #fff; } }
+.ico[aria-expanded="true"] { background: rgba(255,255,255,0.08); color: #fff; }
+.ico svg, .sq svg { width: 18px; height: 18px; }
+
+.top { position: fixed; z-index: 12; left: 0; top: 0; padding: calc(env(safe-area-inset-top) + 26px) 42px 0; pointer-events: none; }
+.top h1 { margin: 0; font-size: 16px; font-weight: 500; letter-spacing: 0.1px; }
+.top .brand { pointer-events: auto; }
+/* Pasek „Live” u góry na środku, na szerokość odtwarzacza: po lewej źródło, po prawej godzina pomiaru (projekt autora, 8.11.2026). */
+.livebar { position: fixed; z-index: 12; top: calc(env(safe-area-inset-top) + 28px); line-height: 16px; left: 50%; width: var(--player-w); transform: translateX(-50%);
+  display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: rgba(238,240,246,0.7); white-space: nowrap; cursor: default; }
+.livebar .lb-l { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.livebar svg { width: 16px; height: 16px; flex: 0 0 auto; display: block; }
+/* Sygnał leci z satelity: ikona czerwona, gdy dane są na żywo (autor, 9.11.2026). */
+.livebar.on #lbIco { color: #ff4f64; }
+#lbIco { display: flex; }
+.livebar.on svg { animation: onair 2.4s ease-in-out infinite; }
+.livebar:not(.on) { color: var(--dim); }
+/* Po prawej godzina pomiaru; przy nowych danych na chwilę „new data” na żółto (autor, 10.11.2026). */
+.livebar .lb-r { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.livebar .lb-r.fresh { color: #ffcf6e; }
+.livebar.fresh #lbIco { filter: drop-shadow(0 0 4px #ff4f64); }
+/* Kafelki danych na chwilę dostają żółtą obwódkę: widać, że przyszedł nowy pomiar. */
+.stat { box-shadow: inset 0 0 0 1px transparent; transition: box-shadow .8s ease, transform .2s cubic-bezier(0.2, 0.8, 0.2, 1), background-color .2s; }
+.fresh-data .stat { box-shadow: inset 0 0 0 1px rgba(255, 207, 110, 0.55); transition: box-shadow .15s ease; }
+@keyframes onair { 50% { opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .livebar.on svg { animation: none; } }
+.brand { padding: 4px 8px; margin: -4px -8px; border: 0; border-radius: 10px; background: none; font-size: 16px; font-weight: 500; cursor: pointer; }
+@media (hover: hover) { .brand:hover { background: rgba(255,255,255,0.08); } }
+.brand[aria-expanded="true"] { background: rgba(255,255,255,0.08); }
+/* Okienko „czym to jest”: pod nazwą w lewym górnym rogu, nad mapą i nad obrazem. */
+.pop.about-pop { position: fixed; z-index: 20; left: 30px; top: calc(env(safe-area-inset-top) + 66px); bottom: auto; width: 360px; max-width: calc(100vw - 20px);
+  transform-origin: 0 0; transform: translateY(-6px) scale(.98); }
+.pop.about-pop.open { transform: none; }
+/* Pierwsze wejście: to samo okienko na środku ekranu; po zamknięciu wraca pod nazwę (autor, 9.11.2026). */
+.pop.about-pop.center { left: 50%; top: 50%; translate: -50% -50%; transform-origin: 50% 50%; }
+.about-pop .info p { margin: 10px 0 0; color: rgba(238,240,246,0.8); }
+.about-pop .info ul { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; color: rgba(238,240,246,0.8); }
+.about-pop .info li b { font-weight: 500; color: var(--text); }
+.about-pop .info .src { margin-top: 12px; color: var(--dim); font-size: 11px; }
+/* Pełne zdanie o stanie danych tylko dla czytnika ekranu; na ekranie jest znak „Live”. */
+.top .status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Panel: dane po lewej i pasek na dole. Kliknięcie w obraz chowa całość. */
+.panel { transition: opacity .35s ease; }
+.panel.hidden { opacity: 0; pointer-events: none; }
+.panel.hidden * { pointer-events: none !important; }
+/* Odtwarzacz na dole na środku: najpierw co gra, na końcu Play (jak w odtwarzaczach). Klik w panel = informacja o pulsarze. */
+.bar { position: fixed; z-index: 11; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 24px); display: flex; justify-content: center; pointer-events: none; }
+.bar > * { pointer-events: auto; }
+.play { flex: 0 0 auto; width: 54px; height: 54px; padding: 0; border: 0; border-radius: 14px; background: #e8e9ec; color: #000; display: grid; place-items: center; cursor: pointer; }
+.play svg { width: 18px; height: 18px; }
+.sq { width: 70px; height: 70px; padding: 0; border: 0; color: var(--icon); display: grid; place-items: center; cursor: pointer; }
+@media (hover: hover) { .sq:hover { color: #fff; } }
+.sq[aria-expanded="true"] { color: #fff; }
+.sq[aria-pressed="true"] { color: #ffcf6e; }
+
+.station { position: relative; isolation: isolate; width: var(--player-w); height: 70px; display: flex; align-items: center; gap: 4px; padding: 0 8px 0 0; }
+.st-main { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 24px; padding: 0 8px 0 24px; /* odstęp kropka–nazwa = lewy margines */ border: 0; background: none; text-align: left; cursor: pointer; }
+.dot { width: 12px; height: 12px; border-radius: 50%; background: #fff4dc; flex: 0 0 auto; }
+.st-main .t { min-width: 0; transition: opacity .15s; }
+.st-main:active .t { opacity: .6; } /* panel się nie zmniejsza po kliku (autor, 19.11.2026), tylko przygasa napis */
+.st-main b { display: block; font-size: 16px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-main .t div { font-size: 12.5px; color: rgba(238,240,246,0.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+.st-main .bpm { color: var(--dim); font-size: 11.5px; margin-left: 8px; }
+/* Przycisk mapy tej samej wielkości co Play (podświetlenie też). */
+.station .ico { width: 54px; height: 54px; border-radius: 14px; }
+/* Rząd trzech przycisków nad odtwarzaczem, ten sam na komputerze i telefonie (autor, 9.11.2026):
+   dane ze Słońca | przejście mapa/obraz (najważniejsze, na środku) | na obrazie styl, na mapie Auto. */
+body.map .style-wrap, body:not(.map) #sideAuto, .station #psrBtn, .sheet-head .auto-toggle { display: none; }
+.side { position: fixed; z-index: 10; left: 50%; width: var(--player-w); transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 104px); display: flex; gap: 6px; }
+.side > *, .side > .style-wrap, .side > .mode-wrap { flex: 1 1 0; min-width: 0; }
+.side .sq { width: 100%; height: 36px; border-radius: 12px; font-size: 12.5px; }
+.side .sq svg { width: 16px; height: 16px; }
+.side .sq, .stat { --base: rgba(5, 6, 11, 0.78); } /* leżą na obrazie: mniej prześwitują */
+/* Włączony stan wspólny dla danych i Auto: jaśniejsze tło, żółty znak. */
+.side .sq[aria-pressed="true"] { background: linear-gradient(rgba(196,221,255,0.2), rgba(196,221,255,0.2)), var(--base); color: #ffcf6e; }
+
+/* Okienka nad paskiem: informacja o pulsarze, tryb danych, styl obrazu. */
+/* Okienka półprzezroczyste: pod spodem widać mapę albo obraz, rozmyte. */
+/* Okienka jak karty danych (autor, 26.11.2026): kryjące tło #161920, obwódka 6% bieli, zaokrąglenie 18. */
+.pop { position: absolute; bottom: calc(100% + 8px); background: var(--card); border: 1px solid var(--card-line); border-radius: var(--r); z-index: 5;
+  -webkit-backdrop-filter: var(--card-blur); backdrop-filter: var(--card-blur);
+  visibility: hidden; opacity: 0; transform: translateY(6px) scale(.98); transform-origin: 50% 100%;
+  transition: opacity .18s ease, transform .18s ease, visibility 0s linear .18s; }
+.pop.open { visibility: visible; opacity: 1; transform: none; transition: opacity .18s ease, transform .18s ease; }
+/* Podpowiedź do ikon: jedna, rysowana przez nas zamiast systemowej. */
+.tip { position: fixed; left: 0; top: 0; z-index: 30; max-width: 240px; padding: 6px 10px; border-radius: 10px;
+  background: rgba(28,31,40,0.92); border: 1px solid var(--line); color: var(--text); font-size: 12px; line-height: 1.35;
+  pointer-events: none; opacity: 0; transform: translateY(3px); transition: opacity .14s ease, transform .14s ease; }
+.tip.show { opacity: 1; transform: none; }
+.info-pop { left: 0; width: 100%; bottom: calc(100% + 6px); cursor: pointer; max-height: calc(100vh - 200px); overflow: auto; }
+.mode-wrap, .style-wrap { position: relative; flex: 0 0 auto; }
+.mode-pop { right: 0; padding: 6px; }
+.modes button { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; color: var(--dim);
+  font-size: 14px; font-weight: 500; padding: 9px 12px; border-radius: 11px; cursor: pointer; white-space: nowrap; }
+.modes button.on { background: rgba(255,255,255,0.1); color: var(--text); }
+.modes svg { width: 18px; height: 18px; }
+.style-pop { left: auto; right: 0; padding: 10px; width: 300px; max-width: calc(100vw - 20px); transform-origin: 100% 100%; }
+.mode-pop { left: 0; right: auto; }
+.styles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.styles button { border: 0; background: rgba(255,255,255,0.04); color: var(--dim); font-size: 12px; font-weight: 500; padding: 10px 4px 8px;
+  border-radius: 12px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.styles button.on { background: rgba(255,255,255,0.12); color: var(--text); }
+.styles svg { width: 24px; height: 24px; }
+.style-pop .note { color: var(--dim); font-size: 12px; margin: 10px 4px 2px; }
+
+/* Informacja o pulsarze: ta sama w okienku nad stacją i na mapie. */
+.info { padding: 16px 18px 18px; font-size: 12px; }
+/* Informacja o pulsarze nad odtwarzaczem: większe litery (13), uchwyt u góry; klik w nią albo w panel ją chowa. */
+.info-pop .info { padding: 12px 20px 22px; font-size: 13px; line-height: 1.45; }
+.info-pop .handle { width: 36px; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.3); margin: 0 auto 18px; }
+.info-pop .dot { width: 10px; height: 10px; background: rgba(238,240,246,0.45); margin-bottom: 16px; }
+.info-pop .info-head b { font-size: 21px; font-weight: 500; }
+.info-pop .info .tag { margin-top: 10px; }
+.info-pop .info dl { margin-top: 18px; gap: 4px 0; }
+.info-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.info-head b { font-size: 14px; font-weight: 500; }
+.info .tag { color: rgba(238,240,246,0.8); margin-top: 3px; }
+.info .ico { margin: -6px -8px 0 0; }
+.info dl { display: grid; grid-template-columns: 100px 1fr; gap: 3px 0; margin: 14px 0 0; }
+.info dt { color: var(--dim); }
+.info dd { margin: 0; color: var(--text); font-variant-numeric: tabular-nums; }
+.info .how { margin-top: 18px; color: var(--dim); }
+.info .how span { display: block; color: rgba(238,240,246,0.8); margin-bottom: 2px; }
+
+/* Dane: kolumna po lewej. */
+.stats { position: fixed; z-index: 10; right: 24px; top: 50%; transform: translateY(-50%); width: 144px; display: grid; gap: 6px; }
+.stat { padding: 14px 16px 13px; text-align: left; min-width: 0; }
+.stat .v { font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stat .v small { font-size: 17px; font-weight: 500; color: inherit; margin-left: 4px; }
+.stat .k { font-size: 11px; color: var(--dim); margin-top: 4px; }
+.stat .r { font-size: 11px; line-height: 1.2; color: rgb(239,230,210); opacity: .9; margin-top: 1px; }
+/* Dane wyjeżdżają po kliknięciu przycisku ze słoneczkiem (wybór zapamiętany). */
+.stats { transition: opacity .25s ease, transform .3s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s; }
+body:not(.data-on) .stats { opacity: 0; visibility: hidden; transform: translate(24px, -50%); /* wysuwają się z prawej (autor, 19.11.2026) */ transition: opacity .2s ease, transform .25s ease, visibility 0s linear .25s; }
+.stat .r.off { opacity: .35; }
+.stat .short { display: none; }
+/* Wciśnięcie jak w Aurora Now: kafelek i przycisk lekko się zmniejszają. */
+.stat, .play, .sq, .station, .auto-toggle, .brand, .ico, .modes button, .styles button { transition: transform .2s cubic-bezier(0.2, 0.8, 0.2, 1), background-color .2s; }
+.stat:active, .play:active, .sq:active, .auto-toggle:active, .brand:active, .modes button:active, .styles button:active { transform: scale(0.94); }
+.ico:active { transform: scale(0.88); }
+
+.devbox { position: fixed; right: 16px; top: calc(env(safe-area-inset-top) + 80px); width: 260px; max-height: 70vh; overflow: auto; padding: 10px; }
+.more { display: flex; gap: 8px; flex-wrap: wrap; }
+.ghost { flex: 1; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: none; color: var(--text); font-size: 12.5px; cursor: pointer; }
+.ghost:active { background: rgba(255,255,255,0.08); }
+.sliders { display: none; margin-top: 10px; gap: 8px; }
+.sliders.open { display: grid; }
+.sliders label { display: grid; grid-template-columns: 60px 1fr 44px; align-items: center; gap: 6px; font-size: 12px; color: var(--dim); }
+.sliders output { text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+.err { color: #ff9b8a; }
+body:not(.dev) .dev-only { display: none !important; }
+@media (min-width: 641px) { .m-only { display: none !important; } }
+@media (max-width: 640px) { .d-only { display: none !important; } }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

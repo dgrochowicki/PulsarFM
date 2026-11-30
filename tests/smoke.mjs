@@ -17,7 +17,8 @@ const server = createServer(async (req, res) => {
     const url = decodeURIComponent(req.url.split("?")[0]);
     const path = join(root, url === "/" ? "index.html" : url);
     const body = await readFile(path);
-    res.writeHead(200, { "content-type": path.endsWith(".html") ? "text/html; charset=utf-8" : "application/octet-stream" });
+    const type = { html: "text/html; charset=utf-8", css: "text/css", js: "text/javascript" }[path.split(".").pop()] || "application/octet-stream";
+    res.writeHead(200, { "content-type": type });
     res.end(body);
   } catch { res.writeHead(404); res.end(); }
 }).listen(4174);

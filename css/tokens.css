@@ -1,0 +1,17 @@
+/* Pulsar FM: zmienne wspólne (kolory, powierzchnie, kroje, wymiary). Ładowane jako pierwsze. */
+:root {
+  --tile: rgba(196, 221, 255, 0.1);
+  --base: rgba(5, 6, 11, 0.55);
+  /* Wspólna powierzchnia kart, okienek i odtwarzacza (autor, 26.11.2026): odcień #161920, lekko przezroczysty, z rozmyciem. */
+  --card: rgba(22, 25, 32, 0.72); --card-line: rgba(255, 255, 255, 0.06); --card-blur: blur(24px) saturate(1.4);
+  --line: rgba(255, 255, 255, 0.09);
+  --text: #eef0f6;
+  --dim: rgba(238, 240, 246, 0.55);
+  --icon: rgba(255, 255, 255, 0.7);
+  --accent: #ffcf6e;
+  --r: 18px;
+  /* Krój stały: dane, odtwarzacz, mapa. */
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  /* Szerokość odtwarzacza i paska Live (komputer 420, telefon auto w mobile.css). */
+  --player-w: 420px;
+}

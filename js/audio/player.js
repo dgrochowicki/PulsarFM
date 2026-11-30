@@ -1,0 +1,318 @@
+// ---------- Dźwięk: start, forma z danych, warstwy, zmiana pulsara, rozbłyski, Stop ----------
+async function initAudio() {
+  await Tone.start();
+  // Stop wycisza wyjście, bo część warstw (drony, bas z Bz) gra niezależnie od transportu.
+  const master = new Tone.Volume(0).toDestination();
+  const lim = new Tone.Limiter(-2).connect(master);
+  const wave = new Tone.Waveform(512);
+  master.connect(wave);
+  const fft = new Tone.FFT(256);
+  master.connect(fft);
+  const rev = new Tone.Reverb({ decay: 9, preDelay: 0.05, wet: 0.5 });
+  await rev.generate();
+  const revGate = new Tone.Gain(1).connect(lim); // zamyka zamrożony ogon pogłosu starego pulsara przy Play
+  rev.connect(revGate);
+  const delay = new Tone.FeedbackDelay({ delayTime: "8n.", feedback: 0.38, wet: 0.35 }).connect(rev);
+
+  // Warstwy wspólne dla wszystkich gatunków: bas przy Bz na południe, poświata przy wysokim Kp, sam pulsar.
+  const droneVol = new Tone.Volume(-70).connect(lim);
+  const droneFilter = new Tone.Filter(160, "lowpass").connect(droneVol);
+  const drone = new Tone.FatOscillator("D1", "sawtooth", 14).connect(droneFilter).start();
+  new Tone.LFO(0.08, 120, 400).connect(droneFilter.frequency).start();
+  const starVol = new Tone.Volume(-80).connect(rev);
+  const starFilter = new Tone.Filter(1400, "lowpass").connect(starVol);
+  const star = new Tone.PulseOscillator(100, 0.85).connect(starFilter).start();
+  const shimmerChorus = new Tone.Chorus(0.4, 3.5, 0.8).connect(rev).start();
+  const shimmer = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "sine" }, envelope: { attack: 3, decay: 1, sustain: 0.8, release: 6 } }), -60).connect(shimmerChorus);
+  // Rozbłysk jak w zwiastunie filmu: niskie uderzenie, które opada, i ciężki akord („braam”) z otwierającym się filtrem.
+  const boom = vol(new Tone.MembraneSynth({ pitchDecay: 1.1, octaves: 2.5, oscillator: { type: "sine" }, envelope: { attack: 0.004, decay: 5, sustain: 0, release: 2 } }), -10);
+  boom.connect(lim); boom.connect(rev);
+  // Prawdziwy bęben wielki: uderzenie, a gdy wybrzmi, pocieranie membrany.
+  const drumHit = vol(sampler({ C2: "wybuch-uderzenie" }, 2), -6);
+  const drumRub = vol(sampler({ C2: "wybuch-pocieranie" }, 2), -14);
+  for (const d of [drumHit, drumRub]) { d.connect(lim); d.connect(rev); }
+  const braamF = new Tone.Filter({ frequency: 100, type: "lowpass", rolloff: -24, Q: 1.5 });
+  const braamDist = new Tone.Distortion(0.45);
+  const braamVol = new Tone.Volume(-16);
+  braamF.chain(braamDist, braamVol, lim); braamVol.connect(rev);
+  const braam = new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 5, spread: 28 }, envelope: { attack: 0.06, decay: 2.5, sustain: 0.55, release: 4 } }).connect(braamF);
+  const swellEnv = new Tone.AmplitudeEnvelope({ attack: 2, decay: 1, sustain: 0.3, release: 5 }).connect(rev);
+  const swellFilter = new Tone.AutoFilter(0.15, 300, 4).connect(swellEnv).start();
+  vol(new Tone.Noise("pink"), -14).connect(swellFilter).start();
+
+  // Narastanie przed dropem (forma z Bz): różowy szum, filtr otwiera się w górę przez dwa takty.
+  const riseVol = new Tone.Volume(-80);
+  riseVol.connect(lim); riseVol.connect(rev);
+  const riseF = new Tone.Filter({ frequency: 250, type: "bandpass", Q: 1.6 }).connect(riseVol);
+  const riseNoise = new Tone.Noise("pink").connect(riseF); // gra tylko w czasie narastania, poza nim nie liczy się wcale
+
+  A = { master, lim, wave, fft, rev, revGate, delay, droneVol, drone, starVol, star, shimmer, boom, drumHit, drumRub, braam, braamF, swellEnv, riseVol, riseF, riseNoise };
+  Tone.Transport.scheduleRepeat(onStep, "16n");
+  applyPulsarAudio();
+}
+
+// ---------- Forma z danych (autor, 19.11.2026) ----------
+// Dotąd budowę utworu wyznaczał tylko zegar (frazy co 4 i 16 taktów), a skręt Bz przełączał skalę z taktu na takt.
+// Skręt Bz na południe to teraz drop: dwa takty narastania (perkusja odchodzi, szum rośnie), ćwierćnuta ciszy
+// i wejście wszystkiego w mrocznej skali. Powrót na północ: jasna skala i takt oddechu bez perkusji.
+// Najwyżej raz na 3 minuty (pod ?dev raz na 20 s); częstsze skręty przełączają skalę po cichu, jak wcześniej.
+// Gatunki z bitem (thin): gęstość wiatru wyraźnie poniżej swojej mediany z ostatnich 30 minut daje
+// 8 taktów przerzedzenia bez perkusji. Warstwa, która gra sam błysk pulsara (pulseRole), zostaje zawsze.
+const DRUM_ROLES = ["Stopa", "Werbel", "Werbel cichy", "Klaps", "Rimshot", "Hi-hat", "Otwarty hi-hat", "Shaker", "Perkusjonalia", "Impuls"];
+const TURN_GAP_MS = () => (devMode ? 20e3 : 180e3);
+const FORM = { phase: null, at: 0, lastTurn: -Infinity, thinUntil: -1, thinNext: 0, force: false, gone: new Set(), base: new Map() };
+let densTail = [];
+
+function densValues() {
+  if (onRecording()) return Array.from({ length: 31 }, (_, i) => SNAP.dens[(replayIdx - 30 + i + SNAP.dens.length) % SNAP.dens.length]);
+  if (mode === "live" && densTail.length >= 20) return densTail;
+  return null;
+}
+// Ostatnie 3 minuty gęstości względem mediany z 30 minut; 1 = jak zwykle.
+function densRatio() {
+  const d = densValues();
+  if (!d) return 1;
+  const med = [...d].sort((a, b) => a - b)[d.length >> 1], now = d.slice(-3).reduce((a, b) => a + b, 0) / 3;
+  return med > 0 ? now / med : 1;
+}
+function formLayers(all) {
+  const keep = G.pulseRole || "Impuls";
+  return Object.entries(G.inst.mix).filter(([name]) => name !== keep && (all ? !name.startsWith("Tło") && name !== "Szum" : DRUM_ROLES.includes(name)));
+}
+function formOut(entries, t, dur) {
+  for (const [name, node] of entries) {
+    const key = `${psr.genre}:${name}`;
+    if (mutedLayers.has(key) || !Number.isFinite(FORM.base.get(node))) continue;
+    FORM.gone.add(node);
+    node.output.volume.rampTo(-80, dur, t);
+  }
+}
+function formIn(t, dur) {
+  for (const node of FORM.gone) {
+    const name = Object.keys(G.inst.mix).find((k) => G.inst.mix[k] === node);
+    if (name && !mutedLayers.has(`${psr.genre}:${name}`)) node.output.volume.rampTo(FORM.base.get(node), dur, t);
+  }
+  FORM.gone.clear();
+}
+// Przed pierwszym taktem (Play, nowy pulsar): wszystko wraca, skala od razu według Bz.
+function formReset(t) {
+  // Poziomy warstw zapisane z make(); warstwa wyciszona pod ?dev ma swój zapis w savedLayerVolume.
+  FORM.base = new Map(Object.entries(G.inst.mix).map(([name, node]) => {
+    const key = `${psr.genre}:${name}`;
+    return [node, mutedLayers.has(key) ? savedLayerVolume.get(key) : FORM.gone.has(node) ? FORM.base.get(node) : node.output.volume.value];
+  }));
+  formIn(t, 0.01); FORM.phase = null; FORM.thinUntil = -1; FORM.thinNext = 8;
+  A.riseVol.volume.cancelScheduledValues(t); A.riseVol.volume.setValueAtTime(-80, t);
+  if (A.riseNoise.state === "started") A.riseNoise.stop(t);
+  mood = cur.bz < -2 ? "dark" : cur.bz > 0 ? "bright" : mood;
+}
+function formBar(t, bar, bs) {
+  const step = Tone.Time("16n").toSeconds(), barSec = step * bs;
+  if (FORM.phase === "build") {
+    if (bar < FORM.at) return;
+    // Drop: wszystko wraca naraz w mrocznej skali, z niskim uderzeniem.
+    FORM.phase = null; mood = "dark"; FORM.thinUntil = -1;
+    formIn(t, 0.02);
+    A.boom.triggerAttackRelease(E.n(0, -3), "2n", t, 0.35);
+    Tone.Draw.schedule(() => vis.beat(), t);
+    return;
+  }
+  if (FORM.phase === "lift") {
+    if (bar < FORM.at) return;
+    FORM.phase = null; formIn(t, step * 2);
+    return;
+  }
+  const want = cur.bz < -2 ? "dark" : cur.bz > 0 ? "bright" : mood;
+  if (want !== mood) {
+    if (bar >= 4 && Date.now() - FORM.lastTurn > TURN_GAP_MS() && !G.silent) {
+      FORM.lastTurn = Date.now(); FORM.thinUntil = -1;
+      if (want === "dark") {
+        FORM.phase = "build"; FORM.at = bar + 2;
+        formOut(formLayers(false), t, barSec);
+        const v = A.riseVol.volume, f = A.riseF.frequency, end = t + 2 * barSec - 4 * step;
+        if (A.riseNoise.state !== "started") A.riseNoise.start(t);
+        v.cancelScheduledValues(t); v.setValueAtTime(-60, t); v.linearRampToValueAtTime(-24, end);
+        f.cancelScheduledValues(t); f.setValueAtTime(250, t); f.exponentialRampToValueAtTime(5000, end);
+      } else {
+        mood = "bright"; FORM.phase = "lift"; FORM.at = bar + 1;
+        formOut(formLayers(false), t, step);
+      }
+      return;
+    }
+    mood = want;
+  }
+  // Przerzedzenie z gęstości: sprawdzane co 8 taktów, trwa 8 taktów, potem co najmniej 24 takty pełne.
+  if (!G.thin) return;
+  if (FORM.thinUntil >= 0 && bar >= FORM.thinUntil) { FORM.thinUntil = -1; FORM.thinNext = bar + 24; formIn(t, 0.02); }
+  else if (FORM.thinUntil < 0 && bar >= FORM.thinNext && bar % 8 === 0 && (FORM.force || densRatio() < 0.85)) {
+    FORM.thinUntil = bar + 8; formOut(formLayers(false), t, barSec * 0.5);
+  }
+}
+// Ostatnia ćwierćnuta przed dropem: cisza (poza tłem i pulsem), szum urwany.
+function formGap(t) {
+  formOut(formLayers(true), t, 0.03);
+  A.riseVol.volume.cancelScheduledValues(t); A.riseVol.volume.setValueAtTime(-80, t);
+  A.riseNoise.stop(t + 0.05);
+}
+function formState() {
+  return FORM.phase === "build" ? "narastanie przed dropem" : FORM.phase === "lift" ? "oddech po skręcie na północ"
+    : FORM.thinUntil >= 0 ? "przerzedzenie z gęstości" : "pełna";
+}
+
+function onStep(time) {
+  if (!G) return;
+  // Zegar pulsara rusza od pierwszego kroku gatunku. Transport.ticks jest za nim o lookAhead, więc nie nadaje się do wyrównania.
+  if (pulsePending) {
+    pulsePending = false;
+    const start = Tone.Transport.getTicksAtTime(time) + Tone.Time(psr.P).toTicks();
+    pulseId = Tone.Transport.scheduleRepeat(onPulse, psr.P, `${Math.round(start)}i`);
+  }
+  const bs = G.barSteps || 16;
+  const s = stepCount % bs, bar = Math.floor(stepCount / bs);
+  if (stepCount === 0) formReset(time);
+  if (s === 0) formBar(time, bar, bs);
+  if (FORM.phase === "build" && bar === FORM.at - 1 && s === bs - 4) formGap(time);
+  G.inst.step(time, s, bar);
+  holdMutes();
+  stepCount++;
+}
+
+function onPulse(time) {
+  if (G && G.inst.pulse) G.inst.pulse(time);
+  Tone.Draw.schedule(() => vis.pulse(), time);
+}
+
+// Impulsy startują na następnej szesnastce, razem z pierwszym krokiem nowego gatunku.
+function schedulePulse() {
+  if (pulseId != null) { Tone.Transport.clear(pulseId); pulseId = null; }
+  pulsePending = false;
+  if (M.kind !== "tempo") return;
+  if (playing) { pulsePending = true; return; }
+  pulseId = Tone.Transport.scheduleRepeat(onPulse, psr.P, "0i");
+}
+
+// Włączniki warstw pod ?dev, do rozmowy o konkretnych dźwiękach. Nazwy to role, wspólne dla wszystkich gatunków (autor, 17.11.2026):
+// Melodia, Akordy, Tło, Bas, Stopa, Werbel, Hi-hat…; instrument jest w kodzie i w docs/DZWIEK.md. Wyciszony zostaje wyciszony także po zmianie gatunku.
+const mutedLayers = new Set(), savedLayerVolume = new Map();
+const devMode = new URLSearchParams(location.search).has("dev");
+function sharedLayers() {
+  return { "Bas z Bz": A.drone, "Poświata z Kp": A.shimmer, "Impuls pulsara": A.star, "Wybuch: bęben": A.drumHit, "Wybuch: pocieranie": A.drumRub, "Wybuch: buum": A.boom, "Wybuch: braam": A.braam, "Narastanie przed dropem": { output: A.riseVol } };
+}
+function layerEntries() {
+  if (!A || !G) return [];
+  const own = Object.entries(G.inst.mix).map(([name, node]) => [`${psr.genre}:${name}`, name, node]);
+  return [...own, ...Object.entries(sharedLayers()).map(([name, node]) => [`wspólne:${name}`, name, node])];
+}
+function holdMutes() {
+  if (!mutedLayers.size) return;
+  for (const [key, , node] of layerEntries()) if (mutedLayers.has(key)) node.output.volume.value = -Infinity;
+}
+function toggleLayer(key, node) {
+  if (mutedLayers.delete(key)) node.output.volume.value = savedLayerVolume.get(key) ?? 0;
+  else { mutedLayers.add(key); savedLayerVolume.set(key, FORM.base.get(node) ?? node.output.volume.value); FORM.gone.delete(node); holdMutes(); }
+  renderLayers();
+}
+function renderLayers() {
+  if (!devMode) return;
+  const box = $("layers"), rows = layerEntries();
+  box.innerHTML = "";
+  for (const [key, name, node] of rows) {
+    const b = document.createElement("button");
+    b.className = "ghost"; b.textContent = name; b.dataset.layer = key;
+    b.style.opacity = mutedLayers.has(key) ? 0.35 : 1;
+    if (mutedLayers.has(key)) b.style.textDecoration = "line-through";
+    b.onclick = () => toggleLayer(key, node);
+    box.appendChild(b);
+  }
+}
+
+function applyPulsarAudio() {
+  M = musicFor(psr);
+  vis.fast = M.kind === "tone";
+  if (!A) return;
+  const def = GENRES[psr.genre];
+  // Stary gatunek płynnie cichnie na własnych szynach, nowy startuje od początku taktu.
+  if (G) {
+    const { inst: old, bus: oldBus } = G;
+    old.nodes.forEach((n) => n.releaseAll && n.releaseAll());
+    const drop = () => [...old.nodes, ...Object.values(oldBus), ...oldBus.panners].forEach((n) => { try { n.dispose(); } catch (e) {} });
+    // Po Stop dźwięk jest zamrożony (kontekst uśpiony), więc wyciszanie ruszyłoby dopiero po Play i stary pulsar zagrałby przez chwilę (autor, 18.11.2026).
+    if (playing) { Object.values(oldBus).forEach((g) => g.gain.rampTo(0, 3)); setTimeout(drop, 4000); }
+    else { drop(); flushTail = true; }
+  }
+  E.root = 62 + M.tr;
+  // Tempo przed make(): opóźnienia w nutach („8n.”) przeliczają się przy tworzeniu.
+  Tone.Transport.bpm.value = bpmFor(psr);
+  A.delay.delayTime.rampTo(Tone.Time("8n.").toSeconds(), 0.2);
+  // level: wyrównanie głośności gatunku w dB (autor, 18.11.2026: po przełączeniu pulsara nie trzeba ściszać), proporcje warstw bez zmian.
+  const lv = Tone.dbToGain(def.level || 0);
+  const bus = { lim: new Tone.Gain(lv).connect(A.lim), rev: new Tone.Gain(lv).connect(A.rev), delay: new Tone.Gain(lv).connect(A.delay) };
+  // Stereo z By: gatunek przepina przez B.side() tylko głos melodii (nie bas, stopę ani puls, te zostają na środku).
+  const panners = [];
+  Object.defineProperties(bus, {
+    panners: { value: panners },
+    side: { value: (dest) => { const p = new Tone.Panner(byPan()).connect(dest); panners.push(p); return p; } },
+  });
+  // Najpierw G z nowym gatunkiem: make() może już pytać o skalę (E.m), a przy pierwszym starcie G było puste.
+  G = { ...def, bus }; G.inst = def.make(bus);
+  if (playing) A.master.volume.rampTo(def.silent ? -80 : 0, 0.5); // pulsar bez muzyki: cisza, także warstw wspólnych
+  for (const [key, , node] of layerEntries()) if (mutedLayers.has(key)) savedLayerVolume.set(key, node.output.volume.value);
+  holdMutes(); renderLayers();
+  G.inst.tun.forEach((n) => { if (n.set) n.set({ detune: M.cents }); else if (n.detune) n.detune.value = M.cents; });
+  schedulePulse();
+  if (M.kind === "tempo") {
+    A.starVol.volume.rampTo(-80, 0.5);
+  } else {
+    A.star.frequency.value = M.f;
+    if (playing) if (!G?.pulseBurst) A.starVol.volume.rampTo(M.f < 20 ? -28 : M.f < 100 ? -33 : M.f < 400 ? -32 : -40, 1.5);
+  }
+  A.shimmer.set({ detune: M.cents }); A.braam.set({ detune: M.cents }); A.boom.detune.value = M.cents;
+  A.drone.frequency.value = Tone.Frequency(E.m(0, -3), "midi").toFrequency();
+  A.drone.detune.value = M.cents;
+  stepCount = 0;
+}
+
+// By (pole w bok, GSM): dodatnie w prawo, ujemne w lewo. Nigdy do końca w bok, żeby melodia nie siedziała w jednym uchu.
+const byPan = () => 0.7 * Math.tanh(cur.by / 6);
+
+function updateAudioParams() {
+  if (!A) return;
+  A.droneVol.volume.rampTo(cur.bz < 0 ? map(-cur.bz, 0, 20, -30, -12) + (G?.bzBass || 0) : -70, 2); // gatunek może ściszyć wspólny bas (Vela)
+  A.shimmer.volume.rampTo(cur.kp >= 4 ? map(cur.kp, 4, 9, -32, -16) : -60, 2);
+  A.delay.feedback.rampTo(map(cur.wind, 300, 800, 0.3, 0.55), 2);
+  if (G) for (const p of G.bus.panners) p.pan.rampTo(byPan(), 2);
+}
+
+function triggerFlare(level) {
+  vis.flare(level);
+  if (!playing || !A) return;
+  const now = Tone.now();
+  A.boom.triggerAttackRelease(E.n(0, -3), "1n", now, level === 2 ? 0.6 : 1);
+  const hit = level === 2 ? 0.6 : level === 3 ? 0.8 : 1;
+  if (A.drumHit.loaded) A.drumHit.triggerAttack("C2", now, hit);
+  if (A.drumRub.loaded) A.drumRub.triggerAttack("C2", now + 2, hit);
+  if (level >= 3) {
+    // Kwinta z oktawą, przy klasie X także tercja: mroczna albo jasna, zależnie od Bz.
+    const ch = [E.n(0, -3), E.n(4, -3), E.n(0, -2)];
+    if (level === 4) ch.push(E.n(2, -2), E.n(4, -2));
+    A.braam.triggerAttackRelease(ch, level === 4 ? 3.5 : 1.8, now + 0.02, 0.9);
+    const f = A.braamF.frequency;
+    f.cancelScheduledValues(now);
+    f.setValueAtTime(80, now);
+    f.exponentialRampToValueAtTime(level === 4 ? 1600 : 700, now + 1.1);
+    f.exponentialRampToValueAtTime(90, now + (level === 4 ? 6 : 4));
+  }
+  if (level >= 3) A.swellEnv.triggerAttackRelease(level === 4 ? 4 : 2, now);
+}
+
+// Po Stop wstrzymujemy cały kontekst dźwięku: samo wyciszenie zostawiało pogłos i oscylatory liczące w tle (około połowy rdzenia).
+let suspendTimer = null, flushTail = false;
+function stopAudio() {
+  clearTimeout(suspendTimer);
+  suspendTimer = setTimeout(() => { if (!playing) Tone.getContext().rawContext.suspend(); }, 600);
+  Tone.Transport.stop();
+  if (G) G.inst.nodes.forEach((n) => n.releaseAll && n.releaseAll());
+  A.shimmer.releaseAll();
+  A.starVol.volume.rampTo(-80, 0.3);
+  A.master.volume.rampTo(-80, 0.3);
+}

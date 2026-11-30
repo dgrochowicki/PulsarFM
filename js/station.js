@@ -1,0 +1,126 @@
+// ---------- Stacja: karta pulsara, wybór, Auto (geolokalizacja), Shuffle ----------
+// Karta pulsara wg projektu autora (18.11.2026): nazwa, opis, tabelka (obrót, błyski, odległość, gatunek, tempo, tonacja), jak gra.
+function lightYears(kpc) { const ly = kpc * 3261.56; return "about " + (Math.round(ly / (ly < 1000 ? 10 : 100)) * (ly < 1000 ? 10 : 100)).toLocaleString("en-US") + " light-years"; }
+function flashesTxt(p) {
+  const r = 1 / p.P;
+  if (p.P >= 0.5) return `${fmt(60 * r, 1)} a minute`;
+  return `${fmt(r, r >= 100 ? 0 : 1)} a second · ${fmt(r, r >= 100 ? 0 : 1)} Hz`;
+}
+function infoHTML(close) {
+  const f = psrFacts(psr), g = GENRES[psr.genre];
+  const rows = [["Rotation", f.per], ["Flashes", flashesTxt(psr)], ["Distance", lightYears(psr.dist)], ["Genre", g.label]];
+  let how = f.why;
+  if (g.flashes) {
+    rows.push(["Tempo", "no beat"], ["Tuning", g.tuning ? g.tuning(psr) : `multiples of ${fmt(1 / psr.P, 2)} Hz`]);
+    how = g.how(psr);
+  } else if (g.silent) {
+    how = "Silent for now. The fastest pulsars are getting their own dark, experimental music, built on their own tone.";
+  } else rows.push(["Tempo", `${f.bpm} BPM · ${f.beat}`], ["Key", `${f.key} · ${f.keySub}`]);
+  return `<div class="info"><div class="handle"></div><div class="dot"></div><div class="info-head"><div><b>${psr.name}</b><div class="tag">${psr.desc}</div></div></div>
+    <dl>${rows.map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join("")}</dl>
+    <div class="how"><span>How it plays</span>${how}</div></div>`;
+}
+function renderCard() {
+  const f = psrFacts(psr);
+  $("infoPop").innerHTML = infoHTML(true);
+  $("psrName").textContent = psr.name;
+  const g = GENRES[psr.genre];
+  const tempo = g.flashes ? `${fmt(1 / psr.P, 1)} flashes/s` : `${f.bpm} BPM`;
+  const dTempo = g.flashes ? `${fmt(1 / psr.P, 1)} FLASHES/s` : `${f.bpm} BPM`;
+  // Telefon (projekt autora, 29.11.2026): „AMBIENT • 84 BPM • 0.71 s”, okres przygaszony.
+  $("psrLine").innerHTML = `<span class="m-only">${g.label.toUpperCase()}${g.silent ? "" : `<i>•</i>${tempo}`}<i>•</i><span class="per">${f.per}</span></span>`
+    + `<span class="d-only">${g.label.toUpperCase()}${g.silent ? "" : ` · ${dTempo}`}</span>`; // bez Rotation (autor, 19.11.2026): jest na karcie pulsara
+}
+
+function selectPulsar(p, manual = false) {
+  if (manual && autoPulsar) disableAutoPulsar();
+  if (manual && shuffleOn) { shuffleOn = false; updatePlayMode(); } // ręczna zmiana stacji wyłącza Shuffle i Auto (autor, 26.11.2026)
+  psr = p;
+  renderCard();
+  applyPulsarAudio();
+}
+function refreshAutoPulsar() {
+  if (!autoPulsar || !autoLocation) return;
+  const best = highestPulsarAboveHorizon(autoLocation);
+  if (!best) {
+    $("autoStatus").textContent = `${autoLocationNote} None of the pulsars is above the horizon right now; keeping your choice.`; updateAutoButton();
+    return;
+  }
+  if (best.pulsar !== psr) selectPulsar(best.pulsar);
+  $("autoStatus").textContent = `${autoLocationNote} Highest above the horizon: ${best.pulsar.short} (${fmt(best.altitude, 0)}°).`; updateAutoButton();
+}
+function updateAutoButton() {
+  for (const button of [$("autoPulsar"), $("sideAuto")]) {
+    button.classList.toggle("on", autoPulsar);
+    button.setAttribute("aria-pressed", String(autoPulsar));
+    button.title = autoPulsar ? $("autoStatus").textContent : "Pick the pulsar highest above you";
+  }
+  updatePlayMode();
+}
+// Shuffle (pomysł autora 18.11.2026, menu 26.11.2026): co 3 minuty grania inny pulsar, przejście jak przy zmianie stacji (3 s).
+// Wyklucza się z Auto; ręczny wybór pulsara wyłącza oba. Pod ?dev co 30 s, żeby dało się sprawdzić.
+const SHUFFLE_S = () => (devMode ? 30 : 180);
+let shuffleOn = false, shuffleLeft = 180, shufflePending = false; // pending: Shuffle włączony w czasie Stop, Play zacznie od losowego (jak w Spotify, autor 30.11.2026)
+const shuffleRecent = [];
+function shuffleNext() {
+  shuffleRecent.push(psr); if (shuffleRecent.length > 4) shuffleRecent.shift();
+  let pool = PULSARS.filter((p) => p !== psr && !GENRES[p.genre].silent && !shuffleRecent.includes(p));
+  if (!pool.length) pool = PULSARS.filter((p) => p !== psr && !GENRES[p.genre].silent);
+  selectPulsar(pool[Math.floor(Math.random() * pool.length)]);
+}
+function setPlayMode(m) { // "shuffle" | "auto" | null
+  shuffleOn = m === "shuffle"; shuffleLeft = SHUFFLE_S(); shufflePending = shuffleOn && !playing;
+  if (m === "auto") { if (!autoPulsar) enableAutoPulsar(); } else if (autoPulsar) disableAutoPulsar();
+  updatePlayMode();
+}
+function updatePlayMode() {
+  const sb = $("shuffleBtn"), ab = $("autoBtn");
+  if (!sb || !ab) return;
+  sb.setAttribute("aria-pressed", String(shuffleOn));
+  ab.setAttribute("aria-pressed", String(autoPulsar));
+  ab.title = autoPulsar ? "Auto · " + $("autoStatus").textContent : "Auto · highest pulsar in your sky";
+}
+setInterval(() => { if (shuffleOn && playing && --shuffleLeft <= 0) { shuffleLeft = SHUFFLE_S(); shuffleNext(); } }, 1000);
+function disableAutoPulsar() {
+  autoPulsar = false;
+  locationRequest++;
+  autoLocation = null;
+  autoLocationNote = "";
+  updateAutoButton();
+  $("autoStatus").textContent = "Auto choice off.";
+}
+function enableAutoPulsar() {
+  autoPulsar = true;
+  autoLocation = DEFAULT_LOCATION;
+  autoLocationNote = "Using Szczecin as a fallback location.";
+  updateAutoButton();
+  refreshAutoPulsar();
+  const request = ++locationRequest;
+  if (!navigator.geolocation) {
+    autoLocationNote = "Geolocation is unavailable. Using Szczecin.";
+    refreshAutoPulsar();
+    return;
+  }
+  $("autoStatus").textContent = "Asking for your location; using Szczecin for now.";
+  navigator.geolocation.getCurrentPosition((position) => {
+    if (!autoPulsar || request !== locationRequest) return;
+    const { latitude, longitude } = position.coords;
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
+      autoLocationNote = "The location received is invalid; using Szczecin.";
+    } else {
+      autoLocation = { lat: latitude, lon: longitude };
+      autoLocationNote = "Using your location.";
+    }
+    refreshAutoPulsar();
+  }, (error) => {
+    if (!autoPulsar || request !== locationRequest) return;
+    const reason = error.code === error.PERMISSION_DENIED
+      ? "Location permission denied."
+      : error.code === error.TIMEOUT
+        ? "Location request timed out."
+        : "Location is unavailable.";
+    autoLocation = DEFAULT_LOCATION;
+    autoLocationNote = `${reason} Using Szczecin.`;
+    refreshAutoPulsar();
+  }, { enableHighAccuracy: false, maximumAge: 600000, timeout: 10000 });
+}
