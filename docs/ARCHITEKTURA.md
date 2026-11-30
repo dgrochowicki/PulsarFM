@@ -93,13 +93,14 @@ Na stronie musi być `<canvas id="c">`. Reszta (ramka z danymi, nazwa pulsara) t
   node tests/layout.mjs zapisz /tmp/przed.json   # przed zmianą
   node tests/layout.mjs porownaj /tmp/przed.json # po zmianie
   ```
-  Przy przebudowie bez zmiany wyglądu wynik to „różnic: 0”, ewentualnie ok. 12 różnic o 1 w RGB koloru wiatru na telefonie (płynne przejście koloru, zależne od chwili zrzutu).
+  Sprawdza też, czy nie brakuje żadnego pliku CSS/JS i czy niebo na mapie jest narysowane tak samo. Przy przebudowie bez zmiany wyglądu wynik to „różnic: 0”, ewentualnie ok. 12 różnic o 1 w RGB koloru wiatru na telefonie (płynne przejście koloru, zależne od chwili zrzutu).
 - **Działanie:** `node tests/smoke.mjs` (opis w CLAUDE.md). Kroki z czasem („impuls po zmianie stacji”, „stereo z By”) bywają niestabilne na obciążonym komputerze albo gdy w trakcie przyjdzie pomiar NOAA; przy pojedynczym błędzie puścić drugi raz.
 - **Safari:** autor słucha w Safari, więc przy zmianach w dźwięku i obrazie sprawdzić też WebKit (Playwright `webkit`, z `Tone.Destination.mute = true`).
 
 ## Historia
 
 - **30.11.2026, krok 1: podział na pliki.** Mechaniczny, w tej samej kolejności co w jednym pliku. Zmienna `--mono` zamiast powtarzanego kroju. Porównanie wyglądu: identyczny.
+- **30.11.2026, poprawka:** przy podziale zgubiła się linia wczytująca `data/sky.js`, więc mapa rysowała zapasowe tło (gładki pas zamiast gwiazd i płatów Drogi Mlecznej). Porównanie stylów tego nie widziało, bo niebo jest na płótnie; od tej pory `tests/layout.mjs` sprawdza też listę wczytanych plików i odcisk narysowanego nieba.
 - **30.11.2026, krok 2: silnik oddzielony od interfejsu.** Haki `UI`; z silnika wyjechały do interfejsu: pasek Live (`tickLive`, wypisanie stanu), włączniki warstw (`renderLayers`), kropka, słupki i okładka odtwarzacza (`js/playerbar.js`), miejsce na obraz (`UI.stage`), mapa w pętli klatek. Do silnika przeszły `fmt` i `FLAT_NAMES`, których używał. Porównanie wyglądu: identyczny.
 
 ## Następne kroki

@@ -36,6 +36,13 @@ for (const [name, vw, vh] of [["desk", 1440, 900], ["mob", 402, 874]]) {
     }), PROPS);
   }
   res[`${name}-errs`] = errs;
+  // Wczytane pliki i odcisk narysowanego nieba: zgubiony skrypt (np. data/sky.js) nie zmienia stylów, ale zmienia obraz na płótnie.
+  res[`${name}-pliki`] = await p.evaluate(async () => {
+    await new Promise((r) => setTimeout(r, 300)); openSheet(); await new Promise((r) => setTimeout(r, 500));
+    const sky = document.getElementById("sky").toDataURL(), h = [...sky].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 0);
+    return [...document.querySelectorAll("script[src], link[rel=stylesheet]")].map((e) => ({ k: (e.src || e.href).split("?")[0].replace(location.origin, "") }))
+      .concat([{ k: "niebo", hash: String(h) }]);
+  });
   await ctx.close();
 }
 await b.close(); srv.close();
@@ -45,8 +52,15 @@ else {
   let n = 0;
   for (const k of Object.keys(a)) {
     if (k.endsWith("errs")) { if (b[k].length) console.log(k, b[k]); continue; }
+    if (k.endsWith("pliki")) { // pliki: tylko brakujące (po podziale może ich być więcej); niebo: ten sam obraz
+      const has = new Set(b[k].map((x) => x.k));
+      for (const x of a[k]) if (x.k !== "niebo" && !has.has(x.k)) { n++; console.log(k, "brak pliku", x.k); }
+      const ha = a[k].find((x) => x.k === "niebo")?.hash, hb = b[k].find((x) => x.k === "niebo")?.hash;
+      if (ha !== hb) { n++; console.log(k, "niebo na mapie narysowane inaczej"); }
+      continue;
+    }
     if (a[k].length !== b[k].length) { console.log(k, "liczba elementów", a[k].length, b[k].length); }
-    a[k].forEach((x, i) => { if (/psrDot|coverDot/.test(x.k)) return; const y = b[k][i] || {}; for (const p in x) if (x[p] !== y[p] && n++ < 40) console.log(k, x.k, p, JSON.stringify(x[p]).slice(0, 90), "→", JSON.stringify(y[p]).slice(0, 90)); });
+    a[k].forEach((x, i) => { if (/psrDot|coverDot/.test(x.k)) return; const y = b[k][i] || {}; for (const p in x) if (x[p] !== y[p] && n++ < 40) console.log(k, x.k, p, String(JSON.stringify(x[p])).slice(0, 90), "→", String(JSON.stringify(y[p])).slice(0, 90)); });
   }
   console.log("różnic:", n);
 }
