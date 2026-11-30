@@ -210,20 +210,7 @@ function holdMutes() {
 function toggleLayer(key, node) {
   if (mutedLayers.delete(key)) node.output.volume.value = savedLayerVolume.get(key) ?? 0;
   else { mutedLayers.add(key); savedLayerVolume.set(key, FORM.base.get(node) ?? node.output.volume.value); FORM.gone.delete(node); holdMutes(); }
-  renderLayers();
-}
-function renderLayers() {
-  if (!devMode) return;
-  const box = $("layers"), rows = layerEntries();
-  box.innerHTML = "";
-  for (const [key, name, node] of rows) {
-    const b = document.createElement("button");
-    b.className = "ghost"; b.textContent = name; b.dataset.layer = key;
-    b.style.opacity = mutedLayers.has(key) ? 0.35 : 1;
-    if (mutedLayers.has(key)) b.style.textDecoration = "line-through";
-    b.onclick = () => toggleLayer(key, node);
-    box.appendChild(b);
-  }
+  UI.layers();
 }
 
 function applyPulsarAudio() {
@@ -257,7 +244,7 @@ function applyPulsarAudio() {
   G = { ...def, bus }; G.inst = def.make(bus);
   if (playing) A.master.volume.rampTo(def.silent ? -80 : 0, 0.5); // pulsar bez muzyki: cisza, także warstw wspólnych
   for (const [key, , node] of layerEntries()) if (mutedLayers.has(key)) savedLayerVolume.set(key, node.output.volume.value);
-  holdMutes(); renderLayers();
+  holdMutes(); UI.layers();
   G.inst.tun.forEach((n) => { if (n.set) n.set({ detune: M.cents }); else if (n.detune) n.detune.value = M.cents; });
   schedulePulse();
   if (M.kind === "tempo") {

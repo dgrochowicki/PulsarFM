@@ -12,6 +12,8 @@ const midiOf = (root, scale, deg) => {
 };
 const nn = (m) => Tone.Frequency(m, "midi").toNote();
 const chordDegs = (d, n = 3) => Array.from({ length: n }, (_, k) => d + 2 * k);
+// Nazwy nut z bemolami, jak w panelu danych.
+const FLAT_NAMES = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"];
 const chance = (p) => Math.random() < p;
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
@@ -68,7 +70,7 @@ const E = {
   note(n, t) { Tone.Draw.schedule(() => vis.note(n), t); },
   // Krok i (0–15) melodii z wiatru właśnie zabrzmiał: zapala się w panelu danych (autor, 26.11.2026).
   // n to nuta, która naprawdę zabrzmiała (nazwa albo Hz): panel pokazuje jej nazwę.
-  mel(i, t, n) { const name = n == null ? null : FLAT_NAMES[((Math.round(Tone.Frequency(n).toMidi()) % 12) + 12) % 12]; Tone.Draw.schedule(() => melLight(i, name), t); },
+  mel(i, t, n) { const name = n == null ? null : FLAT_NAMES[((Math.round(Tone.Frequency(n).toMidi()) % 12) + 12) % 12]; Tone.Draw.schedule(() => UI.mel(i, name), t); },
   chord(notes, t) {
     if (A && E.glow() > 0) {
       A.shimmer.releaseAll(t);

@@ -77,21 +77,6 @@ function shaderFrame(S, w, h, dt, speed, set) {
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
 const MARBLE = makeShader(MARBLE_FRAG, ["beat", "warp", "dark", "flare"]);
-// Okładka w odtwarzaczu na telefonie (projekt autora, 29.11.2026): ten sam marmur w kolorach pulsara, własny mały kontekst
-// 84 × 84 px, więc płynie także na mapie (scena wtedy stoi), a kosztuje tyle co nic. Tworzona dopiero, gdy okładka jest widoczna.
-let COVER = null;
-const coverEl = $("cover");
-function drawCover(dt) {
-  if (!coverEl || !coverEl.offsetWidth) return;
-  if (!COVER) { COVER = makeShader(MARBLE_FRAG, ["beat", "warp", "dark", "flare"]) || false; if (COVER) coverEl.prepend(COVER.c); }
-  if (!COVER) return;
-  shaderFrame(COVER, 84, 84, dt, map(cur.wind, 300, 800, 0.35, 1.3), (gl, U) => {
-    gl.uniform1f(U.beat, Math.min(1, vis.pulseT * 0.8 + vis.beatT));
-    gl.uniform1f(U.warp, map(cur.dens, 1, 20, 1.5, 3.2));
-    gl.uniform1f(U.dark, southward());
-    gl.uniform1f(U.flare, Math.min(1, vis.flareT * 0.6));
-  });
-}
 function drawMarble(L, dt, time) {
   if (!MARBLE) return drawRidges(L, dt, time); // bez WebGL zostają Grzbiety
   runShader(MARBLE, dt, map(cur.wind, 300, 800, 0.35, 1.3), (gl, U) => {

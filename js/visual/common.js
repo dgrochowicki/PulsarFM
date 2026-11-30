@@ -1,11 +1,7 @@
 // ---------- Wspólne dla nowych kierunków (docs/WIZUALIZACJE.md) ----------
-// Miejsce na obraz: między przełącznikiem stylów a panelem.
+// Miejsce na obraz: między elementami strony (UI.stage), bez nich cały ekran.
 function stage() {
-  const top = Math.max(document.querySelector(".top").offsetHeight, $("livebar").getBoundingClientRect().bottom) + 10;
-  // Na telefonie dane leżą nad paskiem, na komputerze po lewej, więc dół obrazu wyznacza wyższy z nich.
-  // Na telefonie obraz sięga do odtwarzacza, przyciski i dane leżą na nim (projekt autora, 9.11.2026).
-  const low = document.querySelector(innerWidth <= 640 ? ".bar" : ".side").getBoundingClientRect().top;
-  const bottom = $("panel").classList.contains("hidden") ? H - 14 : low - 14;
+  const { top, bottom } = UI.stage ? UI.stage() : { top: 10, bottom: H - 14 };
   const h = Math.max(80, bottom - top);
   return { y: top, w: W, h, cx: W / 2, cy: top + h / 2 };
 }

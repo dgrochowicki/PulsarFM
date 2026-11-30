@@ -97,6 +97,65 @@ document.addEventListener("keydown", (e) => {
 $("autoPulsar").onclick = () => autoPulsar ? disableAutoPulsar() : enableAutoPulsar();
 setInterval(refreshAutoPulsar, 60000);
 
+// ---------- Haki silnika (js/hooks.js): tu interfejs aplikacji podpina strony ----------
+UI.status = (st) => {
+  $("status").innerHTML = st.sr; $("modeBtn").title = $("status").textContent;
+  const lb = $("livebar");
+  lb.className = "livebar " + st.cls; $("lbText").textContent = st.text; $("lbMore").textContent = st.more;
+  lb.dataset.pre = st.pre; lb.dataset.time = st.time;
+  tickLive();
+  if (lb.dataset.tip !== undefined) lb.dataset.tip = st.tip; else lb.title = st.tip;
+};
+UI.mode = (m) => { document.querySelectorAll("#modes button").forEach((b) => b.classList.toggle("on", b.dataset.mode === m)); showMode(); syncSliders(); };
+UI.layers = () => renderLayers();
+UI.mel = (i, name) => melLight(i, name);
+UI.beat = () => skyBeat();
+UI.resize = () => { if (sheetOpen) sizeSky(); };
+UI.frame = (t, dt) => {
+  dotGlow(t / 1000);
+  drawPlayerWave(t);
+  drawCover(dt);
+  if (sheetOpen) syncSkyMarks();
+  return sheetOpen;
+};
+// Miejsce na obraz: między nazwą i paskiem Live a rzędem przycisków (komputer) albo odtwarzaczem (telefon).
+UI.stage = () => {
+  const top = Math.max(document.querySelector(".top").offsetHeight, $("livebar").getBoundingClientRect().bottom) + 10;
+  // Na telefonie dane leżą nad paskiem, na komputerze po lewej, więc dół obrazu wyznacza wyższy z nich.
+  // Na telefonie obraz sięga do odtwarzacza, przyciski i dane leżą na nim (projekt autora, 9.11.2026).
+  const low = document.querySelector(innerWidth <= 640 ? ".bar" : ".side").getBoundingClientRect().top;
+  const bottom = $("panel").classList.contains("hidden") ? H - 14 : low - 14;
+  return { top, bottom };
+};
+// Prawa strona paska: godzina ostatniego pomiaru (ta sama na każdym urządzeniu), a tuż po nowym pomiarze przez 3 s „new data”.
+// Bez odliczania: nie wymyślamy danych, pokazujemy tylko to, co przyszło z NOAA (autor, 10.11.2026).
+function tickLive() {
+  const lb = $("livebar"), r = lb.querySelector(".lb-r");
+  const fresh = lb.classList.contains("on") && Date.now() - packetAt < 3000;
+  r.classList.toggle("fresh", fresh); lb.classList.toggle("fresh", fresh); document.body.classList.toggle("fresh-data", fresh);
+  // Panel danych (autor, 26.11.2026): zamiast żółtej ramki karty świeci na żółto sama wartość, która się zmieniła.
+  for (const [k, id] of [["wind", "dWind"], ["dens", "dDens"], ["dens", "dDensH"], ["temp", "dTemp"], ["mag", "dBz"], ["kp", "dKp"], ["flare", "dX"]])
+    $(id).closest(".dv").classList.toggle("lit", fresh && packetChanged.has(k));
+  lb.querySelector(".lb-pre").textContent = fresh ? "" : lb.dataset.pre || "";
+  $("lbTime").textContent = fresh ? "new data" : lb.dataset.time || "";
+}
+setInterval(tickLive, 1000);
+
+// Włączniki warstw dźwięku pod ?dev, z nazwami ról.
+function renderLayers() {
+  if (!devMode) return;
+  const box = $("layers"), rows = layerEntries();
+  box.innerHTML = "";
+  for (const [key, name, node] of rows) {
+    const b = document.createElement("button");
+    b.className = "ghost"; b.textContent = name; b.dataset.layer = key;
+    b.style.opacity = mutedLayers.has(key) ? 0.35 : 1;
+    if (mutedLayers.has(key)) b.style.textDecoration = "line-through";
+    b.onclick = () => toggleLayer(key, node);
+    box.appendChild(b);
+  }
+}
+
 // ---------- Interfejs ----------
 // Panel danych na komputerze (projekt autora, 26.11.2026). Akordeon: jedna karta rozwinięta, klik w nagłówek rozwija albo zwija.
 for (const c of document.querySelectorAll(".dcard")) c.querySelector(".dh").onclick = (e) => {
@@ -104,7 +163,6 @@ for (const c of document.querySelectorAll(".dcard")) c.querySelector(".dh").oncl
   const open = !c.classList.contains("open");
   for (const o of document.querySelectorAll(".dcard")) { o.classList.toggle("open", o === c && open); o.querySelector(".dh").setAttribute("aria-expanded", String(o === c && open)); }
 };
-const FLAT_NAMES = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"];
 // Nazwa nuty melodii dla grającego pulsara: ta sama skala i tonacja, co w muzyce (gatunek, nastrój z Bz, transpozycja pulsara).
 // Nazwa nuty przed zagraniem: stopień przesunięty tak jak w gatunku (melShift). Gatunki eksperymentalne mają własne wysokości
 // (wielokrotności częstotliwości pulsara) i podają je przez melHz; gdyby nazwa się nie zgodziła (np. dryf w J0437),
@@ -183,7 +241,6 @@ function updateDataPanel(xc) {
 }
 // Co 100 ms: zapis tylko przy zmianie, bo każdy zapis do strony to nowe liczenie układu i rozmycia kart (Safari).
 function setText(id, v) { const el = $(id); if (el.textContent !== v) el.textContent = v; }
-function fmt(v, d = 0) { return Number.isFinite(v) ? v.toFixed(d).replace("-", "−") : "–"; }
 setInterval(() => {
   stepData();
   emitWave();

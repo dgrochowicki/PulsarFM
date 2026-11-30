@@ -1,5 +1,4 @@
-// ---------- Obraz: płótno, pętla klatek, odtwarzacz (fala, kropka) ----------
-// ---------- Obraz: wspólne ----------
+// ---------- Obraz: płótno i pętla klatek ----------
 const canvas = $("c");
 const ctx = canvas.getContext("2d");
 let W = 0, H = 0, DPR = 1;
@@ -16,7 +15,7 @@ function resize() {
     stars.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.2 + 0.2, a: Math.random() * 0.6 + 0.2, f: 0, ph: Math.random() * 6.28 });
   particles = [];
   vis.clear = true;
-  if (sheetOpen) sizeSky();
+  UI.resize();
 }
 
 // Układ: poziomo Słońce z lewej, Ziemia z prawej; pionowo Słońce u góry, Ziemia niżej.
@@ -29,7 +28,7 @@ function layout() {
 const vis = {
   style: "marble", pulses: 0, chordPc: null, beatT: 0, pulseT: 0, flareT: 0, flareLevel: 0, hue: 220, hueTarget: 220, fast: false, clear: true,
   beat() { this.beatT = 1; },
-  pulse() { this.pulses++; this.pulseT = 1; this.pulseAt = performance.now() / 1000; skyBeat(); },
+  pulse() { this.pulses++; this.pulseT = 1; this.pulseAt = performance.now() / 1000; UI.beat(); },
   note(n) {
     const s = stars[Math.floor(Math.random() * stars.length)]; if (s) s.f = 1;
   },
@@ -93,42 +92,6 @@ function stepParticles(L, dt) {
 // 30 klatek wystarcza do tych animacji, a zużywa o połowę mniej procesora. Bez grania 15: obraz tylko miga z pulsarem.
 const frameMs = () => 1000 / (playing ? 30 : 15);
 let lastT = performance.now();
-// Kropka w pasku miga jak pulsar na mapie: wolny błyska i gaśnie w swoim okresie, szybki drga.
-// Błysk liczony od ostatniego impulsu, więc przy grze zgadza się z dźwiękiem.
-const dotEl = document.getElementById("psrDot"), coverDot = document.getElementById("coverDot");
-function dotGlow(now) {
-  const glow = psr.P < 0.2 ? 0.55 + 0.25 * Math.sin(now * 40) : Math.exp(-Math.max(0, now - (vis.pulseAt || 0)) / psr.P * 9);
-  dotEl.style.opacity = (0.45 + 0.55 * glow).toFixed(2);
-  dotEl.style.boxShadow = `0 0 ${(4 + glow * 10).toFixed(1)}px rgba(255,214,140,${(0.25 + glow * 0.6).toFixed(2)})`;
-  if (coverDot && coverDot.offsetWidth) coverDot.style.opacity = (0.6 + 0.4 * glow).toFixed(2);
-}
-// Słupki w odtwarzaczu (komputer), jak analizator widma w radiu (autor, 19.11.2026): każdy słupek stoi w miejscu i ma swoje pasmo,
-// basy z lewej, góra z prawej (pasma rozłożone jak słuch, logarytmicznie). Szybko rosną, wolno opadają. Bez grania płaska, szara linia.
-const PW = { bars: new Float32Array(0), at: 0, el: null };
-function drawPlayerWave(t) {
-  const c = PW.el || (PW.el = $("pWave"));
-  if (!c || !c.offsetWidth) return;
-  const dt = Math.min(0.1, (t - PW.at) / 1000); PW.at = t;
-  const W = c.offsetWidth, H = c.offsetHeight, want = Math.max(12, Math.floor(W / 4));
-  if (PW.bars.length !== want) PW.bars = new Float32Array(want);
-  const n = PW.bars.length, fft = A && playing ? A.fft.getValue() : null;
-  for (let i = 0; i < n; i++) {
-    const u = 0.1 + 0.76 * (i / (n - 1)); // od ok. 90 Hz do ok. 11 kHz; wyżej prawie nic nie gra
-    // Wyższe pasma mają naturalnie mniej energii: podbicie rośnie ku górze (jak w analizatorach), żeby prawa strona też żyła.
-    const v = fft ? Math.pow(map(fft[Math.min(fft.length - 1, Math.round(Math.pow(fft.length, u)) - 1)] + 26 * u, -80, -20, 0, 1), 1.3) : 0;
-    PW.bars[i] = v > PW.bars[i] ? lerp(PW.bars[i], v, 1 - Math.exp(-dt * 30)) : PW.bars[i] * Math.exp(-dt * 5);
-  }
-  const dpr = devicePixelRatio || 1;
-  if (c.width !== Math.round(W * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
-  const ctx = c.getContext("2d");
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-  const step = W / n;
-  ctx.fillStyle = playing ? "rgba(255,79,122,0.8)" : "rgba(255,255,255,0.18)";
-  for (let i = 0; i < n; i++) {
-    const h = Math.max(2, PW.bars[i] * (H - 2));
-    ctx.fillRect(i * step + (step - 2) / 2, (H - h) / 2, 2, h);
-  }
-}
 function frame(t) {
   if (t - lastT < frameMs() - 2) { nextFrame(t); return; }
   const dt = Math.min(0.05, (t - lastT) / 1000);
@@ -144,12 +107,8 @@ function frame(t) {
     if (ph < vis._lastPh) vis.pulse();
     vis._lastPh = ph;
   }
-  dotGlow(t / 1000);
-  drawPlayerWave(t);
-  drawCover(dt);
-  // Mapa zakrywa scenę, więc nie ma po co jej rysować.
-  if (sheetOpen) syncSkyMarks();
-  else {
+  // Interfejs (odtwarzacz, mapa) dostaje klatkę; gdy mapa zakrywa scenę, nie ma po co jej rysować.
+  if (!UI.frame(t, dt)) {
     const L = layout();
     if (vis.style === "bauhaus") stepParticles(L, dt);
     STYLES[vis.style](L, dt, t / 1000);

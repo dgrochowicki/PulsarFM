@@ -1,41 +1,110 @@
 # Pulsar FM: architektura kodu
 
-Stan na 30.11.2026, po podziale jednego `index.html` (3563 linie) na pliki. Cel: przygotować kod pod trzy widoki (komputer, telefon, broadcast) bez kroku budowania.
+Stan na 30.11.2026. Tego dnia jeden `index.html` (3563 linie) został podzielony na pliki, a silnik oddzielony od interfejsu. Cel: przygotować kod pod trzy widoki (komputer, telefon, broadcast) bez kroku budowania. Wygląd i działanie aplikacji się nie zmieniły (sposób sprawdzenia niżej).
 
 ## Zasady
 
-- **Bez budowania.** Pliki idą na GitHub Pages tak, jak leżą w repo. Żadnego npm w aplikacji (Playwright tylko do testów).
-- **Wersja przy plikach.** Każdy CSS i JS w `index.html` ma `?v=`; przy wypuszczeniu podbić (polecenie w CLAUDE.md), inaczej przeglądarka może przez kilka minut łączyć nowy `index.html` ze starym JS.
-- **Kolejność ma znaczenie.** Skrypty to zwykłe `<script>` (nie moduły), ładowane po kolei. Mają wspólny zasięg globalny, więc `psr`, `cur`, `G` itd. widać we wszystkich plikach, jak wcześniej w jednym. Kod wykonywany od razu (nie w funkcji) może używać tylko tego, co jest w plikach wyżej.
-- **CSS w kolejności kaskady:** `tokens` → `app` → `desktop` → `map` → `mobile`. Nowe kolory, kroje i wymiary najpierw jako zmienne w `tokens.css`.
+- **Bez budowania.** Pliki idą na GitHub Pages tak, jak leżą w repo. Żadnego npm w samej aplikacji (Playwright tylko do testów).
+- **Wersja przy plikach.** Każdy CSS i JS w `index.html` ma dopisek `?v=`. Przy wypuszczeniu trzeba go podbić, inaczej przeglądarka może przez kilka minut łączyć nowy `index.html` ze starym kodem z pamięci podręcznej:
+  ```bash
+  sed -i '' -E "s/\?v=[0-9]+/?v=$(date +%y%m%d%H%M)/g" index.html
+  ```
+- **Zwykłe skrypty, po kolei.** Pliki JS to zwykłe `<script>` (nie moduły ES) ładowane w kolejności z `index.html`. Mają wspólny zasięg globalny, więc `psr`, `cur`, `G`, `vis` itd. widać we wszystkich plikach, tak jak wcześniej w jednym. Kod wykonywany od razu przy ładowaniu (nie w funkcji) może używać tylko tego, co jest w plikach wyżej; funkcje wołane później widzą wszystko.
+- **Silnik nie dotyka strony.** Dane, dźwięk i obraz nie sięgają do elementów strony ani do kodu interfejsu. Gdy coś trzeba pokazać, silnik woła hak `UI.*` (niżej). Wyjątek: płótno obrazu `#c`, które jest częścią obrazu.
+- **CSS w kolejności kaskady:** `tokens` → `app` → `desktop` → `map` → `mobile`. Późniejszy plik wygrywa przy tej samej wadze reguły. Nowe kolory, kroje i wymiary najpierw jako zmienne w `tokens.css`.
 
 ## Pliki
 
-| Plik | Co robi | Zależy od strony (DOM) |
+Kolejność jak w `index.html`.
+
+### Style (`css/`)
+
+| Plik | Co jest w środku |
+|---|---|
+| `tokens.css` | zmienne: kolory (`--text`, `--dim`, `--accent`…), powierzchnia kart (`--card`, `--card-line`, `--card-blur`), krój `--mono`, zaokrąglenie `--r`, szerokość odtwarzacza `--player-w` |
+| `app.css` | podstawa i elementy wspólne dla komputera i telefonu: nagłówek, pasek Live, odtwarzacz, okienka, karta pulsara, kafelki danych, narzędzia `?dev` |
+| `desktop.css` | komputer (szerzej niż 640 px): odtwarzacz 826 px, panel danych `#dpanel`, pigułka stylu, przełącznik mapa/obraz |
+| `map.css` | mapa nieba i znaczniki pulsarów |
+| `mobile.css` | telefon (do 640 px): odtwarzacz na całą szerokość z okładką, gradient, kafelki danych w rzędzie |
+
+### Kod (`js/`, `data/`)
+
+| Plik | Część | Co robi |
 |---|---|---|
-| `css/tokens.css` | zmienne: kolory, karta, krój `--mono`, szerokość odtwarzacza | – |
-| `css/app.css` | podstawa i elementy wspólne | – |
-| `css/desktop.css` | komputer (> 640 px) | – |
-| `css/map.css` | mapa nieba i znaczniki pulsarów | – |
-| `css/mobile.css` | telefon (≤ 640 px) | – |
-| `data/snap.js` | zapis pomiarów NOAA z 18.10.2026 (`SNAP`) | – |
-| `js/icons.js` | ikony autora (`ICONS`) | – |
-| `js/pulsars.js` | katalog, tempo, tonacja (`PULSARS`, `musicFor`, `bpmFor`) | nie |
-| `js/data.js` | pobieranie NOAA, nagranie, stan Live | **tak**: pasek Live |
-| `js/audio/engine.js` | skale, `Motif`, melodia z wiatru, `E` | nie |
-| `js/audio/genres.js` | `GENRES`, jeden gatunek na pulsar | nie |
-| `js/audio/player.js` | start dźwięku, forma z danych, warstwy, zmiana pulsara, rozbłyski | **tak**: włączniki warstw pod `?dev` |
-| `js/visual/core.js` | płótno, pętla `frame()`, fala i kropka w odtwarzaczu | **tak**: odtwarzacz |
-| `js/visual/*.js` | style obrazu, każdy w swoim pliku; lista w `styles.js` | `common.js` (miejsce na obraz), `marble.js` (okładka) |
-| `js/map.js` | mapa nieba, znaczniki, położenie pulsarów nad horyzontem | tak |
-| `js/station.js` | karta pulsara, wybór, Auto, Shuffle | tak |
-| `js/ui.js` | zdarzenia, panel danych, okienka, start pętli | tak |
+| `data/snap.js` | dane | zapis prawdziwych pomiarów NOAA z 18.10.2026 (`SNAP`), gra przy braku sieci |
+| `js/icons.js` | wspólne | ikony autora (`ICONS`) |
+| `js/hooks.js` | wspólne | **haki `UI`**: jedyne połączenie silnika z interfejsem |
+| `js/pulsars.js` | silnik | katalog (`PULSARS`), tempo (`bpmFor`), tonacja (`musicFor`), opis (`psrFacts`), grający pulsar `psr` |
+| `js/data.js` | silnik | narzędzia (`clamp`, `map`, `lerp`, `$`, `fmt`), pobieranie NOAA, nagranie, tryb Live, stan danych do `UI.status` |
+| `js/audio/engine.js` | silnik | skale, `Motif`, melodia i akordy z wiatru, wspólne `E` dla gatunków |
+| `js/audio/genres.js` | silnik | `GENRES`: jeden gatunek na pulsar (`make(B)` → `{ nodes, step, pulse… }`) |
+| `js/audio/player.js` | silnik | start dźwięku, forma z danych (drop, oddech, przerzedzenie), warstwy, zmiana pulsara, rozbłyski, Stop |
+| `js/visual/core.js` | silnik | płótno `#c`, `vis` (błysk, bit, rozbłysk), pętla klatek `frame()` |
+| `js/visual/common.js` | silnik | `stage()`: miejsce na obraz, wspólne pomocnicze |
+| `js/visual/{bauhaus,scope,ridges,waves,cymatics,marble,aurora}.js` | silnik | style obrazu, każdy w swoim pliku |
+| `js/visual/styles.js` | silnik | lista stylów `STYLES` i ich opisy |
+| `js/map.js` | interfejs | mapa nieba, znaczniki pulsarów (Web Animations), położenie nad horyzontem |
+| `js/station.js` | interfejs | karta pulsara, wybór pulsara, Auto (geolokalizacja), Shuffle |
+| `js/playerbar.js` | interfejs | odtwarzacz: migająca kropka, słupki widma, żywa okładka z marmurem (telefon) |
+| `js/ui.js` | interfejs | podpięcie haków `UI`, zdarzenia, panel danych, okienka, narzędzia `?dev`, start |
 
-Silnik muzyki (`pulsars`, `audio/engine`, `audio/genres`) i style obrazu nie dotykają strony. To dobra podstawa pod broadcast.
+## Haki `UI` (`js/hooks.js`)
 
-## Następne kroki (do decyzji autora)
+Silnik woła te funkcje, a interfejs aplikacji podpina je na początku `js/ui.js`. Domyślnie nic nie robią, więc strona bez przycisków działa bez nich.
 
-1. **Oddzielić silnik od interfejsu** tam, gdzie w tabeli jest „tak” po stronie silnika: `data.js` (pasek Live), `audio/player.js` (włączniki warstw), `visual/core.js` (odtwarzacz w pętli klatek). Silnik wysyła zdarzenia (`pfm:data`, `pfm:beat`, `pfm:pulsar`), a interfejs ich słucha. Wtedy `broadcast.html` ładuje silnik i własny wygląd, bez przycisków.
-2. **Telefon i komputer jako osobne pliki interfejsu** (`js/ui/desktop.js`, `js/ui/mobile.js`) przy przebudowie telefonu według Figmy; wspólne elementy (odtwarzacz, karta danych, karta pulsara) w `js/ui/` raz.
-3. **Moduły ES** (`import`/`export`) dopiero po kroku 1, gdy granice między plikami są czyste. Teraz dałyby głównie pracę bez zmiany działania.
-4. **Komponenty CSS:** przy nowym telefonie zebrać powtarzające się przyciski (`.pico`, `.play`, `.vseg`) i karty w jednym miejscu z wariantami, zamiast nadpisywać je osobno dla komputera i telefonu.
+| Hak | Kiedy silnik go woła | Co robi aplikacja |
+|---|---|---|
+| `UI.status(st)` | zmiana stanu danych; `st = { cls, text, more, pre, time, tip, sr }` | pasek Live, zdanie dla czytnika ekranu |
+| `UI.mode(m)` | zmiana trybu danych (Live, Replay, Burza, ręczny) | przyciski trybu i suwaki pod `?dev` |
+| `UI.layers()` | zmiana warstw dźwięku (nowy gatunek, wyciszenie) | włączniki warstw pod `?dev` |
+| `UI.mel(i, name)` | zabrzmiał krok `i` melodii z wiatru, nuta `name` | podświetlenie w panelu danych |
+| `UI.beat()` | błysk pulsara | błysk znacznika na mapie zgrany z dźwiękiem |
+| `UI.resize()` | zmiana rozmiaru okna | przeliczenie mapy |
+| `UI.frame(t, dt)` | co klatkę; zwraca `true`, gdy scena jest zakryta | kropka, słupki, okładka, mapa; `true` przy otwartej mapie |
+| `UI.stage()` | styl obrazu pyta o miejsce; zwraca `{ top, bottom }` | obszar między nagłówkiem a przyciskami/odtwarzaczem; bez haka cały ekran |
+
+Nowa rzecz w silniku, którą trzeba pokazać na stronie: dodać hak tutaj i opisać go w tej tabeli, zamiast sięgać ze silnika do strony.
+
+## Broadcast: jak złożyć stronę
+
+Strona do transmisji (`broadcast.html`, jeszcze nie ma) ładuje silnik bez plików interfejsu:
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/tone@14.8.49/build/Tone.js"></script>
+<script src="data/snap.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/hooks.js"></script>
+<script src="js/pulsars.js"></script>
+<script src="js/data.js"></script>
+<script src="js/audio/engine.js"></script>
+<script src="js/audio/genres.js"></script>
+<script src="js/audio/player.js"></script>
+<script src="js/visual/core.js"></script>
+<!-- style obrazu, które mają być dostępne, i js/visual/styles.js -->
+<script src="js/broadcast.js"></script> <!-- własny wygląd: podpina UI.status, UI.stage itd., startuje dźwięk -->
+```
+
+Na stronie musi być `<canvas id="c">`. Reszta (ramka z danymi, nazwa pulsara) to własny wygląd broadcastu, sterowany hakami. Plan transmisji: `docs/BROADCAST.md`.
+
+## Sprawdzanie zmian w kodzie
+
+- **Wygląd:** `tests/layout.mjs` zapisuje obliczone style i położenie każdego elementu na komputerze i telefonie (mapa, obraz, otwarte dane), bez dźwięku i bez sieci NOAA:
+  ```bash
+  node tests/layout.mjs zapisz /tmp/przed.json   # przed zmianą
+  node tests/layout.mjs porownaj /tmp/przed.json # po zmianie
+  ```
+  Przy przebudowie bez zmiany wyglądu wynik to „różnic: 0”, ewentualnie ok. 12 różnic o 1 w RGB koloru wiatru na telefonie (płynne przejście koloru, zależne od chwili zrzutu).
+- **Działanie:** `node tests/smoke.mjs` (opis w CLAUDE.md). Kroki z czasem („impuls po zmianie stacji”, „stereo z By”) bywają niestabilne na obciążonym komputerze albo gdy w trakcie przyjdzie pomiar NOAA; przy pojedynczym błędzie puścić drugi raz.
+- **Safari:** autor słucha w Safari, więc przy zmianach w dźwięku i obrazie sprawdzić też WebKit (Playwright `webkit`, z `Tone.Destination.mute = true`).
+
+## Historia
+
+- **30.11.2026, krok 1: podział na pliki.** Mechaniczny, w tej samej kolejności co w jednym pliku. Zmienna `--mono` zamiast powtarzanego kroju. Porównanie wyglądu: identyczny.
+- **30.11.2026, krok 2: silnik oddzielony od interfejsu.** Haki `UI`; z silnika wyjechały do interfejsu: pasek Live (`tickLive`, wypisanie stanu), włączniki warstw (`renderLayers`), kropka, słupki i okładka odtwarzacza (`js/playerbar.js`), miejsce na obraz (`UI.stage`), mapa w pętli klatek. Do silnika przeszły `fmt` i `FLAT_NAMES`, których używał. Porównanie wyglądu: identyczny.
+
+## Następne kroki
+
+1. **Telefon i komputer jako osobne pliki interfejsu** (`js/ui/desktop.js`, `js/ui/mobile.js`) przy przebudowie telefonu według Figmy; wspólne elementy (odtwarzacz, karta danych, karta pulsara) raz, w `js/ui/`.
+2. **Komponenty CSS:** zebrać powtarzające się przyciski (`.pico`, `.play`, `.vseg`) i karty w jednym miejscu z wariantami, zamiast nadpisywać je osobno w `desktop.css` i `mobile.css`. Przy tym `tests/layout.mjs` pokaże, czy coś się przesunęło.
+3. **`broadcast.html`** według przepisu wyżej, gdy przyjdzie czas na etap 1 z `docs/BROADCAST.md`.
+4. **Moduły ES** (`import`/`export`) dopiero, gdy granice między plikami się ustalą. Teraz dałyby głównie pracę bez zmiany działania.

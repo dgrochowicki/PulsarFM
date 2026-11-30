@@ -6,6 +6,7 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const map = (x, a, b, c, d) => c + (d - c) * clamp((x - a) / (b - a), 0, 1);
 const lerp = (a, b, t) => a + (b - a) * t;
 const $ = (id) => document.getElementById(id);
+function fmt(v, d = 0) { return Number.isFinite(v) ? v.toFixed(d).replace("-", "−") : "–"; }
 
 const target = { wind: 420, dens: 4, bz: 0, by: 0, kp: 2, xray: null };
 const cur = { ...target };
@@ -117,7 +118,7 @@ function onRecording() {
   return mode === "replay" || (mode === "live" && (!lastLive || (lastOkAt > 0 && !liveOK && Date.now() - lastOkAt > STALE_MS)));
 }
 function setStatus() {
-  const s = $("status");
+  const s = { textContent: "", innerHTML: "" }; // pełne zdanie dla czytnika ekranu
   const hh = (d) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   if (mode === "live" && liveOK && lastLive) s.textContent = `Live · NOAA, ${lastLive.src || "L1 spacecraft"} at L1 · measured ${hh(lastLive.time)}`;
   else if (mode === "live" && lastLive && !onRecording()) s.innerHTML = `<span class="err">No new NOAA data.</span> Holding the ${hh(lastLive.time)} reading.`;
@@ -126,7 +127,7 @@ function setStatus() {
   else if (mode === "storm") s.textContent = "Geomagnetic storm simulation (made-up data)";
   else s.textContent = "Manual control";
   // Stan danych widać w znaku obok nazwy; pełne zdanie zostaje dla czytnika ekranu i w podpowiedzi ikony trybu (dev).
-  $("modeBtn").title = s.textContent;
+  const sr = s.innerHTML || s.textContent;
   let cls = "", text, more = "", time = "", tip;
   if (mode === "live" && !onRecording() && liveOK && lastLive) {
     const craft = lastLive.src || "NOAA";
@@ -140,33 +141,15 @@ function setStatus() {
     tip = mode === "live" ? "No live NOAA data right now, so this is a real recording from 18 Oct 2026. Live data comes back on its own." : "A real recording from 18 Oct 2026.";
   } else if (mode === "storm") { text = "Simulation"; tip = "Made-up storm data (dev)."; }
   else { text = "Manual"; tip = "Manual control (dev)."; }
-  const lb = $("livebar");
-  lb.className = "livebar " + cls; $("lbText").textContent = text; $("lbMore").textContent = more;
-  lb.dataset.pre = cls === "on" ? "measured" : time ? "last" : ""; lb.dataset.time = time;
-  tickLive();
-  if (lb.dataset.tip !== undefined) lb.dataset.tip = tip; else lb.title = tip;
+  UI.status({ cls, text, more, pre: cls === "on" ? "measured" : time ? "last" : "", time, tip, sr });
 }
 
-// Prawa strona paska: godzina ostatniego pomiaru (ta sama na każdym urządzeniu), a tuż po nowym pomiarze przez 3 s „new data”.
-// Bez odliczania: nie wymyślamy danych, pokazujemy tylko to, co przyszło z NOAA (autor, 10.11.2026).
-function tickLive() {
-  const lb = $("livebar"), r = lb.querySelector(".lb-r");
-  const fresh = lb.classList.contains("on") && Date.now() - packetAt < 3000;
-  r.classList.toggle("fresh", fresh); lb.classList.toggle("fresh", fresh); document.body.classList.toggle("fresh-data", fresh);
-  // Panel danych (autor, 26.11.2026): zamiast żółtej ramki karty świeci na żółto sama wartość, która się zmieniła.
-  for (const [k, id] of [["wind", "dWind"], ["dens", "dDens"], ["dens", "dDensH"], ["temp", "dTemp"], ["mag", "dBz"], ["kp", "dKp"], ["flare", "dX"]])
-    $(id).closest(".dv").classList.toggle("lit", fresh && packetChanged.has(k));
-  lb.querySelector(".lb-pre").textContent = fresh ? "" : lb.dataset.pre || "";
-  $("lbTime").textContent = fresh ? "new data" : lb.dataset.time || "";
-}
-setInterval(tickLive, 1000);
 
 let liveTimer = null;
 async function enterMode(m) {
   const request = ++modeRequest;
   mode = m;
-  document.querySelectorAll("#modes button").forEach((b) => b.classList.toggle("on", b.dataset.mode === m));
-  showMode();
+  UI.mode(m);
   clearInterval(liveTimer);
   if (m === "live") {
     const d = await fetchLive();
@@ -178,7 +161,7 @@ async function enterMode(m) {
     Object.assign(target, { wind: 780, dens: 18, bz: -18, by: -9, kp: 7.67 });
     setTimeout(() => mode === "storm" && triggerFlare(4), 2500);
   }
-  syncSliders(); setStatus();
+  UI.mode(m); setStatus();
 }
 
 let snapTick = 0;
