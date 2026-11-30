@@ -45,7 +45,8 @@ Kolejność jak w `index.html`.
 | `js/visual/styles.js` | silnik | lista stylów `STYLES` i ich opisy |
 | `js/map.js` | interfejs | mapa nieba, znaczniki pulsarów (Web Animations), położenie nad horyzontem |
 | `js/station.js` | interfejs | karta pulsara, wybór pulsara, Auto (geolokalizacja), Shuffle |
-| `js/playerbar.js` | interfejs | odtwarzacz: migająca kropka, słupki widma, żywa okładka z marmurem (telefon) |
+| `js/playerbar.js` | interfejs | odtwarzacz: migająca kropka, słupki widma (`makeSpectrum`/`drawSpectrum`, dowolne płótno), żywa okładka z marmurem (telefon) |
+| `js/nowplaying.js` | interfejs | telefon: karta pulsara „teraz gra” na cały ekran (okładka, opis, fakty, sterowanie, słupki widma) |
 | `js/ui.js` | interfejs | podpięcie haków `UI`, zdarzenia, panel danych, okienka, narzędzia `?dev`, start |
 
 ## Haki `UI` (`js/hooks.js`)

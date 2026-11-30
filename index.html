@@ -7,11 +7,11 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=2611301830">
-<link rel="stylesheet" href="css/app.css?v=2611301830">
-<link rel="stylesheet" href="css/desktop.css?v=2611301830">
-<link rel="stylesheet" href="css/map.css?v=2611301830">
-<link rel="stylesheet" href="css/mobile.css?v=2611301830">
+<link rel="stylesheet" href="css/tokens.css?v=2611302118">
+<link rel="stylesheet" href="css/app.css?v=2611302118">
+<link rel="stylesheet" href="css/desktop.css?v=2611302118">
+<link rel="stylesheet" href="css/map.css?v=2611302118">
+<link rel="stylesheet" href="css/mobile.css?v=2611302118">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -125,6 +125,27 @@
     </div>
   </div>
 
+  <!-- Telefon: karta pulsara „teraz gra” (js/nowplaying.js), wysuwa się po kliknięciu w odtwarzacz. -->
+  <section class="np m-only" id="np" aria-label="Now playing" aria-hidden="true" inert>
+    <div class="np-scroll">
+      <div class="np-head">
+        <span class="np-cover" aria-hidden="true"><canvas id="npCover" width="84" height="84"></canvas><i id="npDot"></i></span>
+        <button class="np-close" id="npClose" type="button" aria-label="Close" title="Close"></button>
+      </div>
+      <div id="npBody"></div>
+    </div>
+    <div class="np-ctrl">
+      <div class="np-btns">
+        <button class="np-b" id="npShuffle" type="button" aria-pressed="false" aria-label="Shuffle" title="Shuffle · changes every 3 min"></button>
+        <button class="np-b" id="npPrev" type="button" aria-label="Previous pulsar" title="Previous pulsar"></button>
+        <button class="np-play" id="npPlay" type="button" aria-label="Play" title="Play"></button>
+        <button class="np-b" id="npNext" type="button" aria-label="Next pulsar" title="Next pulsar"></button>
+        <button class="np-b" id="npAuto" type="button" aria-pressed="false" aria-label="Auto" title="Auto · highest pulsar in your sky"></button>
+      </div>
+      <canvas class="np-spec" id="npSpec" aria-hidden="true"></canvas>
+    </div>
+  </section>
+
   <div class="devbox tile dev-only">
     <div class="more">
       <button class="ghost" id="flare">Wywołaj rozbłysk</button>
@@ -172,28 +193,29 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/tone@14.8.49/build/Tone.js"></script>
-<script src="data/sky.js?v=2611301830"></script>
-<script src="data/snap.js?v=2611301830"></script>
-<script src="js/icons.js?v=2611301830"></script>
-<script src="js/hooks.js?v=2611301830"></script>
-<script src="js/pulsars.js?v=2611301830"></script>
-<script src="js/data.js?v=2611301830"></script>
-<script src="js/audio/engine.js?v=2611301830"></script>
-<script src="js/audio/genres.js?v=2611301830"></script>
-<script src="js/audio/player.js?v=2611301830"></script>
-<script src="js/visual/core.js?v=2611301830"></script>
-<script src="js/visual/bauhaus.js?v=2611301830"></script>
-<script src="js/visual/scope.js?v=2611301830"></script>
-<script src="js/visual/common.js?v=2611301830"></script>
-<script src="js/visual/ridges.js?v=2611301830"></script>
-<script src="js/visual/waves.js?v=2611301830"></script>
-<script src="js/visual/cymatics.js?v=2611301830"></script>
-<script src="js/visual/marble.js?v=2611301830"></script>
-<script src="js/visual/aurora.js?v=2611301830"></script>
-<script src="js/visual/styles.js?v=2611301830"></script>
-<script src="js/map.js?v=2611301830"></script>
-<script src="js/station.js?v=2611301830"></script>
-<script src="js/playerbar.js?v=2611301830"></script>
-<script src="js/ui.js?v=2611301830"></script>
+<script src="data/sky.js?v=2611302118"></script>
+<script src="data/snap.js?v=2611302118"></script>
+<script src="js/icons.js?v=2611302118"></script>
+<script src="js/hooks.js?v=2611302118"></script>
+<script src="js/pulsars.js?v=2611302118"></script>
+<script src="js/data.js?v=2611302118"></script>
+<script src="js/audio/engine.js?v=2611302118"></script>
+<script src="js/audio/genres.js?v=2611302118"></script>
+<script src="js/audio/player.js?v=2611302118"></script>
+<script src="js/visual/core.js?v=2611302118"></script>
+<script src="js/visual/bauhaus.js?v=2611302118"></script>
+<script src="js/visual/scope.js?v=2611302118"></script>
+<script src="js/visual/common.js?v=2611302118"></script>
+<script src="js/visual/ridges.js?v=2611302118"></script>
+<script src="js/visual/waves.js?v=2611302118"></script>
+<script src="js/visual/cymatics.js?v=2611302118"></script>
+<script src="js/visual/marble.js?v=2611302118"></script>
+<script src="js/visual/aurora.js?v=2611302118"></script>
+<script src="js/visual/styles.js?v=2611302118"></script>
+<script src="js/map.js?v=2611302118"></script>
+<script src="js/station.js?v=2611302118"></script>
+<script src="js/playerbar.js?v=2611302118"></script>
+<script src="js/nowplaying.js?v=2611302118"></script>
+<script src="js/ui.js?v=2611302118"></script>
 </body>
 </html>

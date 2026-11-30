@@ -65,7 +65,8 @@ updateViewSeg();
 $("psrBtn").onclick = $("sideView").onclick = (e) => { e.stopPropagation(); sheetOpen ? closeSheet() : openSheet(); };
 $("sideAuto").onclick = (e) => { e.stopPropagation(); autoPulsar ? disableAutoPulsar() : enableAutoPulsar(); };
 // Klik w panel odtwarzacza pokazuje informację o pulsarze, drugi klik (albo klik w samą informację) ją chowa.
-$("stMain").onclick = (e) => { e.stopPropagation(); toggleInfoPop(!$("infoPop").classList.contains("open")); };
+// Na telefonie zamiast okienka wysuwa się karta „teraz gra” na cały ekran (js/nowplaying.js, projekt autora 30.11.2026).
+$("stMain").onclick = (e) => { e.stopPropagation(); if (innerWidth <= 640) toggleNowPlaying(true); else toggleInfoPop(!$("infoPop").classList.contains("open")); };
 $("infoPop").onclick = (e) => { e.stopPropagation(); toggleInfoPop(false); };
 // Przycisk ze słoneczkiem wysuwa dane ze Słońca; wybór zapamiętany w przeglądarce.
 function setDataOn(on) {
@@ -90,7 +91,8 @@ document.addEventListener("click", () => toggleAbout(false));
 try { if (!localStorage.getItem("pfm.seen")) { localStorage.setItem("pfm.seen", "1"); $("aboutPop").classList.add("center"); toggleAbout(true); } } catch (e) {}
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
-  if ($("aboutPop").classList.contains("open")) toggleAbout(false);
+  if (npOpen) toggleNowPlaying(false);
+  else if ($("aboutPop").classList.contains("open")) toggleAbout(false);
   else if ($("infoPop").classList.contains("open")) toggleInfoPop(false);
   else if (sheetOpen) closeSheet();
 });
@@ -110,11 +112,12 @@ UI.mode = (m) => { document.querySelectorAll("#modes button").forEach((b) => b.c
 UI.layers = () => renderLayers();
 UI.mel = (i, name) => melLight(i, name);
 UI.beat = () => skyBeat();
-UI.resize = () => { if (sheetOpen) sizeSky(); };
+UI.resize = () => { if (sheetOpen) sizeSky(); if (npOpen && innerWidth > 640) toggleNowPlaying(false); };
 UI.frame = (t, dt) => {
   dotGlow(t / 1000);
   drawPlayerWave(t);
   drawCover(dt);
+  drawNowPlaying(t);
   if (sheetOpen) syncSkyMarks();
   return sheetOpen;
 };

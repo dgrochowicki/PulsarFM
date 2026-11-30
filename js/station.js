@@ -6,23 +6,30 @@ function flashesTxt(p) {
   if (p.P >= 0.5) return `${fmt(60 * r, 1)} a minute`;
   return `${fmt(r, r >= 100 ? 0 : 1)} a second · ${fmt(r, r >= 100 ? 0 : 1)} Hz`;
 }
-function infoHTML(close) {
-  const f = psrFacts(psr), g = GENRES[psr.genre];
-  const rows = [["Rotation", f.per], ["Flashes", flashesTxt(psr)], ["Distance", lightYears(psr.dist)], ["Genre", g.label]];
+// Treść karty, wspólna dla okienka na komputerze i karty „teraz gra” na telefonie: fakty o gwieździe, jak gra, muzyka.
+function cardFacts(p = psr) {
+  const f = psrFacts(p), g = GENRES[p.genre];
+  const star = [["Rotation", f.per], ["Flashes", flashesTxt(p)], ["Distance", lightYears(p.dist)]], music = [["Genre", g.label]];
   let how = f.why;
   if (g.flashes) {
-    rows.push(["Tempo", "no beat"], ["Tuning", g.tuning ? g.tuning(psr) : `multiples of ${fmt(1 / psr.P, 2)} Hz`]);
-    how = g.how(psr);
+    music.push(["Tempo", "no beat"], ["Tuning", g.tuning ? g.tuning(p) : `multiples of ${fmt(1 / p.P, 2)} Hz`]);
+    how = g.how(p);
   } else if (g.silent) {
     how = "Silent for now. The fastest pulsars are getting their own dark, experimental music, built on their own tone.";
-  } else rows.push(["Tempo", `${f.bpm} BPM · ${f.beat}`], ["Key", `${f.key} · ${f.keySub}`]);
+  } else music.push(["Tempo", `${f.bpm} BPM · ${f.beat}`], ["Key", `${f.key} · ${f.keySub}`]);
+  return { star, music, how };
+}
+const dlHTML = (rows) => `<dl>${rows.map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join("")}</dl>`;
+function infoHTML(close) {
+  const { star, music, how } = cardFacts();
   return `<div class="info"><div class="handle"></div><div class="dot"></div><div class="info-head"><div><b>${psr.name}</b><div class="tag">${psr.desc}</div></div></div>
-    <dl>${rows.map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join("")}</dl>
+    ${dlHTML([...star, ...music])}
     <div class="how"><span>How it plays</span>${how}</div></div>`;
 }
 function renderCard() {
   const f = psrFacts(psr);
   $("infoPop").innerHTML = infoHTML(true);
+  if (typeof renderNowPlaying === "function") renderNowPlaying();
   $("psrName").textContent = psr.name;
   const g = GENRES[psr.genre];
   const tempo = g.flashes ? `${fmt(1 / psr.P, 1)} flashes/s` : `${f.bpm} BPM`;
@@ -32,7 +39,10 @@ function renderCard() {
     + `<span class="d-only">${g.label.toUpperCase()}${g.silent ? "" : ` · ${dTempo}`}</span>`; // bez Rotation (autor, 19.11.2026): jest na karcie pulsara
 }
 
-function selectPulsar(p, manual = false) {
+// Historia słuchanych pulsarów: przycisk „poprzedni” w karcie na telefonie cofa się po niej (jak w odtwarzaczach).
+const psrBack = [];
+function selectPulsar(p, manual = false, back = false) {
+  if (p !== psr && !back) { psrBack.push(psr); if (psrBack.length > 30) psrBack.shift(); }
   if (manual && autoPulsar) disableAutoPulsar();
   if (manual && shuffleOn) { shuffleOn = false; updatePlayMode(); } // ręczna zmiana stacji wyłącza Shuffle i Auto (autor, 26.11.2026)
   psr = p;
@@ -79,6 +89,7 @@ function updatePlayMode() {
   sb.setAttribute("aria-pressed", String(shuffleOn));
   ab.setAttribute("aria-pressed", String(autoPulsar));
   ab.title = autoPulsar ? "Auto · " + $("autoStatus").textContent : "Auto · highest pulsar in your sky";
+  if (typeof syncNowPlaying === "function") syncNowPlaying(); // karta na telefonie (js/nowplaying.js, ładowany później)
 }
 setInterval(() => { if (shuffleOn && playing && --shuffleLeft <= 0) { shuffleLeft = SHUFFLE_S(); shuffleNext(); } }, 1000);
 function disableAutoPulsar() {
