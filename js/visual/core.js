@@ -5,9 +5,13 @@ let W = 0, H = 0, DPR = 1;
 const stars = [];
 let particles = [];
 
+// Płótno sięga pod paski Safari na telefonie (autor, 1.12.2026): wysokość jak przy schowanych paskach (100lvh, próbka niżej).
+// Gdzie pasków nie ma (komputer, aplikacja z ekranu początkowego), to po prostu wysokość okna.
+const lvhProbe = Object.assign(document.createElement("div"), { style: "position:fixed;top:0;left:0;width:0;height:100vh;height:100lvh;visibility:hidden;pointer-events:none" });
+document.body.appendChild(lvhProbe);
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 2);
-  W = innerWidth; H = innerHeight;
+  W = innerWidth; H = Math.max(innerHeight, lvhProbe.offsetHeight);
   canvas.width = W * DPR; canvas.height = H * DPR;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   stars.length = 0;

@@ -2,7 +2,7 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: #05060b; color: var(--text);
   font: 15px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
-#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#c { position: fixed; left: 0; top: 0; width: 100%; height: 100%; height: 100lvh; display: block; } /* pod paskami Safari (core.js) */
 button { font: inherit; color: inherit; }
 /* Kafelek w kolorze z projektu (#C4DDFF, 10%) na lekko przyciemnionym tle, żeby był czytelny nad obrazem. Bez rozmycia: ono kosztuje przy każdej klatce. */
 .tile { background: linear-gradient(var(--tile), var(--tile)), var(--base); border-radius: var(--r); }

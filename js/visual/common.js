@@ -1,7 +1,7 @@
 // ---------- Wspólne dla nowych kierunków (docs/WIZUALIZACJE.md) ----------
-// Miejsce na obraz: między elementami strony (UI.stage), bez nich cały ekran.
+// Miejsce na obraz: między elementami strony (UI.stage), bez nich całe widoczne okno (płótno bywa wyższe, pod paskami Safari).
 function stage() {
-  const { top, bottom } = UI.stage ? UI.stage() : { top: 10, bottom: H - 14 };
+  const { top, bottom } = UI.stage ? UI.stage() : { top: 10, bottom: innerHeight - 14 };
   const h = Math.max(80, bottom - top);
   return { y: top, w: W, h, cx: W / 2, cy: top + h / 2 };
 }

@@ -127,7 +127,7 @@ UI.stage = () => {
   // Na telefonie dane leżą nad paskiem, na komputerze po lewej, więc dół obrazu wyznacza wyższy z nich.
   // Na telefonie obraz sięga do odtwarzacza, przyciski i dane leżą na nim (projekt autora, 9.11.2026).
   const low = document.querySelector(innerWidth <= 640 ? ".bar" : ".side").getBoundingClientRect().top;
-  const bottom = $("panel").classList.contains("hidden") ? H - 14 : low - 14;
+  const bottom = $("panel").classList.contains("hidden") ? innerHeight - 14 : low - 14;
   return { top, bottom };
 };
 // Prawa strona paska: godzina ostatniego pomiaru (ta sama na każdym urządzeniu), a tuż po nowym pomiarze przez 3 s „new data”.
