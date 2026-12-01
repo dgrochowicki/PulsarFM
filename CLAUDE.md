@@ -18,7 +18,6 @@ Osobny projekt od Aurora Now (`dgrochowicki/Aurora`, prognoza zorzy). Ten sam au
 - Hosting: GitHub Pages z gałęzi `main` (plik `.nojekyll` jest w repo).
 - Podgląd jako artefakt w Claude blokuje sieć, lokalizację i czujniki. Dlatego aplikacja ma wbudowany zapis prawdziwych pomiarów NOAA z 18.10.2026 (`const SNAP` w `index.html`) i tryb „Burza” z danymi umownymi (tylko pod `?dev`). **Prawdziwe testy z siecią robić lokalnie lub na GitHub Pages.**
 - iPhone: przy włączonym przełączniku wyciszenia Safari wycisza Web Audio.
-- Pełny ekran na telefonie (autor, 1.12.2026, do sprawdzenia na iPhonie): płótno obrazu ma wysokość `100lvh` (jak przy schowanych paskach Safari, próbka `lvhProbe` w `js/visual/core.js`), więc sięga pod paski przeglądarki; miejsce na obraz (`stage()`) dalej liczone w widocznym oknie. Do tego `manifest.json` (`display: standalone`) i `apple-mobile-web-app-*`: dodana do ekranu początkowego aplikacja otwiera się bez pasków Safari. Ikony `icon-180/192/512.png` tymczasowe (złote koło jak favicon).
 - Test dymny: `tests/smoke.mjs` (Playwright), opis niżej.
 
 ## Źródła danych (obecne)
