@@ -167,7 +167,8 @@ UI.stage = () => {
   const top = Math.max(document.querySelector(".top").getBoundingClientRect().bottom, $("livebar").getBoundingClientRect().bottom) + 10;
   // Na telefonie dane leżą nad paskiem, na komputerze po lewej, więc dół obrazu wyznacza wyższy z nich.
   // Na telefonie obraz wchodzi pod półprzezroczysty odtwarzacz, jak marmur (autor, 2.12.2026).
-  if (innerWidth <= 640) return { top, bottom: H };
+  // Środek obrazu liczy się jednak tylko z części nad odtwarzaczem, inaczej piasek i Słońce leżą za nisko.
+  if (innerWidth <= 640) return { top, bottom: H, mid: (top + document.querySelector(".bar").getBoundingClientRect().top) / 2 };
   const low = document.querySelector(".side").getBoundingClientRect().top;
   const bottom = $("panel").classList.contains("hidden") ? H - 14 : low - 14;
   return { top, bottom };

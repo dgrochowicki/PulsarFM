@@ -9,5 +9,5 @@ const UI = {
   beat() {},                     // błysk pulsara (mapa)
   resize() {},                   // zmiana rozmiaru okna
   frame(t, dt) { return false; }, // co klatkę; true = scena zakryta (mapa), obrazu nie rysujemy
-  stage: null,                   // () => ({ top, bottom }): miejsce na obraz między elementami strony; bez tego cały ekran
+  stage: null,                   // () => ({ top, bottom, mid? }): miejsce na obraz między elementami strony; bez tego cały ekran
 };

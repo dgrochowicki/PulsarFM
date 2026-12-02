@@ -1,9 +1,9 @@
 // ---------- Wspólne dla nowych kierunków (docs/WIZUALIZACJE.md) ----------
 // Miejsce na obraz: między elementami strony (UI.stage), bez nich cały ekran.
 function stage() {
-  const { top, bottom } = UI.stage ? UI.stage() : { top: 10, bottom: H - 14 };
+  const { top, bottom, mid } = UI.stage ? UI.stage() : { top: 10, bottom: H - 14 };
   const h = Math.max(80, bottom - top);
-  return { y: top, w: W, h, cx: W / 2, cy: top + h / 2 };
+  return { y: top, w: W, h, cx: W / 2, cy: mid ?? top + h / 2 };
 }
 const BONE = [239, 230, 210], ROSE = [255, 88, 130], INK = "#0a0b12";
 const mix = (a, b, t, alpha = 1) => `rgba(${a.map((v, i) => Math.round(lerp(v, b[i], t))).join(",")},${alpha})`;

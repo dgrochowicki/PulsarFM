@@ -62,7 +62,7 @@ Silnik woła te funkcje, a interfejs aplikacji podpina je na początku `js/ui.js
 | `UI.beat()` | błysk pulsara | błysk znacznika na mapie zgrany z dźwiękiem |
 | `UI.resize()` | zmiana rozmiaru okna | przeliczenie mapy |
 | `UI.frame(t, dt)` | co klatkę; zwraca `true`, gdy scena jest zakryta | kropka, słupki, okładka, mapa; `true` przy otwartej mapie |
-| `UI.stage()` | styl obrazu pyta o miejsce; zwraca `{ top, bottom }` | obszar między nagłówkiem a przyciskami/odtwarzaczem; bez haka cały ekran |
+| `UI.stage()` | styl obrazu pyta o miejsce; zwraca `{ top, bottom }` i opcjonalnie `mid` (środek obrazu w pionie) | obszar między nagłówkiem a przyciskami/odtwarzaczem; bez haka cały ekran |
 
 Nowa rzecz w silniku, którą trzeba pokazać na stronie: dodać hak tutaj i opisać go w tej tabeli, zamiast sięgać ze silnika do strony.
 
