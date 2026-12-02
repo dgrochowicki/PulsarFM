@@ -34,12 +34,13 @@
   #c, #cFade { border-radius: 24px 24px 0 0; }
   /* Style obrazu: kreski nad odtwarzaczem, wybrana w ramce; stuknięcie w kreskę albo przesunięcie obrazu w bok. */
   .sdots { position: fixed; z-index: 10; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 82px); display: flex; justify-content: center; align-items: center; pointer-events: none; }
-  .sdots { --e: .3s cubic-bezier(.2,.8,.2,1); }
-  .sdots button { width: 16px; height: 42px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; pointer-events: auto; transition: width var(--e); }
+  .sdots { --e: .3s cubic-bezier(.2,.8,.2,1); opacity: 0; visibility: hidden; transition: opacity .5s, visibility 0s .5s; }
+  .sdots.show { opacity: 1; visibility: visible; transition: opacity .2s; } /* znikają 3 s po ostatnim dotknięciu obrazu (autor, 2.12.2026) */
+  .sdots button { width: 12px; height: 42px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; pointer-events: auto; transition: width var(--e); }
   .sdots button::after { content: ""; width: 6px; height: 16px; border-radius: 3px; background: rgba(255,255,255,0.4); transition: background-color .3s; }
-  .sdots button[aria-current="true"] { width: 28px; }
+  .sdots button[aria-current="true"] { width: 26px; } /* 6 px między kreskami i do ramki (projekt autora) */
   .sdots button[aria-current="true"]::after { background: rgba(255,255,255,0.9); }
-  #sdMark { position: absolute; left: calc(50% - (var(--n) - 1) * 8px - 10px); top: 0; width: 20px; height: 42px; border: 1px solid rgba(196,221,255,0.12); border-radius: 10px; background: rgba(255,255,255,0.1); transition: transform var(--e); }
+  #sdMark { position: absolute; left: calc(50% - (var(--n) - 1) * 6px - 10px); top: 0; width: 20px; height: 42px; border: 1px solid rgba(196,221,255,0.12); border-radius: 10px; background: rgba(255,255,255,0.1); transition: transform var(--e); }
   body.map .sdots { display: none; }
   /* Odtwarzacz na telefonie wg projektu autora (Figma, 29.11.2026): na całą szerokość, #121212, 66 px nad dolną krawędzią,
      górne rogi 18; nad nim gradient 68 px do #121212 przy 50%, żeby przyciski i napisy nad odtwarzaczem były czytelne. */

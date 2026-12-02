@@ -44,7 +44,7 @@ $("stats").onclick = (e) => { e.stopPropagation(); if (innerWidth <= 640) $("sta
 // Safari na iPhonie włącza :active (wciśnięcie) tylko, gdy strona słucha dotyku.
 document.addEventListener("touchstart", () => {}, { passive: true });
 function openSheet() { sheetOpen = true; document.body.classList.add("map"); $("sheet").classList.add("open"); for (const b of [$("psrBtn"), $("sideView")]) { b.innerHTML = ICONS.wave; b.title = b.ariaLabel = "Show the visuals"; } $("stylePop").classList.remove("open"); $("styleBtn").setAttribute("aria-expanded", false); renderCard(); sizeSky(); skyMarksRun(true); updateViewSeg(); }
-function closeSheet() { sheetOpen = false; document.body.classList.remove("map"); $("sheet").classList.remove("open"); for (const b of [$("psrBtn"), $("sideView")]) { b.innerHTML = ICONS.sparkle; b.title = b.ariaLabel = "Choose a pulsar"; } toggleInfoPop(false); skyMarksRun(false); setSkyHover(null); updateViewSeg(); }
+function closeSheet() { sheetOpen = false; document.body.classList.remove("map"); $("sheet").classList.remove("open"); for (const b of [$("psrBtn"), $("sideView")]) { b.innerHTML = ICONS.sparkle; b.title = b.ariaLabel = "Choose a pulsar"; } toggleInfoPop(false); skyMarksRun(false); setSkyHover(null); updateViewSeg(); showDots(); }
 $("psrBtn").innerHTML = $("sideView").innerHTML = ICONS.sparkle; $("lbIco").innerHTML = ICONS.live; $("sunBtn").innerHTML = ICONS.sun;
 $("dataBtn").innerHTML = ICONS.data;
 // Shuffle i Auto: dwie ikony on/off, wykluczają się; klik we włączoną wyłącza (autor, 26.11.2026). Ikony autora z docs/icons.
@@ -396,7 +396,7 @@ function showStyle() {
   $("styleNote").textContent = STYLE_NOTES[vis.style] || "";
   document.querySelectorAll("#styles button").forEach((x) => x.classList.toggle("on", x === b));
   $("spName").textContent = b.textContent.trim();
-  $("sdMark").style.transform = `translateX(${16 * [...document.querySelectorAll("#styles button")].indexOf(b)}px)`;
+  $("sdMark").style.transform = `translateX(${12 * [...document.querySelectorAll("#styles button")].indexOf(b)}px)`;
   document.querySelectorAll("#spDots [data-style], #sDots [data-style]").forEach((x) => x.setAttribute("aria-current", String(x.dataset.style === vis.style)));
 }
 const toggleStylePop = (open) => { $("stylePop").classList.toggle("open", open); $("styleBtn").setAttribute("aria-expanded", open); };
@@ -417,7 +417,11 @@ function fadeStyle() {
   f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, easing: "ease-out" }).onfinish = () => { f.width = f.height = 0; };
 }
 $("sDots").style.setProperty("--n", STYLE_LIST.length);
-const pickStyle = (k) => { if (k === vis.style) return; fadeStyle(); vis.style = k; vis.clear = true; showStyle(); };
+// Kreski stylów pokazują się po wejściu na obraz, dotknięciu go i zmianie stylu, po 3 s znikają.
+let dotsTimer = 0;
+function showDots() { $("sDots").classList.add("show"); clearTimeout(dotsTimer); dotsTimer = setTimeout(() => $("sDots").classList.remove("show"), 3000); }
+canvas.addEventListener("pointerdown", showDots);
+const pickStyle = (k) => { showDots(); if (k === vis.style) return; fadeStyle(); vis.style = k; vis.clear = true; showStyle(); };
 $("sDots").onclick = $("spDots").onclick = (e) => { const b = e.target.closest("[data-style]"); if (b) { e.stopPropagation(); pickStyle(b.dataset.style); } };
 $("spName").onclick = (e) => { e.stopPropagation(); const i = STYLE_LIST.findIndex(([k]) => k === vis.style); pickStyle(STYLE_LIST[(i + 1) % STYLE_LIST.length][0]); };
 // Telefon: przesunięcie obrazu w bok zmienia styl (kropki nad odtwarzaczem).
