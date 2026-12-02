@@ -386,7 +386,7 @@ const STYLE_ICONS = {
   waves: '<circle cx="12" cy="12" r="2.2" fill="currentColor"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="10"/>',
   cymatics: '<circle cx="12" cy="12" r="10"/><path d="M12 2c4 5 4 15 0 20c-4-5-4-15 0-20M2 12c5-4 15-4 20 0c-5 4-15 4-20 0"/>',
   aurora: '<path d="M3 20c1-6 2-12 4-14M8 20c1-5 2-10 4-12M13 20c1-5 2-9 4-11M18 20c.6-4 1.5-7 3-9"/>',
-  bauhaus: '<circle cx="8" cy="9" r="5" fill="currentColor" stroke="none"/><path d="M13 21a8 8 0 0 1 8-8"/><rect x="14" y="3" width="6" height="6"/>',
+  strings: '<path d="M12 21L3 8M12 21L6.5 5M12 21L11 3.5M12 21l3.5-17M12 21l8-14M3 8c3-3 6-5 9-4.5S18 5 20 7"/>',
   scope: '<path d="M2 12c2.5-7 5-7 7.5 0s5 7 7.5 0 3-5 5-3"/>',
 };
 const icon = (st) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${STYLE_ICONS[st]}</svg>`;
@@ -445,7 +445,7 @@ $("toggleSliders").onclick = () => { $("sliders").classList.toggle("open"); sync
 canvas.addEventListener("click", (e) => {
   if (performance.now() - swiped < 500) return; // to było przesunięcie
   const L = layout();
-  if ((vis.style === "bauhaus" || vis.style === "scope") && Math.hypot(e.clientX - L.pulsar.x, e.clientY - L.pulsar.y) < 40) return openSheet();
+  if (vis.style === "scope" && Math.hypot(e.clientX - L.pulsar.x, e.clientY - L.pulsar.y) < 40) return openSheet();
   if (document.querySelector(".pop.open")) return; // pierwszy klik obok tylko zamyka okienko
   $("panel").classList.toggle("hidden");
 });

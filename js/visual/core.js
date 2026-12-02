@@ -3,7 +3,6 @@ const canvas = $("c");
 const ctx = canvas.getContext("2d");
 let W = 0, H = 0, DPR = 1;
 const stars = [];
-let particles = [];
 
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -13,7 +12,6 @@ function resize() {
   stars.length = 0;
   for (let i = 0; i < Math.round((W * H) / 3500); i++)
     stars.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.2 + 0.2, a: Math.random() * 0.6 + 0.2, f: 0, ph: Math.random() * 6.28 });
-  particles = [];
   vis.clear = true;
   UI.resize();
 }
@@ -28,12 +26,14 @@ function layout() {
 const vis = {
   style: "marble", pulses: 0, chordPc: null, beatT: 0, pulseT: 0, flareT: 0, flareLevel: 0, hue: 220, hueTarget: 220, fast: false, clear: true,
   beat() { this.beatT = 1; },
+  cut() { STR.due = true; }, // uderzenie: nowy kadr w Strunach
+  mel() { STR.note = true; }, // zabrzmiała nuta melodii z wiatru
   pulse() { this.pulses++; this.pulseT = 1; this.pulseAt = performance.now() / 1000; UI.beat(); },
   note(n) {
     const s = stars[Math.floor(Math.random() * stars.length)]; if (s) s.f = 1;
   },
   chord(m, chord) { this.chordPc = ((Tone.Frequency(chord[0]).toMidi() % 12) + 12) % 12; this.hueTarget = m === "dark" ? 300 : 220; },
-  flare(level) { this.flareT = 1; this.flareLevel = level; RIDGE.flare = Math.max(RIDGE.flare, level); WAVES.flare = Math.max(WAVES.flare, level); CY.kick = 0.03; },
+  flare(level) { this.flareT = 1; this.flareLevel = level; RIDGE.flare = Math.max(RIDGE.flare, level); WAVES.flare = Math.max(WAVES.flare, level); CY.kick = 0.03; STR.kick = Math.min(1, level / 4); STR.inv = level >= 3 ? 1 : 0; STR.hit = 1; },
 };
 
 // Dane wygładzane poza requestAnimationFrame: w ukrytej karcie klatek nie ma, a muzyka gra dalej.
@@ -60,35 +60,6 @@ function shuePath(r0, span = 2.3) {
   }
 }
 
-// Cząstki wiatru: wspólne dla stylów, które je rysują.
-function stepParticles(L, dt) {
-  const s = L.sun, e = L.earth;
-  const dx = e.x - s.x, dy = e.y - s.y, dist = Math.hypot(dx, dy);
-  const ux = dx / dist, uy = dy / dist, px = -uy, py = ux;
-  const speed = (dist / 3) * (cur.wind / 400);
-  let n = (12 + cur.dens * 10) * dt;
-  while (n > 0) {
-    if (Math.random() < n) {
-      const off = (Math.random() - 0.5) * Math.max(L.sunR * 3, r0px(L) * 3);
-      particles.push({ x: s.x + ux * L.sunR + px * off, y: s.y + uy * L.sunR + py * off, vx: ux, vy: uy, life: 1, sp: speed * (0.8 + Math.random() * 0.4) });
-    }
-    n -= 1;
-  }
-  const r0 = r0px(L);
-  for (const p of particles) {
-    p.x += p.vx * p.sp * dt; p.y += p.vy * p.sp * dt;
-    const ex = p.x - e.x, ey = p.y - e.y, d = Math.hypot(ex, ey);
-    if (d < r0 * 1.15) {
-      p.vx = lerp(p.vx, ex / d, 0.12); p.vy = lerp(p.vy, ey / d, 0.12);
-      const nrm = Math.hypot(p.vx, p.vy); p.vx /= nrm; p.vy /= nrm;
-      p.life -= dt * 1.2;
-    }
-    if (p.x < -50 || p.x > W + 50 || p.y < -50 || p.y > H + 50) p.life = 0;
-  }
-  particles = particles.filter((p) => p.life > 0);
-  if (particles.length > 2500) particles.splice(0, particles.length - 2500);
-}
-
 // 30 klatek wystarcza do tych animacji, a zużywa o połowę mniej procesora. Bez grania 15: obraz tylko miga z pulsarem.
 const frameMs = () => 1000 / (playing ? 30 : 15);
 let lastT = performance.now();
@@ -110,7 +81,6 @@ function frame(t) {
   // Interfejs (odtwarzacz, mapa) dostaje klatkę; gdy mapa zakrywa scenę, nie ma po co jej rysować.
   if (!UI.frame(t, dt)) {
     const L = layout();
-    if (vis.style === "bauhaus") stepParticles(L, dt);
     STYLES[vis.style](L, dt, t / 1000);
   }
   nextFrame(t);
