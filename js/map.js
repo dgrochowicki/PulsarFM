@@ -100,7 +100,7 @@ function sizeSky() {
   SW = wrap.width; SH = wrap.height;
   // Pulsary leżą w pasie do ±55°: ±65° mieści się między nagłówkiem a kartą, reszta nieba idzie pod nie.
   const top = document.querySelector(".sheet-head").getBoundingClientRect().bottom + 12 - wrap.top;
-  const low = innerWidth <= 640 && document.body.classList.contains("data-on") ? $("stats") : document.querySelector(".side");
+  const low = document.querySelector(innerWidth <= 640 ? ".bar" : ".side");
   const bottom = low.getBoundingClientRect().top - 8 - wrap.top;
   skyMid = (top + bottom) / 2; skyScale = (bottom - top) / 130;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);

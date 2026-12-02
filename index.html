@@ -7,11 +7,11 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=2612012154">
-<link rel="stylesheet" href="css/app.css?v=2612012154">
-<link rel="stylesheet" href="css/desktop.css?v=2612012154">
-<link rel="stylesheet" href="css/map.css?v=2612012154">
-<link rel="stylesheet" href="css/mobile.css?v=2612012154">
+<link rel="stylesheet" href="css/tokens.css?v=2612022204">
+<link rel="stylesheet" href="css/app.css?v=2612022204">
+<link rel="stylesheet" href="css/desktop.css?v=2612022204">
+<link rel="stylesheet" href="css/map.css?v=2612022204">
+<link rel="stylesheet" href="css/mobile.css?v=2612022204">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -24,6 +24,18 @@
 <div class="livebar" id="livebar" title=""><span class="lb-l"><span id="lbIco"></span><span><span id="lbText">Live</span><span class="lb-more" id="lbMore"></span></span></span><span class="lb-r"><span class="lb-pre"></span><span id="lbTime"></span></span></div>
 
 <div class="panel" id="panel">
+  <!-- Telefon: górny pasek (projekt autora, 2.12.2026): mapa | obraz, nazwa na środku (.top), Auto i dane ze Słońca. -->
+  <div class="mtop m-only">
+    <div class="vseg" role="group" aria-label="View">
+      <button type="button" data-view="map" aria-pressed="false" title="Sky map" aria-label="Sky map"></button>
+      <button type="button" data-view="vis" aria-pressed="false" title="Visuals" aria-label="Visuals"></button>
+    </div>
+    <span class="mt-r">
+      <button class="mt-b" id="mAuto" type="button" aria-pressed="false" title="Auto · highest pulsar in your sky" aria-label="Auto"></button>
+      <button class="mt-b" id="mSun" type="button" aria-haspopup="true" aria-expanded="false" title="Data from the Sun" aria-label="Data from the Sun"></button>
+    </span>
+  </div>
+  <div class="sdots m-only" id="sDots" role="group" aria-label="Visual style"></div>
   <div class="stats" id="stats">
     <div class="stat tile" title="The last 16 minutes of solar wind set the notes of the melody and the chords"><div class="v"><span id="vWind">–</span><small>km/s</small></div><div class="k"><span class="long">Solar wind</span><span class="short">Wind</span></div><div class="r">Melody</div></div>
     <div class="stat tile" title="The denser the wind, the more notes in the melody and the more small drum hits"><div class="v"><span id="vDens">–</span><small>p/cm³</small></div><div class="k">Density</div><div class="r">Rhythm</div></div>
@@ -34,7 +46,18 @@
 
   <!-- Dane na komputerze wg projektu autora (26.11.2026): karty jedna pod drugą, pierwsza (wiatr i gęstość) rozwinięta,
        pozostałe rozwijają się po kliknięciu. Melodia i rytm to prawdziwe nuty z windMelody(). -->
-  <div class="dpanel d-only" id="dpanel">
+  <section class="sun" id="sun" aria-label="Sun data">
+  <div class="sun-head m-only">
+    <button class="np-close" id="sunClose" type="button" aria-label="Close" title="Close"></button>
+    <h2>Sun data</h2>
+    <div class="sun-live" id="sunLive"><span id="sunIco"></span><span id="sunText">Live</span><span id="sunTime"></span></div>
+  </div>
+  <div class="dpanel" id="dpanel">
+    <section class="dcard dway m-only">
+      <div class="dw-row"><span>Sun</span><span>L1, 1.5 M km</span><span>Earth</span></div>
+      <div class="dw-line"><i class="dw-sun"></i><span class="dw-dots"></span><span class="dw-sat" id="dwSat"></span><span class="dw-dots dw-near"></span><i class="dw-earth"></i></div>
+      <div class="dw-row dw-foot"><span id="dwAt"></span><span id="dwIn"></span></div>
+    </section>
     <section class="dcard open" data-k="wind">
       <button class="dh" type="button" aria-expanded="true"><span class="dk">Solar wind</span><span class="dvs"><span class="dv"><b id="dWind">–</b> km/s</span><span class="dv dv-dens">·&nbsp;<b id="dDensH">–</b> p/cm³</span></span></button>
       <div class="db"><div class="db-in">
@@ -56,8 +79,13 @@
     <section class="dcard" data-k="mag">
       <button class="dh" type="button" aria-expanded="false"><span class="dk">Magnetic field</span><span class="dv"><b id="dBz">–</b> nT</span></button>
       <div class="db"><div class="db-in">
-        <dl class="ddl"><dt>Bz · north–south</dt><dd id="dBz2">–</dd><dt>By · east–west</dt><dd id="dBy">–</dd><dt>Bt · total</dt><dd id="dBt">–</dd></dl>
-        <p class="dtext">Bz below −2 nT turns the scale dark, deepens the bass and builds a drop. By moves the melody left or right.</p>
+        <div class="dmag m-only">
+          <div><span class="dm-v">By <b id="mBy">–</b></span><span class="dm-lr"><small>L</small><span class="dm-bar"><i id="mByBar"></i></span><small>R</small></span><span class="dm-r">Stereo</span></div>
+          <div><span class="dm-v">Bz <b id="mBz">–</b></span><span class="dm-bar"><i id="mBzBar"></i></span><span class="dm-r">Scale</span></div>
+          <div><span class="dm-v">Bt <b id="mBt">–</b></span><span class="dm-bar dm-none"></span><span class="dm-r dm-off">Not in the music</span></div>
+        </div>
+        <dl class="ddl d-only"><dt>Bz · north–south</dt><dd id="dBz2">–</dd><dt>By · east–west</dt><dd id="dBy">–</dd><dt>Bt · total</dt><dd id="dBt">–</dd></dl>
+        <p class="dtext d-only">Bz below −2 nT turns the scale dark, deepens the bass and builds a drop. By moves the melody left or right.</p>
       </div></div>
     </section>
     <section class="dcard" data-k="kp">
@@ -69,6 +97,7 @@
       <div class="db"><div class="db-in"><p class="dtext">X-rays from the GOES satellite. A new flare from class C plays a boom like in a film trailer; M and X add a braam chord.</p></div></div>
     </section>
   </div>
+  </section>
 
   <div class="side">
     <!-- Styl obrazu na komputerze: pigułka z nazwą i kropkami (projekt autora, 26.11.2026). -->
@@ -193,29 +222,29 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/tone@14.8.49/build/Tone.js"></script>
-<script src="data/sky.js?v=2612012154"></script>
-<script src="data/snap.js?v=2612012154"></script>
-<script src="js/icons.js?v=2612012154"></script>
-<script src="js/hooks.js?v=2612012154"></script>
-<script src="js/pulsars.js?v=2612012154"></script>
-<script src="js/data.js?v=2612012154"></script>
-<script src="js/audio/engine.js?v=2612012154"></script>
-<script src="js/audio/genres.js?v=2612012154"></script>
-<script src="js/audio/player.js?v=2612012154"></script>
-<script src="js/visual/core.js?v=2612012154"></script>
-<script src="js/visual/bauhaus.js?v=2612012154"></script>
-<script src="js/visual/scope.js?v=2612012154"></script>
-<script src="js/visual/common.js?v=2612012154"></script>
-<script src="js/visual/ridges.js?v=2612012154"></script>
-<script src="js/visual/waves.js?v=2612012154"></script>
-<script src="js/visual/cymatics.js?v=2612012154"></script>
-<script src="js/visual/marble.js?v=2612012154"></script>
-<script src="js/visual/aurora.js?v=2612012154"></script>
-<script src="js/visual/styles.js?v=2612012154"></script>
-<script src="js/map.js?v=2612012154"></script>
-<script src="js/station.js?v=2612012154"></script>
-<script src="js/playerbar.js?v=2612012154"></script>
-<script src="js/nowplaying.js?v=2612012154"></script>
-<script src="js/ui.js?v=2612012154"></script>
+<script src="data/sky.js?v=2612022204"></script>
+<script src="data/snap.js?v=2612022204"></script>
+<script src="js/icons.js?v=2612022204"></script>
+<script src="js/hooks.js?v=2612022204"></script>
+<script src="js/pulsars.js?v=2612022204"></script>
+<script src="js/data.js?v=2612022204"></script>
+<script src="js/audio/engine.js?v=2612022204"></script>
+<script src="js/audio/genres.js?v=2612022204"></script>
+<script src="js/audio/player.js?v=2612022204"></script>
+<script src="js/visual/core.js?v=2612022204"></script>
+<script src="js/visual/bauhaus.js?v=2612022204"></script>
+<script src="js/visual/scope.js?v=2612022204"></script>
+<script src="js/visual/common.js?v=2612022204"></script>
+<script src="js/visual/ridges.js?v=2612022204"></script>
+<script src="js/visual/waves.js?v=2612022204"></script>
+<script src="js/visual/cymatics.js?v=2612022204"></script>
+<script src="js/visual/marble.js?v=2612022204"></script>
+<script src="js/visual/aurora.js?v=2612022204"></script>
+<script src="js/visual/styles.js?v=2612022204"></script>
+<script src="js/map.js?v=2612022204"></script>
+<script src="js/station.js?v=2612022204"></script>
+<script src="js/playerbar.js?v=2612022204"></script>
+<script src="js/nowplaying.js?v=2612022204"></script>
+<script src="js/ui.js?v=2612022204"></script>
 </body>
 </html>

@@ -60,7 +60,7 @@ function refreshAutoPulsar() {
   $("autoStatus").textContent = `${autoLocationNote} Highest above the horizon: ${best.pulsar.short} (${fmt(best.altitude, 0)}°).`; updateAutoButton();
 }
 function updateAutoButton() {
-  for (const button of [$("autoPulsar"), $("sideAuto")]) {
+  for (const button of [$("autoPulsar"), $("sideAuto"), $("mAuto")]) {
     button.classList.toggle("on", autoPulsar);
     button.setAttribute("aria-pressed", String(autoPulsar));
     button.title = autoPulsar ? $("autoStatus").textContent : "Pick the pulsar highest above you";

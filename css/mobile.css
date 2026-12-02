@@ -1,18 +1,41 @@
 /* Pulsar FM: telefon (do 640 px). */
 /* Telefon: dane w jednym rzędzie nad paskiem, styl obrazu w prawym górnym rogu. */
 @media (max-width: 640px) {
-  .pop.about-pop { left: 24px; right: 24px; width: auto; top: calc(env(safe-area-inset-top) + 50px); max-height: calc(100dvh - 140px); overflow: auto; }
+  .pop.about-pop { left: 24px; right: 24px; width: auto; top: calc(env(safe-area-inset-top) + 72px); max-height: calc(100dvh - 160px); overflow: auto; }
   .pop.about-pop.center { left: 24px; top: 50%; translate: 0 -50%; }
-  .top { padding: calc(env(safe-area-inset-top) + 24px) 24px 0; }
+  /* Górny pasek (projekt autora, 2.12.2026): mapa | obraz po lewej, nazwa na środku, Auto i dane ze Słońca po prawej. 20 px od krawędzi, wysokość 44. */
+  .top { right: 0; padding: calc(env(safe-area-inset-top) + 20px) 0 0; height: calc(env(safe-area-inset-top) + 64px); display: grid; place-items: center; }
+  .top h1, .brand { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+  .mtop { position: fixed; z-index: 12; left: 20px; right: 20px; top: calc(env(safe-area-inset-top) + 20px); display: flex; justify-content: space-between; pointer-events: none; }
+  .mtop > * { pointer-events: auto; }
+  .mtop .vseg { display: flex; gap: 0; padding: 2px; height: 44px; border-radius: 16px; border: 1px solid rgba(196,221,255,0.3); background: rgba(255,255,255,0.04); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+  .mtop .vseg button { width: 38px; height: 38px; padding: 0; border: 0; border-radius: 14px; background: none; color: rgba(255,255,255,0.5); display: grid; place-items: center; cursor: pointer; transition: background-color .2s, color .2s; }
+  .mtop .vseg button[aria-pressed="true"] { background: rgba(255,255,255,0.3); color: rgba(255,255,255,0.9); }
+  .mt-r { display: flex; gap: 8px; }
+  .mt-b { width: 44px; height: 44px; padding: 0; border-radius: 16px; border: 1px solid rgba(196,221,255,0.3); background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.9); display: grid; place-items: center; cursor: pointer;
+    -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); transition: background-color .2s; }
+  .mt-b svg, .mtop .vseg svg { width: 18px; height: 18px; }
+  .mt-b[aria-pressed="true"] { background: rgba(255,255,255,0.3); }
+  #mSun:not(.live) { color: rgba(255,255,255,0.5); }
+  #mSun.live svg { color: #ff4f64; animation: onair 2.4s ease-in-out infinite; } /* satelita miga, gdy dane idą na żywo (autor) */
+  .fresh-data #mSun.live svg { filter: drop-shadow(0 0 4px #ff4f64); }
+  body.np-open .mtop, body.np-open .top, body.sun-open .mtop, body.sun-open .top { visibility: hidden; } /* karty są lekko przezroczyste */
+  #c { border-radius: 24px 24px 0 0; }
+  /* Style obrazu: kreski nad odtwarzaczem, wybrana w ramce; stuknięcie w kreskę albo przesunięcie obrazu w bok. */
+  .sdots { position: fixed; z-index: 10; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 82px); display: flex; justify-content: center; align-items: center; pointer-events: none; }
+  .sdots button { width: 16px; height: 42px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; pointer-events: auto; }
+  .sdots button::after { content: ""; width: 6px; height: 16px; border-radius: 3px; background: rgba(255,255,255,0.4); }
+  .sdots button[aria-current="true"] { width: 20px; margin: 0 3px; border: 1px solid rgba(196,221,255,0.12); border-radius: 10px; background: rgba(255,255,255,0.1); }
+  .sdots button[aria-current="true"]::after { background: rgba(255,255,255,0.9); }
+  body.map .sdots { display: none; }
   /* Odtwarzacz na telefonie wg projektu autora (Figma, 29.11.2026): na całą szerokość, #121212, 66 px nad dolną krawędzią,
      górne rogi 18; nad nim gradient 68 px do #121212 przy 50%, żeby przyciski i napisy nad odtwarzaczem były czytelne. */
-  .bar { left: 0; right: 0; bottom: 0; height: calc(66px + env(safe-area-inset-bottom)); padding: 12px 12px env(safe-area-inset-bottom);
-    background: #121212; border-radius: 18px 18px 0 0; align-items: flex-start; justify-content: stretch; gap: 0; pointer-events: auto; }
-  /* Gradient wchodzi 18 px pod odtwarzacz (autor, 29.11.2026: przy zaokrąglonych rogach prześwitywało jasne tło),
-     pod rogami dochodzi do pełnego #121212. Leży pod tłem odtwarzacza, więc widać go tylko nad nim i w rogach. */
-  .bar { isolation: isolate; }
-  .bar::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; bottom: calc(100% - 18px); height: 86px; pointer-events: none;
-    background: linear-gradient(rgba(18,18,18,0), rgba(18,18,18,0.5) 68px, #121212); }
+  /* 2.12.2026 (projekt autora): wyższy (70), półprzezroczysty, rogi 25, nad nim obraz przygasa na 140 px. */
+  .bar { left: 0; right: 0; bottom: 0; height: calc(70px + env(safe-area-inset-bottom)); padding: 18px 18px env(safe-area-inset-bottom);
+    background: linear-gradient(rgba(18,18,18,0), #121212 70px), rgba(18,18,18,0.6); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
+    border-radius: 25px 25px 0 0; align-items: flex-start; justify-content: stretch; gap: 0; pointer-events: auto; }
+  .panel::after { content: ""; position: fixed; z-index: 6; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 45px); height: 165px; pointer-events: none;
+    background: linear-gradient(rgba(18,18,18,0), rgba(18,18,18,0.4)); }
   .station.tile { flex: 1; width: auto; min-width: 0; height: 42px; padding: 0; gap: 0; background: none; box-shadow: none; border-radius: 0; }
   .st-main { padding: 0; gap: 10px; }
   .st-main > .dot { display: none; } /* punkt pulsara jest na okładce */
@@ -29,67 +52,55 @@
   .pico { width: 42px; height: 42px; padding: 0; border: 1px solid transparent; border-radius: 12px; background: none; color: rgba(255,255,255,0.5);
     display: grid; place-items: center; flex: 0 0 auto; cursor: pointer; }
   .pico svg { width: 18px; height: 18px; }
-  .pico[aria-pressed="true"] { border-color: rgba(255,255,255,0.14); color: rgba(255,255,255,0.8); }
-  .play { width: 42px; height: 42px; border-radius: 12px; background: rgba(255,255,255,0.3); color: #fff; box-shadow: inset 0 0 19px rgba(27,6,9,0.25); order: 2; margin-left: 8px; } /* 8 px od Shuffle (autor, 30.11.2026) */
+  .bar .pico { width: 42px; height: 42px; border-radius: 16px; border-color: rgba(196,221,255,0.15); }
+  .pico[aria-pressed="true"] { border-color: rgba(255,255,255,0.3); color: rgba(255,255,255,0.9); }
+  .play { width: 42px; height: 42px; border-radius: 16px; background: rgba(255,255,255,0.3); color: #fff; box-shadow: inset 0 0 19px rgba(27,6,9,0.25); order: 2; margin-left: 8px; } /* 8 px od Shuffle (autor, 30.11.2026) */
   .play svg { width: 16px; height: 16px; }
   :root { --player-w: auto; }
-  /* Projekt autora na telefon (9.11.2026): pasek Live pod nazwą na całą szerokość, nad odtwarzaczem rząd trzech małych przycisków:
-     dane ze Słońca | wybór obrazu (na mapie Auto) | przejście mapa/obraz. Nad nim same pomiary; klik pokazuje podpisy. */
-  .livebar { left: 24px; right: 24px; width: auto; transform: none; top: calc(env(safe-area-inset-top) + 50px); font-size: 13px; } /* 4 px pod nazwą (autor) */
-  .livebar .lb-r { color: var(--dim); }
-  .side { left: 24px; right: 24px; width: auto; transform: none; bottom: calc(env(safe-area-inset-bottom) + 78px); }
-  .side .sq { height: 30px; }
-  #sideAuto { font-size: 11.5px; }
-  .info-pop { max-height: 62vh; }
-  .stats { left: 24px; right: 24px; top: auto; bottom: calc(env(safe-area-inset-bottom) + 126px); transform: none; width: auto; grid-template-columns: repeat(5, 1fr); gap: 5px; align-items: end; }
-  .stats { bottom: calc(env(safe-area-inset-bottom) + 118px); }
-  body:not(.data-on) .stats { transform: translateY(12px); }
-  .stat { padding: 8px 4px; border-radius: 14px; text-align: center; }
-  /* Same pomiary; kolor mówi, jak mocno (żółty → czerwony; Bz różowy, Kp zielony jak w obrazie). */
-  .stat .v { font-size: 11px; font-weight: 400; color: var(--c, var(--text)); transition: color .6s; }
-  .stat .v small { margin-left: 3px; font-size: inherit; font-weight: inherit; color: inherit; }
-  .stat.wide .v small { display: none; }
-  .stat .k, .stat .r { font-size: 11px; max-height: 0; opacity: 0; overflow: hidden; margin-top: 0;
-    transition: max-height .25s cubic-bezier(0.2, 0.8, 0.2, 1), opacity .2s, margin-top .25s; }
-  .stats.open .stat .k { max-height: 16px; opacity: 1; margin-top: 4px; }
-  .stats.open .stat .r { max-height: 16px; opacity: .9; margin-top: 1px; }
-  .stats.open .stat .r.off { opacity: .35; }
-  .stat .long { display: none; }
-  .stat .short { display: inline; }
+  /* Pasek Live jest w karcie „Sun data”; na ekranie tylko, gdy dane nie idą na żywo (czekanie, nagranie). */
+  .livebar { left: 20px; right: 20px; width: auto; transform: none; top: calc(env(safe-area-inset-top) + 74px); font-size: 12px; }
+  .livebar.on, body.np-open .livebar, body.sun-open .livebar { display: none; }
+  .side { left: 20px; right: 20px; width: auto; transform: none; bottom: calc(env(safe-area-inset-bottom) + 130px); pointer-events: none; }
+  .side > * { pointer-events: auto; }
+  .side > :not(.mode-wrap), .stats { display: none !important; } /* zastąpione górnym paskiem, kreskami stylów i kartą „Sun data” */
+  .mode-wrap { flex: 0 0 60px; } .side .sq { height: 30px; } /* tylko ?dev */
   .devbox { top: auto; bottom: 150px; left: 24px; right: 24px; width: auto; max-height: 40vh; }
   .sheet { padding-left: 24px; padding-right: 24px; } /* marginesy po bokach min. 24 px (autor) */
   .sheet-head { padding-left: 0; }
   .sheet-head { min-height: 64px; } /* mapa zaczyna się pod paskiem Live */
 }
-@media (max-width: 360px) { .stats { gap: 4px; } .stat { padding: 8px 2px; } .stat .v small { display: none; } }
 
 /* Telefon: karta pulsara „teraz gra” (projekt autora, Figma 30.11.2026: docs/research/mobile/Pulsar _mobile pulsar info.svg).
    Wysuwa się od dołu na cały ekran (300 ms jak w wavs.com). Treść przewija się, sterowanie i słupki stoją na dole,
    tło #050505 przechodzi w #121212 pod sterowaniem. Napisy: nazwa mono 20/500, opisy bezszeryfowe 13 (70%),
    tabelki mono 13 (podpis 40%, wartość 70%, druga kolumna od 120 px). */
 @media (max-width: 640px) {
-  .np { position: fixed; z-index: 25; inset: 0; display: flex; flex-direction: column; background: #050505; color: #fff;
+  .np { position: fixed; z-index: 25; inset: 0; display: flex; flex-direction: column; background: linear-gradient(rgba(0,0,0,0), #121212), rgba(18,18,18,0.975); color: #fff; border-radius: 24px 24px 0 0; box-shadow: inset 0 1px rgba(255,255,255,0.1); overflow: hidden;
     transform: translateY(100%); visibility: hidden; transition: transform .3s cubic-bezier(.2,.8,.2,1), visibility 0s .3s; }
   .np.open { transform: none; visibility: visible; transition: transform .3s cubic-bezier(.2,.8,.2,1); }
-  .np-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: calc(env(safe-area-inset-top) + 12px) 20px 20px;
+  /* Poświata w kolorze pulsara w lewym górnym rogu (projekt autora, 2.12.2026). */
+  .np::before { content: ""; position: absolute; left: -116px; top: -116px; width: 400px; height: 400px; pointer-events: none; background: radial-gradient(closest-side, var(--glow, transparent), transparent); }
+  .np-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: calc(env(safe-area-inset-top) + 20px) 20px 20px;
     -webkit-mask-image: linear-gradient(#000 calc(100% - 24px), transparent); mask-image: linear-gradient(#000 calc(100% - 24px), transparent); }
   .np-scroll { scrollbar-width: none; } .np-scroll::-webkit-scrollbar { display: none; } /* bez paska przewijania (autor, 30.11.2026) */
   .np-head { display: flex; justify-content: space-between; align-items: flex-start; }
-  .np-cover { position: relative; width: 40px; height: 42px; border-radius: 12px; overflow: hidden; background: #1b0609; }
+  .np-cover { position: relative; width: 42px; height: 42px; border-radius: 12px; overflow: hidden; background: #1b0609; }
   .np-cover canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .np-cover i { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff;
     box-shadow: 0 0 0 2px rgba(255,255,255,0.3), 0 0 2px 3px rgba(255,244,220,0.9); }
-  .np-close { width: 40px; height: 40px; margin-top: 1px; border: 0; border-radius: 12px; background: rgba(255,255,255,0.2); color: #fff;
+  .np-close { width: 42px; height: 42px; border: 0; border-radius: 12px; background: rgba(255,255,255,0.08); color: #fff;
     display: grid; place-items: center; padding: 0; cursor: pointer; }
   .np-close svg { width: 18px; height: 18px; }
-  .np h2 { margin: 15px 0 0; font: 500 20px/24px var(--mono); letter-spacing: -0.01em; }
-  .np p { margin: 10px 0 0; font-size: 13px; line-height: 19.5px; letter-spacing: -0.02em; color: rgba(255,255,255,0.7); }
+  .np h2, .sun h2 { margin: 24px 0 0; font: 500 20px/24px var(--mono); letter-spacing: -0.01em; }
+  .np .np-line { margin: 4px 0 0; font: 13px/18px var(--mono); letter-spacing: -0.03em; color: #fff; }
+  .np .np-line i { font-style: normal; margin: 0 5px; }
+  .np p { margin: 16px 0 0; font-size: 13px; line-height: 17.5px; letter-spacing: -0.02em; color: rgba(255,255,255,0.7); }
   .np dl { display: grid; grid-template-columns: 100px 1fr; margin: 12px 0 0; font: 13px/23px var(--mono); letter-spacing: -0.01em; }
   .np dt { color: rgba(255,255,255,0.4); }
   .np dd { margin: 0; color: rgba(255,255,255,0.7); font-variant-numeric: tabular-nums; }
-  .np h3 { margin: 31px 0 0; font-size: 13px; font-weight: 400; line-height: 19.5px; letter-spacing: -0.02em; color: rgba(255,255,255,0.7); }
-  .np .np-how + dl { margin-top: 18px; }
-  .np-ctrl { flex: 0 0 auto; padding: 4px 16px calc(env(safe-area-inset-bottom) + 14px); background: linear-gradient(#050505, #121212); }
+  .np h3 { margin: 26px 0 0; font: 13px/18px var(--mono); color: rgba(255,255,255,0.7); }
+  .np h3 + p { margin-top: 6px; }
+  .np-ctrl { position: relative; flex: 0 0 auto; padding: 4px 20px env(safe-area-inset-bottom); }
   .np-btns { display: flex; justify-content: space-between; align-items: center; }
   .np-b { width: 50px; height: 50px; padding: 0; border: 1px solid transparent; border-radius: 14px; background: none; color: rgba(255,255,255,0.4);
     display: grid; place-items: center; cursor: pointer; }
@@ -100,5 +111,46 @@
   .np-play { width: 56px; height: 56px; padding: 0; border: 0; border-radius: 24px; background: rgba(255,255,255,0.8); color: #000;
     display: grid; place-items: center; cursor: pointer; }
   .np-play svg { width: 18px; height: 18px; }
-  .np-spec { display: block; width: calc(100% - 8px); height: 36px; margin: 27px 4px 0; }
+  .np-spec { display: block; width: 100%; height: 36px; margin: 12px 0 0; }
+
+  /* Telefon: karta „Sun data” (projekt autora, 2.12.2026): te same karty co w panelu na komputerze, plus droga wiatru z L1 do Ziemi. */
+  .sun { position: fixed; z-index: 25; inset: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 24px);
+    background: linear-gradient(rgba(0,0,0,0), #121212), rgba(18,18,18,0.975); border-radius: 24px 24px 0 0; box-shadow: inset 0 1px rgba(255,255,255,0.1); color: #fff;
+    transform: translateY(100%); visibility: hidden; transition: transform .3s cubic-bezier(.2,.8,.2,1), visibility 0s .3s; }
+  .sun::-webkit-scrollbar { display: none; }
+  body.sun-open .sun { transform: none; visibility: visible; transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+  .sun-head .np-close { position: fixed; z-index: 2; right: 20px; top: calc(env(safe-area-inset-top) + 20px); background: #232323; } /* nie odjeżdża przy przewijaniu */
+  .sun h2 { margin-top: 66px; }
+  .sun-live { display: flex; align-items: center; gap: 8px; margin-top: 6px; font: 13px/18px var(--mono); letter-spacing: -0.03em; }
+  #sunIco { display: flex; } #sunIco svg { width: 16px; height: 16px; }
+  .sun-live.on #sunIco { color: #fc3661; } .sun-live.on #sunIco svg { animation: onair 2.4s ease-in-out infinite; }
+  .sun-live:not(.on) { color: var(--dim); }
+  #sunTime:not(:empty)::before { content: "•"; margin: 0 6px 0 0; color: rgba(255,255,255,0.4); }
+  .sun-live.fresh #sunTime { color: #ffcf6e; }
+  .sun .dpanel { display: grid; gap: 4px; margin-top: 12px; }
+  .sun .dcard { border-radius: 16px; border-color: rgba(196,221,255,0.04); background: rgba(255,255,255,0.04); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .sun .dcard[data-k="mag"] { order: 1; } .sun .dcard[data-k="kp"] { order: 2; } .sun .dcard[data-k="temp"] { order: 3; } .sun .dcard[data-k="flare"] { order: 4; }
+  .sun .dh { padding: 13px; } .sun .dh-in { padding: 0; } .sun .db-in { padding: 0 13px; }
+  .sun .dk { color: rgba(255,255,255,0.6); } .sun .dcard[data-k="wind"].open > .dh .dv, .sun .dcard[data-k="wind"].open > .dh .dv b { color: #f7d17a; }
+  .sun .dchart { height: auto; aspect-ratio: 252 / 70; }
+  .sun .dsteps i { border-radius: 4px; } .sun .dsteps i:not(.on) { background: rgba(196,221,255,0.08); }
+  .sun .dcard[data-k="mag"].open > .dh .dv { display: none; } /* Bz jest niżej w kolumnach */
+  .dway { padding: 13px; font: 12px/16px var(--mono); }
+  .dw-row { display: flex; justify-content: space-between; color: rgba(255,255,255,0.9); }
+  .dw-row span:nth-child(2), .dw-foot { color: rgba(255,255,255,0.6); }
+  .dw-line { display: flex; align-items: center; gap: 8px; height: 36px; }
+  .dw-line i { flex: 0 0 auto; border-radius: 50%; }
+  .dw-sun { width: 10px; height: 10px; background: #f7d17a; box-shadow: 0 0 10px #f7d17a; } .dw-earth { width: 6px; height: 6px; background: #7aa2f7; }
+  .dw-dots { flex: 1; height: 3px; background: radial-gradient(circle, rgba(255,255,255,0.2) 1.5px, transparent 1.6px) 0 50% / 11px 3px repeat-x; }
+  .dw-near { flex: 0 0 22px; }
+  .dw-sat { display: flex; color: rgba(255,255,255,0.9); } .dw-sat svg { width: 12px; height: 12px; }
+  .dmag { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; font: 12px/16px var(--mono); padding-top: 2px; }
+  .dmag > div { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .dm-v { display: flex; justify-content: space-between; color: rgba(255,255,255,0.7); white-space: nowrap; letter-spacing: -0.04em; } .dm-v b { font-weight: 400; color: rgba(255,255,255,0.9); }
+  .dm-lr { display: flex; align-items: center; gap: 4px; } .dm-lr small { font-size: 9px; line-height: 4px; color: rgba(255,255,255,0.6); }
+  .dm-bar { position: relative; flex: 1 0 auto; min-height: 4px; border-radius: 2px; background: rgba(255,255,255,0.1); flex-basis: 4px; } .dm-lr .dm-bar { flex: 1; }
+  .dm-none { background: none; }
+  .dm-bar i { position: absolute; top: 0; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.5); }
+  #mByBar { width: 4px; margin-left: -2px; background: rgba(255,255,255,0.8); }
+  .dm-r { color: rgba(255,255,255,0.9); } .dm-off { color: rgba(255,255,255,0.4); white-space: nowrap; font-size: 10px; letter-spacing: -0.05em; }
 }

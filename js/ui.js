@@ -62,6 +62,19 @@ for (const b of document.querySelectorAll(".vseg [data-view]")) {
   b.onclick = (e) => { e.stopPropagation(); if ((b.dataset.view === "map") !== sheetOpen) sheetOpen ? closeSheet() : openSheet(); };
 }
 updateViewSeg();
+// Telefon: Auto i dane ze Słońca w górnym pasku (projekt autora, 2.12.2026). Satelita miga na czerwono, gdy dane idą na żywo.
+$("mAuto").innerHTML = ICONS.gps; $("mSun").innerHTML = $("sunIco").innerHTML = $("dwSat").innerHTML = ICONS.live; $("sunClose").innerHTML = ICONS.close;
+$("mAuto").onclick = (e) => { e.stopPropagation(); setPlayMode(autoPulsar ? null : "auto"); };
+let sunOpen = false;
+function toggleSun(open) {
+  sunOpen = open;
+  document.body.classList.toggle("sun-open", open); $("mSun").setAttribute("aria-expanded", String(open));
+  if (open) $("sun").scrollTop = 0;
+}
+$("mSun").onclick = (e) => { e.stopPropagation(); toggleSun(true); };
+$("sunClose").onclick = (e) => { e.stopPropagation(); toggleSun(false); };
+$("sun").addEventListener("click", (e) => { if (innerWidth <= 640) e.stopPropagation(); });
+const dataShown = () => document.body.classList.contains("data-on") || sunOpen;
 $("psrBtn").onclick = $("sideView").onclick = (e) => { e.stopPropagation(); sheetOpen ? closeSheet() : openSheet(); };
 $("sideAuto").onclick = (e) => { e.stopPropagation(); autoPulsar ? disableAutoPulsar() : enableAutoPulsar(); };
 // Klik w panel odtwarzacza pokazuje informację o pulsarze, drugi klik (albo klik w samą informację) ją chowa.
@@ -92,6 +105,7 @@ try { if (!localStorage.getItem("pfm.seen")) { localStorage.setItem("pfm.seen", 
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   if (npOpen) toggleNowPlaying(false);
+  else if (sunOpen) toggleSun(false);
   else if ($("aboutPop").classList.contains("open")) toggleAbout(false);
   else if ($("infoPop").classList.contains("open")) toggleInfoPop(false);
   else if (sheetOpen) closeSheet();
@@ -105,6 +119,7 @@ UI.status = (st) => {
   const lb = $("livebar");
   lb.className = "livebar " + st.cls; $("lbText").textContent = st.text; $("lbMore").textContent = st.more;
   lb.dataset.pre = st.pre; lb.dataset.time = st.time;
+  $("mSun").classList.toggle("live", st.cls === "on"); $("sunLive").classList.toggle("on", st.cls === "on"); $("sunText").textContent = st.text + st.more;
   tickLive();
   if (lb.dataset.tip !== undefined) lb.dataset.tip = st.tip; else lb.title = st.tip;
 };
@@ -112,7 +127,7 @@ UI.mode = (m) => { document.querySelectorAll("#modes button").forEach((b) => b.c
 UI.layers = () => renderLayers();
 UI.mel = (i, name) => melLight(i, name);
 UI.beat = () => skyBeat();
-UI.resize = () => { if (sheetOpen) sizeSky(); if (npOpen && innerWidth > 640) toggleNowPlaying(false); };
+UI.resize = () => { if (sheetOpen) sizeSky(); if (sunOpen && innerWidth > 640) toggleSun(false); if (npOpen && innerWidth > 640) toggleNowPlaying(false); };
 UI.frame = (t, dt) => {
   dotGlow(t / 1000);
   drawPlayerWave(t);
@@ -123,7 +138,7 @@ UI.frame = (t, dt) => {
 };
 // Miejsce na obraz: między nazwą i paskiem Live a rzędem przycisków (komputer) albo odtwarzaczem (telefon).
 UI.stage = () => {
-  const top = Math.max(document.querySelector(".top").offsetHeight, $("livebar").getBoundingClientRect().bottom) + 10;
+  const top = Math.max(document.querySelector(".top").getBoundingClientRect().bottom, $("livebar").getBoundingClientRect().bottom) + 10;
   // Na telefonie dane leżą nad paskiem, na komputerze po lewej, więc dół obrazu wyznacza wyższy z nich.
   // Na telefonie obraz sięga do odtwarzacza, przyciski i dane leżą na nim (projekt autora, 9.11.2026).
   const low = document.querySelector(innerWidth <= 640 ? ".bar" : ".side").getBoundingClientRect().top;
@@ -141,8 +156,17 @@ function tickLive() {
     $(id).closest(".dv").classList.toggle("lit", fresh && packetChanged.has(k));
   lb.querySelector(".lb-pre").textContent = fresh ? "" : lb.dataset.pre || "";
   $("lbTime").textContent = fresh ? "new data" : lb.dataset.time || "";
+  $("sunTime").textContent = fresh ? "new data" : lb.dataset.time ? `${lb.dataset.pre || ""} ${lb.dataset.time}`.trim() : "";
+  $("sunLive").classList.toggle("fresh", fresh);
+  if (sunOpen) drawWay();
 }
 setInterval(tickLive, 1000);
+// Droga wiatru od sondy (L1, 1,5 mln km) do Ziemi, z bieżącej prędkości, licząc od chwili pomiaru. Tylko dla danych na żywo.
+function drawWay() {
+  const live = mode === "live" && !onRecording() && lastLive, left = live ? 1.5e6 / lastLive.wind / 60 - (Date.now() - lastLive.time) / 60000 : NaN;
+  setText("dwAt", live ? `measured ${lastLive.time.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : "");
+  setText("dwIn", !Number.isFinite(left) ? "" : left > 0.5 ? `arrives in ~${Math.round(left)} min` : "arriving now");
+}
 
 // Włączniki warstw dźwięku pod ?dev, z nazwami ról.
 function renderLayers() {
@@ -161,10 +185,11 @@ function renderLayers() {
 
 // ---------- Interfejs ----------
 // Panel danych na komputerze (projekt autora, 26.11.2026). Akordeon: jedna karta rozwinięta, klik w nagłówek rozwija albo zwija.
-for (const c of document.querySelectorAll(".dcard")) c.querySelector(".dh").onclick = (e) => {
+for (const c of document.querySelectorAll(".dcard[data-k]")) c.querySelector(".dh").onclick = (e) => {
   e.stopPropagation();
   const open = !c.classList.contains("open");
-  for (const o of document.querySelectorAll(".dcard")) { o.classList.toggle("open", o === c && open); o.querySelector(".dh").setAttribute("aria-expanded", String(o === c && open)); }
+  if (innerWidth <= 640) { c.classList.toggle("open", open); c.querySelector(".dh").setAttribute("aria-expanded", String(open)); return; } // telefon: każda karta osobno
+  for (const o of document.querySelectorAll(".dcard[data-k]")) { o.classList.toggle("open", o === c && open); o.querySelector(".dh").setAttribute("aria-expanded", String(o === c && open)); }
 };
 // Nazwa nuty melodii dla grającego pulsara: ta sama skala i tonacja, co w muzyce (gatunek, nastrój z Bz, transpozycja pulsara).
 // Nazwa nuty przed zagraniem: stopień przesunięty tak jak w gatunku (melShift). Gatunki eksperymentalne mają własne wysokości
@@ -180,6 +205,7 @@ function melNoteName(deg) {
   const g = GENRES[psr.genre], sc = g.scales || ["major", "minor"], scale = SCALES[sc[mood === "dark" ? 1 : 0]] || Object.values(SCALES)[0];
   return FLAT_NAMES[((midiOf(62 + M.tr, scale, deg + (g.melShift || 0)) % 12) + 12) % 12];
 }
+if (innerWidth <= 640) { const m = document.querySelector('.dcard[data-k="mag"]'); m.classList.add("open"); m.querySelector(".dh").setAttribute("aria-expanded", "true"); } // telefon: wiatr i pole rozwinięte (projekt autora)
 let dpKey = "";
 function drawMelodyPanel() {
   const w = windValues(), mel = windMelody(), key = JSON.stringify([w, mel, psr.genre, mood, M.tr, !!(G && G.inst && G.make === GENRES[psr.genre].make)]);
@@ -216,7 +242,7 @@ function melLight(i, name) {
     if (sp) sp.textContent = name;
     if (cell && cell.classList.contains("on")) cell.textContent = name;
   }
-  if (!document.body.classList.contains("data-on")) return;
+  if (!dataShown()) return;
   const els = [$("dSteps").children[i], ...document.querySelectorAll(`#dChart [data-i="${i}"], #dNotes [data-i="${i}"]`)];
   for (const el of els) {
     if (!el) continue;
@@ -225,7 +251,7 @@ function melLight(i, name) {
   }
 }
 function updateDataPanel(xc) {
-  if (!document.body.classList.contains("data-on")) return; // schowany: nie liczymy
+  if (!dataShown()) return; // schowany: nie liczymy
   setText("dWind", fmt(cur.wind, 1)); setText("dDens", fmt(cur.dens, 1)); setText("dDensH", fmt(cur.dens, 1));
   const live = mode === "live" && !onRecording() && lastLive;
   const t = live ? lastLive.temp : NaN;
@@ -239,6 +265,12 @@ function updateDataPanel(xc) {
   setText("dKp", fmt(cur.kp, 1)); setText("dX", xc.letter);
   $("dBz").style.setProperty("--c", southward() > 0.05 ? mix([238, 240, 246], ROSE, southward()) : "#fff");
   $("dKp").style.setProperty("--c", cur.kp >= 4 ? mix([238, 240, 246], [95, 211, 141], map(cur.kp, 3, 8, 0.3, 1)) : "#fff");
+  // Telefon: By jako położenie w stereo (byPan), Bz jako słupek od środka (w lewo = południe).
+  const sgn = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(v), 1) + " nT";
+  setText("mBy", sgn(cur.by)); setText("mBz", sgn(cur.bz)); setText("mBt", $("dBt").textContent + (live ? " nT" : ""));
+  $("mByBar").style.left = (50 + 50 * byPan()).toFixed(1) + "%";
+  const bw = clamp(Math.abs(cur.bz) / 15, 0.03, 1) * 50, bz = $("mBzBar").style;
+  bz.width = bw.toFixed(1) + "%"; bz.left = (cur.bz < 0 ? 50 - bw : 50).toFixed(1) + "%"; bz.background = $("mBz").style.color = cur.bz < -2 ? "#e33158" : "";
   drawMelodyPanel();
   $("dSteps").classList.toggle("live", playing);
 }
@@ -338,7 +370,7 @@ function showStyle() {
   $("styleNote").textContent = STYLE_NOTES[vis.style] || "";
   document.querySelectorAll("#styles button").forEach((x) => x.classList.toggle("on", x === b));
   $("spName").textContent = b.textContent.trim();
-  document.querySelectorAll("#spDots [data-style]").forEach((x) => x.setAttribute("aria-current", String(x.dataset.style === vis.style)));
+  document.querySelectorAll("#spDots [data-style], #sDots [data-style]").forEach((x) => x.setAttribute("aria-current", String(x.dataset.style === vis.style)));
 }
 const toggleStylePop = (open) => { $("stylePop").classList.toggle("open", open); $("styleBtn").setAttribute("aria-expanded", open); };
 document.querySelectorAll("#styles button").forEach((b) => {
@@ -348,10 +380,21 @@ document.querySelectorAll("#styles button").forEach((b) => {
 $("styleBtn").onclick = (e) => { e.stopPropagation(); toggleStylePop(!$("stylePop").classList.contains("open")); };
 // Pigułka stylu (komputer): nazwa i kropki, po jednej na styl.
 const STYLE_LIST = [...document.querySelectorAll("#styles button")].map((b) => [b.dataset.style, b.textContent.trim()]);
-$("spDots").innerHTML = STYLE_LIST.map(([k, n]) => `<button type="button" data-style="${k}" title="${n}" aria-label="${n}"></button>`).join("");
+$("sDots").innerHTML = $("spDots").innerHTML = STYLE_LIST.map(([k, n]) => `<button type="button" data-style="${k}" title="${n}" aria-label="${n}"></button>`).join("");
 const pickStyle = (k) => { vis.style = k; vis.clear = true; showStyle(); };
-$("spDots").onclick = (e) => { const b = e.target.closest("[data-style]"); if (b) { e.stopPropagation(); pickStyle(b.dataset.style); } };
+$("sDots").onclick = $("spDots").onclick = (e) => { const b = e.target.closest("[data-style]"); if (b) { e.stopPropagation(); pickStyle(b.dataset.style); } };
 $("spName").onclick = (e) => { e.stopPropagation(); const i = STYLE_LIST.findIndex(([k]) => k === vis.style); pickStyle(STYLE_LIST[(i + 1) % STYLE_LIST.length][0]); };
+// Telefon: przesunięcie obrazu w bok zmienia styl (kropki nad odtwarzaczem).
+let swipe = null, swiped = 0;
+canvas.addEventListener("touchstart", (e) => { swipe = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
+canvas.addEventListener("touchend", (e) => {
+  if (!swipe || innerWidth > 640) return;
+  const dx = e.changedTouches[0].clientX - swipe.x, dy = e.changedTouches[0].clientY - swipe.y; swipe = null;
+  if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  swiped = performance.now();
+  const n = STYLE_LIST.length, i = STYLE_LIST.findIndex(([k]) => k === vis.style);
+  pickStyle(STYLE_LIST[(i + (dx < 0 ? 1 : n - 1)) % n][0]);
+}, { passive: true });
 document.addEventListener("click", (e) => { if (!$("stylePop").contains(e.target)) toggleStylePop(false); });
 showStyle();
 $("flare").onclick = () => triggerFlare(mode === "storm" ? 4 : 3);
@@ -359,6 +402,7 @@ $("thinBtn").onclick = () => { FORM.force = !FORM.force; FORM.thinNext = 0; $("t
 setInterval(() => { if (devMode) $("formInfo").textContent = `Forma: ${formState()} · gęstość ${Math.round(densRatio() * 100)}% mediany`; }, 1000);
 $("toggleSliders").onclick = () => { $("sliders").classList.toggle("open"); syncSliders(); };
 canvas.addEventListener("click", (e) => {
+  if (performance.now() - swiped < 500) return; // to było przesunięcie
   const L = layout();
   if ((vis.style === "bauhaus" || vis.style === "scope") && Math.hypot(e.clientX - L.pulsar.x, e.clientY - L.pulsar.y) < 40) return openSheet();
   if (document.querySelector(".pop.open")) return; // pierwszy klik obok tylko zamyka okienko

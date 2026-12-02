@@ -103,6 +103,7 @@ Na stronie musi być `<canvas id="c">`. Reszta (ramka z danymi, nazwa pulsara) t
 - **30.11.2026, krok 1: podział na pliki.** Mechaniczny, w tej samej kolejności co w jednym pliku. Zmienna `--mono` zamiast powtarzanego kroju. Porównanie wyglądu: identyczny.
 - **30.11.2026, poprawka:** przy podziale zgubiła się linia wczytująca `data/sky.js`, więc mapa rysowała zapasowe tło (gładki pas zamiast gwiazd i płatów Drogi Mlecznej). Porównanie stylów tego nie widziało, bo niebo jest na płótnie; od tej pory `tests/layout.mjs` sprawdza też listę wczytanych plików i odcisk narysowanego nieba.
 - **30.11.2026, krok 2: silnik oddzielony od interfejsu.** Haki `UI`; z silnika wyjechały do interfejsu: pasek Live (`tickLive`, wypisanie stanu), włączniki warstw (`renderLayers`), kropka, słupki i okładka odtwarzacza (`js/playerbar.js`), miejsce na obraz (`UI.stage`), mapa w pętli klatek. Do silnika przeszły `fmt` i `FLAT_NAMES`, których używał. Porównanie wyglądu: identyczny.
+- **2.12.2026, nowy układ telefonu:** górny pasek, kreski stylów i karta „Sun data”. Karta danych jest wspólna: `#dpanel` raz w HTML, style kart w `app.css`, rama na komputerze w `desktop.css`, na telefonie w `mobile.css`. Kafelki `.stats` są ukryte na obu, do usunięcia, gdy układ się ustali.
 
 ## Następne kroki
 

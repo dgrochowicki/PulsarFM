@@ -161,6 +161,47 @@ body:not(.data-on) .stats { opacity: 0; visibility: hidden; transform: translate
 input[type=range] { width: 100%; accent-color: var(--accent); }
 .err { color: #ff9b8a; }
 body:not(.dev) .dev-only { display: none !important; }
+/* Karty danych ze Słońca: na komputerze w panelu z boku, na telefonie w karcie „Sun data” (mobile.css). */
+.dcard { border-radius: 18px; border: 1px solid var(--card-line); box-shadow: inset 0 0 0 1px transparent; transition: box-shadow .8s ease;
+  background: var(--card); -webkit-backdrop-filter: var(--card-blur); backdrop-filter: var(--card-blur); } /* kryjące: podpisy mapy nie prześwitują; odcień jak #C4DDFF 8% na ciemnym */
+.dv, .dv b { transition: color 1.2s ease; }
+.dv.lit, .dv.lit b { color: #ffcf6e; transition: color .15s ease; }
+/* Zwinięta karta wiatru pokazuje też gęstość: oba pomiary razem tworzą melodię (autor, 26.11.2026). */
+.dvs { display: flex; } .dv-dens { margin-left: 1ch; } .dcard.open .dv-dens { display: none; }
+.dh { display: flex; width: 100%; justify-content: space-between; align-items: baseline; gap: 12px; padding: 13px 18px; border: 0; background: none; color: #fff; cursor: pointer; text-align: left;
+  font: 12px/16px var(--mono); }
+.dh-in { padding: 0; cursor: default; }
+.dk { text-transform: uppercase; letter-spacing: .02em; color: rgba(255,255,255,0.7); }
+.dv { color: #fff; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dv b { font-weight: 400; color: var(--c, #fff); }
+@media (hover: hover) { .dcard:not(.open) .dh:hover .dk { color: #fff; } }
+.db { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.dcard.open .db { grid-template-rows: 1fr; }
+.db-in { overflow: hidden; min-height: 0; padding: 0 18px; }
+.dcard.open .db-in { padding-bottom: 16px; }
+.dchart { display: block; width: 100%; height: 70px; margin: 4px 0 10px; overflow: visible; }
+.drow { display: flex; justify-content: space-between; gap: 12px; font: 12px/16px var(--mono); color: rgba(255,255,255,0.6); }
+.dnotes { display: flex; gap: 9px; color: rgba(255,255,255,0.6); white-space: nowrap; overflow: hidden; }
+.dsep { height: 1px; background: rgba(255,255,255,0.08); margin: 14px 0 12px; }
+.dsteps { display: grid; grid-template-columns: repeat(16, 1fr); gap: 2px; margin: 10px 0 8px; }
+.dsteps i { height: 18px; border-radius: 4px; background: rgba(255,255,255,0.06); font: 600 9px/18px -apple-system, BlinkMacSystemFont, sans-serif; font-style: normal; color: #1a1406; text-align: center; overflow: hidden; }
+.dsteps i.on { background: #f3d68e; }
+/* Przy graniu kroki z nutą przygasają, a krok, który właśnie gra, zapala się na żółto (autor, 26.11.2026). */
+.dsteps i { transition: background-color .6s ease, color .6s ease, box-shadow .6s ease; }
+.dsteps.live i.on { background: rgba(255,207,110,0.22); color: rgba(255,207,110,0.85); }
+.dsteps i.on.lit { background: #ffcf6e; color: #1a1406; box-shadow: 0 0 10px rgba(255,207,110,0.55); transition: none; }
+.dnotes span { transition: color .6s ease; } .dnotes span.lit { color: #ffcf6e; transition: none; }
+.dchart circle[data-i] { transition: fill .6s ease, stroke .6s ease; }
+.dchart circle.lit { fill: #ffcf6e; stroke: #ffcf6e; transition: none; }
+.dsmall { font: 11px/14px -apple-system, BlinkMacSystemFont, sans-serif; color: rgba(255,255,255,0.45); }
+/* Mały przełącznik K / °C w karcie temperatury (autor, 26.11.2026), w stylu przełącznika mapa/obraz. */
+.dunit { display: inline-flex; gap: 2px; padding: 2px; margin: 10px 0 4px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.14); }
+.dunit button { min-width: 26px; height: 18px; padding: 0 6px; border: 0; border-radius: 6px; background: none; cursor: pointer;
+  color: rgba(255,255,255,0.4); font: 10px/14px var(--mono); }
+.dunit button[aria-pressed="true"] { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.8); }
+.dtext { margin: 2px 0 0; font-size: 12px; line-height: 17px; color: rgba(255,255,255,0.55); }
+.ddl { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 2px 0 10px; font: 12px/16px var(--mono); }
+.ddl dt { color: rgba(255,255,255,0.5); } .ddl dd { margin: 0; text-align: right; color: #fff; font-variant-numeric: tabular-nums; }
 @media (min-width: 641px) { .m-only { display: none !important; } }
 @media (max-width: 640px) { .d-only { display: none !important; } }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
