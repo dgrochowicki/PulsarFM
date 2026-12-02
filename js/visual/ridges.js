@@ -41,7 +41,7 @@ function strokeRidge(c, line, x0, w, y, amp, alpha) {
   if (line.blur > 0.2) { c.strokeStyle = mix(BONE, ROSE, line.color, alpha * 0.16 * line.blur); c.lineWidth = 4; c.stroke(); }
   c.strokeStyle = mix(BONE, ROSE, line.color, alpha); c.lineWidth = 1.3; c.stroke();
 }
-function drawRidges(L, dt, time) {
+function drawRidges(dt, time) {
   ctx.fillStyle = INK; ctx.fillRect(0, 0, W, H);
   const S = stage(), N = clamp(Math.round(S.h / 10), 22, 54), w = Math.min(S.w * 0.86, Math.max(S.h * 1.25, 320));
   const amp = Math.min(S.h * 0.17, 90), gap = (S.h - amp - 4) / N, x0 = S.cx - w / 2, front = S.y + S.h - 4;

@@ -77,8 +77,8 @@ function shaderFrame(S, w, h, dt, speed, set) {
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
 const MARBLE = makeShader(MARBLE_FRAG, ["beat", "warp", "dark", "flare"]);
-function drawMarble(L, dt, time) {
-  if (!MARBLE) return drawRidges(L, dt, time); // bez WebGL zostają Grzbiety
+function drawMarble(dt, time) {
+  if (!MARBLE) return drawRidges(dt, time); // bez WebGL zostają Grzbiety
   runShader(MARBLE, dt, map(cur.wind, 300, 800, 0.35, 1.3), (gl, U) => {
     gl.uniform1f(U.beat, Math.min(1, vis.pulseT * 0.8 + vis.beatT));
     gl.uniform1f(U.warp, map(cur.dens, 1, 20, 1.5, 3.2));

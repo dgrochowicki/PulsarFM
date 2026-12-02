@@ -387,7 +387,6 @@ const STYLE_ICONS = {
   cymatics: '<circle cx="12" cy="12" r="10"/><path d="M12 2c4 5 4 15 0 20c-4-5-4-15 0-20M2 12c5-4 15-4 20 0c-5 4-15 4-20 0"/>',
   aurora: '<path d="M3 20c1-6 2-12 4-14M8 20c1-5 2-10 4-12M13 20c1-5 2-9 4-11M18 20c.6-4 1.5-7 3-9"/>',
   strings: '<path d="M12 21L3 8M12 21L6.5 5M12 21L11 3.5M12 21l3.5-17M12 21l8-14M3 8c3-3 6-5 9-4.5S18 5 20 7"/>',
-  scope: '<path d="M2 12c2.5-7 5-7 7.5 0s5 7 7.5 0 3-5 5-3"/>',
 };
 const icon = (st) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${STYLE_ICONS[st]}</svg>`;
 function showStyle() {
@@ -403,7 +402,7 @@ function showStyle() {
 const toggleStylePop = (open) => { $("stylePop").classList.toggle("open", open); $("styleBtn").setAttribute("aria-expanded", open); };
 document.querySelectorAll("#styles button").forEach((b) => {
   b.insertAdjacentHTML("afterbegin", icon(b.dataset.style));
-  b.onclick = () => { vis.style = b.dataset.style; vis.clear = true; showStyle(); toggleStylePop(false); if (sheetOpen) closeSheet(); }; // wybór obrazu z mapy od razu go pokazuje
+  b.onclick = () => { vis.style = b.dataset.style; showStyle(); toggleStylePop(false); if (sheetOpen) closeSheet(); }; // wybór obrazu z mapy od razu go pokazuje
 });
 $("styleBtn").onclick = (e) => { e.stopPropagation(); toggleStylePop(!$("stylePop").classList.contains("open")); };
 // Pigułka stylu (komputer): nazwa i kropki, po jednej na styl.
@@ -422,7 +421,7 @@ $("sDots").style.setProperty("--n", STYLE_LIST.length);
 let dotsTimer = 0;
 function showDots() { $("sDots").classList.add("show"); clearTimeout(dotsTimer); dotsTimer = setTimeout(() => $("sDots").classList.remove("show"), 3000); }
 canvas.addEventListener("pointerdown", showDots);
-const pickStyle = (k) => { showDots(); if (k === vis.style) return; fadeStyle(); vis.style = k; vis.clear = true; showStyle(); };
+const pickStyle = (k) => { showDots(); if (k === vis.style) return; fadeStyle(); vis.style = k; showStyle(); };
 $("sDots").onclick = $("spDots").onclick = (e) => { const b = e.target.closest("[data-style]"); if (b) { e.stopPropagation(); pickStyle(b.dataset.style); } };
 $("spName").onclick = (e) => { e.stopPropagation(); const i = STYLE_LIST.findIndex(([k]) => k === vis.style); pickStyle(STYLE_LIST[(i + 1) % STYLE_LIST.length][0]); };
 // Telefon: przesunięcie obrazu w bok zmienia styl (kropki nad odtwarzaczem).
@@ -444,8 +443,6 @@ setInterval(() => { if (devMode) $("formInfo").textContent = `Forma: ${formState
 $("toggleSliders").onclick = () => { $("sliders").classList.toggle("open"); syncSliders(); };
 canvas.addEventListener("click", (e) => {
   if (performance.now() - swiped < 500) return; // to było przesunięcie
-  const L = layout();
-  if (vis.style === "scope" && Math.hypot(e.clientX - L.pulsar.x, e.clientY - L.pulsar.y) < 40) return openSheet();
   if (document.querySelector(".pop.open")) return; // pierwszy klik obok tylko zamyka okienko
   $("panel").classList.toggle("hidden");
 });

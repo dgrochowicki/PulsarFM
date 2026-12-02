@@ -7,4 +7,4 @@ const STYLE_NOTES = {
   aurora: "Curtains of light in the pulsar's colours. Height and brightness: Kp and Bz, sway: wind speed, rays: density, red on top: Bz south, the lower edge glows with the beat, a flash: solar flare.",
   strings: "Strings printed like ink in the pulsar's colours, a new shape on every beat. Shape: the last 16 minutes of wind, motion: wind speed, number of strings: density, twist: Bz south, side: By, a melody note flips a part, a burst: solar flare.",
 }
-const STYLES = { marble: drawMarble, ridges: drawRidges, waves: drawRings, cymatics: drawCymatics, aurora: drawAurora, strings: drawStrings, scope: drawScope };
+const STYLES = { marble: drawMarble, ridges: drawRidges, waves: drawRings, cymatics: drawCymatics, aurora: drawAurora, strings: drawStrings };

@@ -41,7 +41,7 @@ Kolejność jak w `index.html`.
 | `js/audio/player.js` | silnik | start dźwięku, forma z danych (drop, oddech, przerzedzenie), warstwy, zmiana pulsara, rozbłyski, Stop |
 | `js/visual/core.js` | silnik | płótno `#c`, `vis` (błysk, bit, rozbłysk), pętla klatek `frame()` |
 | `js/visual/common.js` | silnik | `stage()`: miejsce na obraz, wspólne pomocnicze |
-| `js/visual/{scope,ridges,waves,cymatics,marble,strings,aurora}.js` | silnik | style obrazu, każdy w swoim pliku |
+| `js/visual/{ridges,waves,cymatics,marble,strings,aurora}.js` | silnik | style obrazu, każdy w swoim pliku |
 | `js/visual/styles.js` | silnik | lista stylów `STYLES` i ich opisy |
 | `js/map.js` | interfejs | mapa nieba, znaczniki pulsarów (Web Animations), położenie nad horyzontem |
 | `js/station.js` | interfejs | karta pulsara, wybór pulsara, Auto (geolokalizacja), Shuffle |

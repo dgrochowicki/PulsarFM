@@ -59,7 +59,7 @@ function ringSound(dt) {
     for (let k = 0; k < RING_PTS; k++) live[k] = c[(k + RING_PTS - 1) % RING_PTS] * 0.25 + c[k] * 0.5 + c[(k + 1) % RING_PTS] * 0.25;
   }
 }
-function drawRings(L, dt, time) {
+function drawRings(dt, time) {
   ctx.fillStyle = INK; ctx.fillRect(0, 0, W, H);
   const S = stage(), now = performance.now() / 1000, sunR = Math.min(S.w, S.h) * 0.03; // małe Słońce (autor)
   const reach = Math.hypot(Math.max(S.cx, W - S.cx), Math.max(S.cy, H - S.cy));

@@ -3,7 +3,7 @@
 const CY_MAX = 5200;
 const CY = { x: new Float32Array(CY_MAX), y: new Float32Array(CY_MAX), n: 0, m: 0, kick: 0, ready: false };
 const CY_MODES = [[2, 5], [3, 7], [2, 7], [3, 8], [4, 7], [1, 6], [3, 5], [5, 8], [2, 9], [4, 9], [5, 7], [1, 8]];
-function drawCymatics(L, dt, time) {
+function drawCymatics(dt, time) {
   ctx.fillStyle = INK; ctx.fillRect(0, 0, W, H);
   if (!CY.ready) { for (let i = 0; i < CY_MAX; i++) { CY.x[i] = Math.random(); CY.y[i] = Math.random(); } CY.ready = true; }
   const S = stage(), side = Math.min(S.w * 0.94, S.h), x0 = S.cx - side / 2, y0 = S.cy - side / 2;

@@ -40,8 +40,8 @@ void main(){
   gl_FragColor = vec4(1. - exp(-max(col, 0.) * 1.3), 1.);           // miękkie nasycenie zamiast przepalenia
 }`;
 const AURORA = makeShader(AURORA_FRAG, ["beat", "level", "rays", "dark", "flare"]);
-function drawAurora(L, dt, time) {
-  if (!AURORA) return drawRidges(L, dt, time);
+function drawAurora(dt, time) {
+  if (!AURORA) return drawRidges(dt, time);
   runShader(AURORA, dt, map(cur.wind, 300, 800, 0.5, 1.6), (gl, U) => {
     gl.uniform1f(U.beat, Math.min(1, vis.pulseT * 0.8 + vis.beatT));
     gl.uniform1f(U.level, auroraLevel());

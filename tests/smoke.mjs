@@ -222,9 +222,9 @@ const layers = await page.evaluate(async () => {
 });
 check(Object.keys(layers).length === 13 && Object.values(layers).every(Boolean), `warstwy do wyciszenia: ${Object.keys(layers).length} gatunków`);
 
-for (const st of ["marble", "ridges", "waves", "cymatics", "aurora", "strings", "scope"]) {
+for (const st of ["marble", "ridges", "waves", "cymatics", "aurora", "strings"]) {
   // Wybór stylu jest tylko pod ?dev, więc ustawiamy go wprost.
-  await page.evaluate((x) => { vis.style = x; vis.clear = true; showStyle(); }, st);
+  await page.evaluate((x) => { vis.style = x; showStyle(); }, st);
   await page.waitForTimeout(2500);
   await page.screenshot({ path: join(out, `${st}.png`) });
 }

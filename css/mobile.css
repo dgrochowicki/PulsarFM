@@ -44,14 +44,14 @@
   body.map .sdots { display: none; }
   /* Odtwarzacz na telefonie wg projektu autora (Figma, 29.11.2026): na całą szerokość, #121212, 66 px nad dolną krawędzią,
      górne rogi 18. */
-  /* 2.12.2026 (projekt autora): wyższy (70), półprzezroczysty, rogi 25; jedno łagodne przejście do #121212 (osobny gradient nad odtwarzaczem usunięty, robił „garb”). */
-  .bar { left: 0; right: 0; bottom: 0; height: calc(70px + env(safe-area-inset-bottom)); padding: 18px 18px env(safe-area-inset-bottom);
-    background: linear-gradient(rgba(18,18,18,0.6), #121212 60px); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
-    border-radius: 25px 25px 0 0; align-items: flex-start; justify-content: stretch; gap: 0; pointer-events: auto; }
+  /* 2.12.2026 (projekt autora): wyższy (70), półprzezroczysty (80% + przejście do #121212, styl z Figmy), rogi 24 (osobny gradient nad odtwarzaczem usunięty, robił „garb”). */
+  .bar { left: 0; right: 0; bottom: 0; height: calc(70px + env(safe-area-inset-bottom)); padding: 18px 18px calc(8px + env(safe-area-inset-bottom));
+    background: linear-gradient(rgba(18,18,18,0.8), rgba(18,18,18,0.8)), linear-gradient(rgba(0,0,0,0) -24.24%, #121212 100%); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
+    border-radius: 24px 24px 0 0; align-items: flex-start; justify-content: stretch; gap: 0; pointer-events: auto; }
   /* Safari barwi swój dolny pasek kolorem przyklejonego elementu przy krawędzi: pasek w kolorze, w który przechodzi odtwarzacz (#121212). */
   .edge { position: fixed; z-index: 13; left: 0; right: 0; bottom: 0; height: 8px; background: #121212; }
   .station.tile { flex: 1; width: auto; min-width: 0; height: 42px; padding: 0; gap: 0; background: none; box-shadow: none; border-radius: 0; }
-  .st-main { padding: 0; gap: 10px; }
+  .st-main { padding: 0; gap: 12px; }
   .st-main > .dot { display: none; } /* punkt pulsara jest na okładce */
   /* Okładka: żywy marmur w kolorach pulsara (drawCover), na środku punkt, który błyska z pulsarem. */
   .cover { position: relative; width: 42px; height: 42px; border-radius: 12px; overflow: hidden; flex: 0 0 auto; background: #1b0609; }

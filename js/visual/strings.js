@@ -131,8 +131,8 @@ if (S) {
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.uniform1i(U.M, 0); gl.uniform1i(U.G, 1);
 }
 const upload = (gl, u, c) => { gl.activeTexture(gl.TEXTURE0 + u); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); };
-return function drawStrings(L, dt, time) {
-  if (!S) return drawRidges(L, dt, time); // bez WebGL zostają Grzbiety
+return function drawStrings(dt, time) {
+  if (!S) return drawRidges(dt, time); // bez WebGL zostają Grzbiety
   const k = Math.min(1.5, DPR) * Math.min(1, 1500 / W), w = Math.round(W * k), h = Math.round(H * k);
   if (mask.width !== w || mask.height !== h) { for (const c of [mask, ghost]) { c.width = w; c.height = h; } ghostDirty = true; }
   STR.t += dt;
