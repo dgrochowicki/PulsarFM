@@ -70,7 +70,7 @@ async function fetchLive() {
     if (wind.status !== "fulfilled" || mag.status !== "fulfilled") throw new Error("brak RTSW");
     const w = newestActive(wind.value, "proton_speed");
     const m = newestActive(mag.value, "bz_gsm");
-    const out = { wind: Number(w.proton_speed), dens: Number(w.proton_density ?? 4), bz: Number(m.bz_gsm), by: Number(m.by_gsm) || 0, temp: Number(w.proton_temperature), bt: Number(m.bt), time: new Date(w.time_tag + "Z"), src: craftName(w.source) };
+    const out = { wind: Number(w.proton_speed), dens: Number(w.proton_density ?? 4), bz: Number(m.bz_gsm), by: Number(m.by_gsm) || 0, temp: Number(w.proton_temperature), time: new Date(w.time_tag + "Z"), src: craftName(w.source) };
     if (kp.status === "fulfilled") { const last = kp.value[kp.value.length - 1]; out.kp = Number(last.Kp ?? last[1]); }
     if (xr.status === "fulfilled") {
       const long = xr.value.filter((r) => r.energy === "0.1-0.8nm" && r.flux > 0);
@@ -85,7 +85,7 @@ async function fetchLive() {
       const p = lastLive, ch = (a, b) => Number.isFinite(a) && a !== b;
       packetChanged = new Set([
         ch(out.wind, p.wind) && "wind", ch(out.dens, p.dens) && "dens", ch(out.temp, p.temp) && "temp",
-        (ch(out.bz, p.bz) || ch(out.by, p.by) || ch(out.bt, p.bt)) && "mag", ch(out.kp, p.kp) && "kp",
+        (ch(out.bz, p.bz) || ch(out.by, p.by)) && "mag", ch(out.kp, p.kp) && "kp",
         out.xray && p.xray && xrayClass(out.xray).letter !== xrayClass(p.xray).letter && "flare",
       ].filter(Boolean));
     }

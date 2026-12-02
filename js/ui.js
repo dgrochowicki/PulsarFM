@@ -74,6 +74,32 @@ function toggleSun(open) {
 $("mSun").onclick = (e) => { e.stopPropagation(); toggleSun(true); };
 $("sunClose").onclick = (e) => { e.stopPropagation(); toggleSun(false); };
 $("sun").addEventListener("click", (e) => { if (innerWidth <= 640) e.stopPropagation(); });
+// Telefon: karty „teraz gra” i „Sun data” zwija ruch palcem w dół (autor, 2.12.2026). Zaczyna się tylko z samej góry treści,
+// niżej palec zwyczajnie przewija.
+function swipeDown(el, scroller, close) {
+  let s = null;
+  el.addEventListener("touchstart", (e) => { s = innerWidth <= 640 && e.touches.length === 1 && scroller.scrollTop <= 0 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: performance.now(), drag: false } : null; }, { passive: true });
+  el.addEventListener("touchmove", (e) => {
+    if (!s) return;
+    const dx = e.touches[0].clientX - s.x, dy = e.touches[0].clientY - s.y;
+    if (!s.drag) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (dy < Math.abs(dx)) { s = null; return; } // w bok albo w górę: zwykłe przewijanie
+      s.drag = true; s.y = e.touches[0].clientY; el.style.transition = "none";
+    }
+    e.preventDefault();
+    el.style.transform = `translateY(${Math.max(0, e.touches[0].clientY - s.y)}px)`;
+  }, { passive: false });
+  const end = (e) => {
+    if (!s || !s.drag) { s = null; return; }
+    const dy = e.changedTouches[0].clientY - s.y, v = dy / (performance.now() - s.t); s = null;
+    el.style.transition = el.style.transform = ""; // dalej prowadzi CSS: zamknięcie albo powrót
+    if (e.type === "touchend" && (dy > 110 || (dy > 30 && v > 0.5))) close();
+  };
+  el.addEventListener("touchend", end); el.addEventListener("touchcancel", end);
+}
+swipeDown($("np"), $("np").querySelector(".np-scroll"), () => toggleNowPlaying(false));
+swipeDown($("sun"), $("sun"), () => toggleSun(false));
 const dataShown = () => document.body.classList.contains("data-on") || sunOpen;
 $("psrBtn").onclick = $("sideView").onclick = (e) => { e.stopPropagation(); sheetOpen ? closeSheet() : openSheet(); };
 $("sideAuto").onclick = (e) => { e.stopPropagation(); autoPulsar ? disableAutoPulsar() : enableAutoPulsar(); };
@@ -140,8 +166,9 @@ UI.frame = (t, dt) => {
 UI.stage = () => {
   const top = Math.max(document.querySelector(".top").getBoundingClientRect().bottom, $("livebar").getBoundingClientRect().bottom) + 10;
   // Na telefonie dane leżą nad paskiem, na komputerze po lewej, więc dół obrazu wyznacza wyższy z nich.
-  // Na telefonie obraz sięga do odtwarzacza, przyciski i dane leżą na nim (projekt autora, 9.11.2026).
-  const low = document.querySelector(innerWidth <= 640 ? ".bar" : ".side").getBoundingClientRect().top;
+  // Na telefonie obraz wchodzi pod półprzezroczysty odtwarzacz, jak marmur (autor, 2.12.2026).
+  if (innerWidth <= 640) return { top, bottom: H };
+  const low = document.querySelector(".side").getBoundingClientRect().top;
   const bottom = $("panel").classList.contains("hidden") ? H - 14 : low - 14;
   return { top, bottom };
 };
@@ -261,13 +288,12 @@ function updateDataPanel(xc) {
   setText("dTempU", tempUnit === "C" ? "°C" : "K");
   setText("dBz", fmt(cur.bz, 1)); setText("dBz2", fmt(cur.bz, 1));
   setText("dBy", fmt(cur.by, 1));
-  setText("dBt", live && Number.isFinite(lastLive.bt) ? fmt(lastLive.bt, 1) : "–");
   setText("dKp", fmt(cur.kp, 1)); setText("dX", xc.letter);
   $("dBz").style.setProperty("--c", southward() > 0.05 ? mix([238, 240, 246], ROSE, southward()) : "#fff");
   $("dKp").style.setProperty("--c", cur.kp >= 4 ? mix([238, 240, 246], [95, 211, 141], map(cur.kp, 3, 8, 0.3, 1)) : "#fff");
   // Telefon: By jako położenie w stereo (byPan), Bz jako słupek od środka (w lewo = południe).
   const sgn = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(v), 1) + " nT";
-  setText("mBy", sgn(cur.by)); setText("mBz", sgn(cur.bz)); setText("mBt", $("dBt").textContent + (live ? " nT" : ""));
+  setText("mBy", sgn(cur.by)); setText("mBz", sgn(cur.bz));
   $("mByBar").style.left = (50 + 50 * byPan()).toFixed(1) + "%";
   const bw = clamp(Math.abs(cur.bz) / 15, 0.03, 1) * 50, bz = $("mBzBar").style;
   bz.width = bw.toFixed(1) + "%"; bz.left = (cur.bz < 0 ? 50 - bw : 50).toFixed(1) + "%"; bz.background = $("mBz").style.color = cur.bz < -2 ? "#e33158" : "";
@@ -370,6 +396,7 @@ function showStyle() {
   $("styleNote").textContent = STYLE_NOTES[vis.style] || "";
   document.querySelectorAll("#styles button").forEach((x) => x.classList.toggle("on", x === b));
   $("spName").textContent = b.textContent.trim();
+  $("sdMark").style.transform = `translateX(${16 * [...document.querySelectorAll("#styles button")].indexOf(b)}px)`;
   document.querySelectorAll("#spDots [data-style], #sDots [data-style]").forEach((x) => x.setAttribute("aria-current", String(x.dataset.style === vis.style)));
 }
 const toggleStylePop = (open) => { $("stylePop").classList.toggle("open", open); $("styleBtn").setAttribute("aria-expanded", open); };
@@ -380,8 +407,17 @@ document.querySelectorAll("#styles button").forEach((b) => {
 $("styleBtn").onclick = (e) => { e.stopPropagation(); toggleStylePop(!$("stylePop").classList.contains("open")); };
 // Pigułka stylu (komputer): nazwa i kropki, po jednej na styl.
 const STYLE_LIST = [...document.querySelectorAll("#styles button")].map((b) => [b.dataset.style, b.textContent.trim()]);
-$("sDots").innerHTML = $("spDots").innerHTML = STYLE_LIST.map(([k, n]) => `<button type="button" data-style="${k}" title="${n}" aria-label="${n}"></button>`).join("");
-const pickStyle = (k) => { vis.style = k; vis.clear = true; showStyle(); };
+$("sDots").innerHTML = `<i id="sdMark"></i>` + ($("spDots").innerHTML = STYLE_LIST.map(([k, n]) => `<button type="button" data-style="${k}" title="${n}" aria-label="${n}"></button>`).join(""));
+// Zmiana stylu: ostatnia klatka starego obrazu leży chwilę na nowym i gaśnie (autor, 2.12.2026).
+function fadeStyle() {
+  const f = $("cFade");
+  if (sheetOpen || !canvas.width) return;
+  f.width = canvas.width; f.height = canvas.height; f.getContext("2d").drawImage(canvas, 0, 0);
+  f.getAnimations().forEach((a) => a.cancel());
+  f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, easing: "ease-out" }).onfinish = () => { f.width = f.height = 0; };
+}
+$("sDots").style.setProperty("--n", STYLE_LIST.length);
+const pickStyle = (k) => { if (k === vis.style) return; fadeStyle(); vis.style = k; vis.clear = true; showStyle(); };
 $("sDots").onclick = $("spDots").onclick = (e) => { const b = e.target.closest("[data-style]"); if (b) { e.stopPropagation(); pickStyle(b.dataset.style); } };
 $("spName").onclick = (e) => { e.stopPropagation(); const i = STYLE_LIST.findIndex(([k]) => k === vis.style); pickStyle(STYLE_LIST[(i + 1) % STYLE_LIST.length][0]); };
 // Telefon: przesunięcie obrazu w bok zmienia styl (kropki nad odtwarzaczem).

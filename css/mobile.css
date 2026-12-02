@@ -8,32 +8,47 @@
   .top h1, .brand { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
   .mtop { position: fixed; z-index: 12; left: 20px; right: 20px; top: calc(env(safe-area-inset-top) + 20px); display: flex; justify-content: space-between; pointer-events: none; }
   .mtop > * { pointer-events: auto; }
-  .mtop .vseg { display: flex; gap: 0; padding: 2px; height: 44px; border-radius: 16px; border: 1px solid rgba(196,221,255,0.3); background: rgba(255,255,255,0.04); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
-  .mtop .vseg button { width: 38px; height: 38px; padding: 0; border: 0; border-radius: 14px; background: none; color: rgba(255,255,255,0.5); display: grid; place-items: center; cursor: pointer; transition: background-color .2s, color .2s; }
-  .mtop .vseg button[aria-pressed="true"] { background: rgba(255,255,255,0.3); color: rgba(255,255,255,0.9); }
+  /* Przyciski na telefonie, jeden wzór (autor, 2.12.2026): 44 px, zaokrąglenie 16, ikona 18.
+     Zwykły: obwódka #C4DDFF 20%, tło 6% bieli (górny pasek: 10% czerni, żeby był widoczny na jasnym obrazie), ikona 60%. Włączony (Shuffle, Auto, widok): tło 30% bieli, ikona 90%.
+     Wciśnięty: 0,94 rozmiaru. Nieaktywny: ikona 25%. Play: jasny, czarna ikona. Poprzedni/następny bez ramki (jak w odtwarzaczach). */
+  .mt-b, .bar .pico, .np-b, .np-close, .mtop .vseg { height: 44px; padding: 0; border-radius: 16px; border: 1px solid rgba(196,221,255,0.2); background: rgba(255,255,255,0.06); }
+  .mt-b, .bar .pico, .np-b, .np-close { flex: 0 0 auto; width: 44px; color: rgba(255,255,255,0.6); display: grid; place-items: center; cursor: pointer; }
+  .mt-b, .mtop .vseg { background: rgba(0,0,0,0.1); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+  .mtop .vseg { display: flex; padding: 2px; }
+  .mtop .vseg button { width: 38px; height: 38px; padding: 0; border: 0; border-radius: 13px; background: none; color: rgba(255,255,255,0.6); display: grid; place-items: center; cursor: pointer; }
   .mt-r { display: flex; gap: 8px; }
-  .mt-b { width: 44px; height: 44px; padding: 0; border-radius: 16px; border: 1px solid rgba(196,221,255,0.3); background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.9); display: grid; place-items: center; cursor: pointer;
-    -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); transition: background-color .2s; }
-  .mt-b svg, .mtop .vseg svg { width: 18px; height: 18px; }
-  .mt-b[aria-pressed="true"] { background: rgba(255,255,255,0.3); }
+  .np-close { color: rgba(255,255,255,0.9); }
+  .mt-b[aria-pressed="true"], .bar .pico[aria-pressed="true"], .np-b[aria-pressed="true"], .mtop .vseg button[aria-pressed="true"] { background: rgba(255,255,255,0.3); color: rgba(255,255,255,0.9); }
+  #npPrev, #npNext { border-color: transparent; background: none; color: rgba(255,255,255,0.9); }
+  #npPrev:disabled { color: rgba(255,255,255,0.25); cursor: default; }
+  .play, .np-play { flex: 0 0 auto; padding: 0; border: 0; background: rgba(255,255,255,0.85); color: #000; display: grid; place-items: center; cursor: pointer; }
+  .play { width: 44px; height: 44px; border-radius: 16px; order: 2; margin-left: 8px; }
+  .np-play { width: 56px; height: 56px; border-radius: 24px; }
+  .mt-b svg, .mtop .vseg svg, .bar .pico svg, .np-b svg, .np-close svg, .np-play svg { width: 18px; height: 18px; } .play svg { width: 16px; height: 16px; }
+  .mt-b, .bar .pico, .np-b, .np-close, .mtop .vseg button, .play, .np-play { transition: transform .2s cubic-bezier(0.2, 0.8, 0.2, 1), background-color .2s, color .2s; }
+  :is(.mt-b, .bar .pico, .np-b, .np-close, .mtop .vseg button, .play, .np-play):active:not(:disabled) { transform: scale(0.94); }
   #mSun:not(.live) { color: rgba(255,255,255,0.5); }
   #mSun.live svg { color: #ff4f64; animation: onair 2.4s ease-in-out infinite; } /* satelita miga, gdy dane idą na żywo (autor) */
   .fresh-data #mSun.live svg { filter: drop-shadow(0 0 4px #ff4f64); }
   body.np-open .mtop, body.np-open .top, body.sun-open .mtop, body.sun-open .top { visibility: hidden; } /* karty są lekko przezroczyste */
-  #c { border-radius: 24px 24px 0 0; }
+  #c, #cFade { border-radius: 24px 24px 0 0; }
   /* Style obrazu: kreski nad odtwarzaczem, wybrana w ramce; stuknięcie w kreskę albo przesunięcie obrazu w bok. */
   .sdots { position: fixed; z-index: 10; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 82px); display: flex; justify-content: center; align-items: center; pointer-events: none; }
-  .sdots button { width: 16px; height: 42px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; pointer-events: auto; }
-  .sdots button::after { content: ""; width: 6px; height: 16px; border-radius: 3px; background: rgba(255,255,255,0.4); }
-  .sdots button[aria-current="true"] { width: 20px; margin: 0 3px; border: 1px solid rgba(196,221,255,0.12); border-radius: 10px; background: rgba(255,255,255,0.1); }
+  .sdots { --e: .3s cubic-bezier(.2,.8,.2,1); }
+  .sdots button { width: 16px; height: 42px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; pointer-events: auto; transition: width var(--e); }
+  .sdots button::after { content: ""; width: 6px; height: 16px; border-radius: 3px; background: rgba(255,255,255,0.4); transition: background-color .3s; }
+  .sdots button[aria-current="true"] { width: 28px; }
   .sdots button[aria-current="true"]::after { background: rgba(255,255,255,0.9); }
+  #sdMark { position: absolute; left: calc(50% - (var(--n) - 1) * 8px - 10px); top: 0; width: 20px; height: 42px; border: 1px solid rgba(196,221,255,0.12); border-radius: 10px; background: rgba(255,255,255,0.1); transition: transform var(--e); }
   body.map .sdots { display: none; }
   /* Odtwarzacz na telefonie wg projektu autora (Figma, 29.11.2026): na całą szerokość, #121212, 66 px nad dolną krawędzią,
      górne rogi 18; nad nim gradient 68 px do #121212 przy 50%, żeby przyciski i napisy nad odtwarzaczem były czytelne. */
   /* 2.12.2026 (projekt autora): wyższy (70), półprzezroczysty, rogi 25, nad nim obraz przygasa na 140 px. */
   .bar { left: 0; right: 0; bottom: 0; height: calc(70px + env(safe-area-inset-bottom)); padding: 18px 18px env(safe-area-inset-bottom);
-    background: linear-gradient(rgba(18,18,18,0), #121212 70px), rgba(18,18,18,0.6); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
+    background: linear-gradient(rgba(18,18,18,0), #121212 60px), rgba(18,18,18,0.6); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
     border-radius: 25px 25px 0 0; align-items: flex-start; justify-content: stretch; gap: 0; pointer-events: auto; }
+  /* Safari barwi swój dolny pasek kolorem przyklejonego elementu przy krawędzi: pasek w kolorze, w który przechodzi odtwarzacz (#121212). */
+  .edge { position: fixed; z-index: 13; left: 0; right: 0; bottom: 0; height: 8px; background: #121212; }
   .panel::after { content: ""; position: fixed; z-index: 6; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 45px); height: 165px; pointer-events: none;
     background: linear-gradient(rgba(18,18,18,0), rgba(18,18,18,0.4)); }
   .station.tile { flex: 1; width: auto; min-width: 0; height: 42px; padding: 0; gap: 0; background: none; box-shadow: none; border-radius: 0; }
@@ -49,13 +64,6 @@
   .st-main .t div { font: 12px/15px var(--mono); letter-spacing: -0.02em; color: rgba(255,255,255,0.7); margin-top: 1px; }
   .st-main .t div i { font-style: normal; font-size: 11px; color: rgba(255,255,255,0.4); margin: 0 6px; }
   .st-main .t div .per { color: rgba(255,255,255,0.4); }
-  .pico { width: 42px; height: 42px; padding: 0; border: 1px solid transparent; border-radius: 12px; background: none; color: rgba(255,255,255,0.5);
-    display: grid; place-items: center; flex: 0 0 auto; cursor: pointer; }
-  .pico svg { width: 18px; height: 18px; }
-  .bar .pico { width: 42px; height: 42px; border-radius: 16px; border-color: rgba(196,221,255,0.15); }
-  .pico[aria-pressed="true"] { border-color: rgba(255,255,255,0.3); color: rgba(255,255,255,0.9); }
-  .play { width: 42px; height: 42px; border-radius: 16px; background: rgba(255,255,255,0.3); color: #fff; box-shadow: inset 0 0 19px rgba(27,6,9,0.25); order: 2; margin-left: 8px; } /* 8 px od Shuffle (autor, 30.11.2026) */
-  .play svg { width: 16px; height: 16px; }
   :root { --player-w: auto; }
   /* Pasek Live jest w karcie „Sun data”; na ekranie tylko, gdy dane nie idą na żywo (czekanie, nagranie). */
   .livebar { left: 20px; right: 20px; width: auto; transform: none; top: calc(env(safe-area-inset-top) + 74px); font-size: 12px; }
@@ -75,7 +83,7 @@
    tło #050505 przechodzi w #121212 pod sterowaniem. Napisy: nazwa mono 20/500, opisy bezszeryfowe 13 (70%),
    tabelki mono 13 (podpis 40%, wartość 70%, druga kolumna od 120 px). */
 @media (max-width: 640px) {
-  .np { position: fixed; z-index: 25; inset: 0; display: flex; flex-direction: column; background: linear-gradient(rgba(0,0,0,0), #121212), rgba(18,18,18,0.975); color: #fff; border-radius: 24px 24px 0 0; box-shadow: inset 0 1px rgba(255,255,255,0.1); overflow: hidden;
+  .np { position: fixed; z-index: 25; inset: 0; display: flex; flex-direction: column; background: #121212; color: #fff; border-radius: 24px 24px 0 0; box-shadow: inset 0 1px rgba(255,255,255,0.1); overflow: hidden;
     transform: translateY(100%); visibility: hidden; transition: transform .3s cubic-bezier(.2,.8,.2,1), visibility 0s .3s; }
   .np.open { transform: none; visibility: visible; transition: transform .3s cubic-bezier(.2,.8,.2,1); }
   /* Poświata w kolorze pulsara w lewym górnym rogu (projekt autora, 2.12.2026). */
@@ -88,9 +96,6 @@
   .np-cover canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .np-cover i { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff;
     box-shadow: 0 0 0 2px rgba(255,255,255,0.3), 0 0 2px 3px rgba(255,244,220,0.9); }
-  .np-close { width: 42px; height: 42px; border: 0; border-radius: 12px; background: rgba(255,255,255,0.08); color: #fff;
-    display: grid; place-items: center; padding: 0; cursor: pointer; }
-  .np-close svg { width: 18px; height: 18px; }
   .np h2, .sun h2 { margin: 24px 0 0; font: 500 20px/24px var(--mono); letter-spacing: -0.01em; }
   .np .np-line { margin: 4px 0 0; font: 13px/18px var(--mono); letter-spacing: -0.03em; color: #fff; }
   .np .np-line i { font-style: normal; margin: 0 5px; }
@@ -102,21 +107,14 @@
   .np h3 + p { margin-top: 6px; }
   .np-ctrl { position: relative; flex: 0 0 auto; padding: 4px 20px env(safe-area-inset-bottom); }
   .np-btns { display: flex; justify-content: space-between; align-items: center; }
-  .np-b { width: 50px; height: 50px; padding: 0; border: 1px solid transparent; border-radius: 14px; background: none; color: rgba(255,255,255,0.4);
-    display: grid; place-items: center; cursor: pointer; }
-  .np-b svg { width: 18px; height: 18px; }
-  #npNext, #npPrev:not(:disabled) { color: #fff; }
-  .np-b:disabled { cursor: default; }
-  .np-b[aria-pressed="true"] { border-color: rgba(255,255,255,0.14); color: rgba(255,255,255,0.8); } /* zasada ikon autora: włączona ma ramkę i 80% */
-  .np-play { width: 56px; height: 56px; padding: 0; border: 0; border-radius: 24px; background: rgba(255,255,255,0.8); color: #000;
-    display: grid; place-items: center; cursor: pointer; }
-  .np-play svg { width: 18px; height: 18px; }
   .np-spec { display: block; width: 100%; height: 36px; margin: 12px 0 0; }
 
   /* Telefon: karta „Sun data” (projekt autora, 2.12.2026): te same karty co w panelu na komputerze, plus droga wiatru z L1 do Ziemi. */
   .sun { position: fixed; z-index: 25; inset: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 24px);
-    background: linear-gradient(rgba(0,0,0,0), #121212), rgba(18,18,18,0.975); border-radius: 24px 24px 0 0; box-shadow: inset 0 1px rgba(255,255,255,0.1); color: #fff;
+    background: #121212; border-radius: 24px 24px 0 0; box-shadow: inset 0 1px rgba(255,255,255,0.1); color: #fff;
     transform: translateY(100%); visibility: hidden; transition: transform .3s cubic-bezier(.2,.8,.2,1), visibility 0s .3s; }
+  /* Treść gaśnie przy dolnej krawędzi w kolor paska Safari, zamiast się ucinać. */
+  .sun::after { content: ""; position: sticky; z-index: 1; display: block; bottom: calc(env(safe-area-inset-bottom) * -1 - 24px); height: 56px; margin: -32px -20px calc(env(safe-area-inset-bottom) * -1 - 24px); pointer-events: none; background: linear-gradient(rgba(18,18,18,0), #121212); }
   .sun::-webkit-scrollbar { display: none; }
   body.sun-open .sun { transform: none; visibility: visible; transition: transform .3s cubic-bezier(.2,.8,.2,1); }
   .sun-head .np-close { position: fixed; z-index: 2; right: 20px; top: calc(env(safe-area-inset-top) + 20px); background: #232323; } /* nie odjeżdża przy przewijaniu */
@@ -144,13 +142,12 @@
   .dw-dots { flex: 1; height: 3px; background: radial-gradient(circle, rgba(255,255,255,0.2) 1.5px, transparent 1.6px) 0 50% / 11px 3px repeat-x; }
   .dw-near { flex: 0 0 22px; }
   .dw-sat { display: flex; color: rgba(255,255,255,0.9); } .dw-sat svg { width: 12px; height: 12px; }
-  .dmag { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; font: 12px/16px var(--mono); padding-top: 2px; }
+  .dmag { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; font: 12px/16px var(--mono); padding-top: 2px; }
   .dmag > div { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   .dm-v { display: flex; justify-content: space-between; color: rgba(255,255,255,0.7); white-space: nowrap; letter-spacing: -0.04em; } .dm-v b { font-weight: 400; color: rgba(255,255,255,0.9); }
   .dm-lr { display: flex; align-items: center; gap: 4px; } .dm-lr small { font-size: 9px; line-height: 4px; color: rgba(255,255,255,0.6); }
   .dm-bar { position: relative; flex: 1 0 auto; min-height: 4px; border-radius: 2px; background: rgba(255,255,255,0.1); flex-basis: 4px; } .dm-lr .dm-bar { flex: 1; }
-  .dm-none { background: none; }
   .dm-bar i { position: absolute; top: 0; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.5); }
   #mByBar { width: 4px; margin-left: -2px; background: rgba(255,255,255,0.8); }
-  .dm-r { color: rgba(255,255,255,0.9); } .dm-off { color: rgba(255,255,255,0.4); white-space: nowrap; font-size: 10px; letter-spacing: -0.05em; }
+  .dm-r { color: rgba(255,255,255,0.9); }
 }
