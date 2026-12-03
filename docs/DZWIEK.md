@@ -124,7 +124,7 @@ Styl to prawdziwy rodzaj muzyki, do którego dany gatunek ma się zbliżać, z h
 
 ### Forma z danych (19.11.2026)
 
-Wcześniej budowę utworu wyznaczał tylko zegar (frazy co 4 i 16 taktów), a skręt Bz przełączał skalę z taktu na takt. Teraz dane układają formę we wszystkich gatunkach (`formBar()` w `index.html`):
+Wcześniej budowę utworu wyznaczał tylko zegar (frazy co 4 i 16 taktów), a skręt Bz przełączał skalę z taktu na takt. Teraz dane układają formę we wszystkich gatunkach (`formBar()` w `js/audio/player.js`):
 
 - **Skręt Bz na południe (poniżej −2 nT) to drop.** Przez dwa takty narasta różowy szum z filtrem otwierającym się od 250 Hz do 5 kHz, a perkusja odchodzi w ciągu taktu. Ostatnia ćwierćnuta przed wejściem to cisza (zostaje tło i puls pulsara). Potem wszystko wraca naraz w mrocznej skali, z cichym niskim uderzeniem (wspólne „buuum” z rozbłysku, siła 0,35).
 - **Powrót na północ (Bz powyżej 0)**: jasna skala od razu i jeden takt oddechu bez perkusji.

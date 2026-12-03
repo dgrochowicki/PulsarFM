@@ -7,11 +7,11 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=2612031257">
-<link rel="stylesheet" href="css/app.css?v=2612031257">
-<link rel="stylesheet" href="css/desktop.css?v=2612031257">
-<link rel="stylesheet" href="css/map.css?v=2612031257">
-<link rel="stylesheet" href="css/mobile.css?v=2612031257">
+<link rel="stylesheet" href="css/tokens.css?v=2612031312">
+<link rel="stylesheet" href="css/app.css?v=2612031312">
+<link rel="stylesheet" href="css/desktop.css?v=2612031312">
+<link rel="stylesheet" href="css/map.css?v=2612031312">
+<link rel="stylesheet" href="css/mobile.css?v=2612031312">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -39,13 +39,6 @@
   </div>
   <i class="edge m-only" aria-hidden="true"></i>
   <div class="sdots m-only" id="sDots" role="group" aria-label="Visual style"></div>
-  <div class="stats" id="stats">
-    <div class="stat tile" title="The last 16 minutes of solar wind set the notes of the melody and the chords"><div class="v"><span id="vWind">–</span><small>km/s</small></div><div class="k"><span class="long">Solar wind</span><span class="short">Wind</span></div><div class="r">Melody</div></div>
-    <div class="stat tile" title="The denser the wind, the more notes in the melody and the more small drum hits"><div class="v"><span id="vDens">–</span><small>p/cm³</small></div><div class="k">Density</div><div class="r">Rhythm</div></div>
-    <div class="stat tile" title="Bz below −2 nT: a dark scale and a low bass; above 0: a bright scale"><div class="v"><span id="vBz">–</span><small>nT</small></div><div class="k">Bz</div><div class="r" id="rBz">Scale</div></div>
-    <div class="stat tile" title="From Kp 4, quiet high tones play above the chords, louder as Kp rises"><div class="v"><span id="vKp">–</span><small class="m-only">Kp</small></div><div class="k">Kp</div><div class="r" id="rKp"><span class="long">High tones</span><span class="short">Highs</span></div></div>
-    <div class="stat tile" title="A new flare from class C: a boom like in a film trailer (big drum, low boom, at M and X a braam chord)"><div class="v" id="vX">–</div><div class="k"><span class="long">Solar flare</span><span class="short">Flare</span></div><div class="r" id="rX">Boom</div></div>
-  </div>
 
   <!-- Dane na komputerze wg projektu autora (26.11.2026): karty jedna pod drugą, pierwsza (wiatr i gęstość) rozwinięta,
        pozostałe rozwijają się po kliknięciu. Melodia i rytm to prawdziwe nuty z windMelody(). -->
@@ -104,7 +97,6 @@
   <div class="side">
     <!-- Styl obrazu na komputerze: pigułka z nazwą i kropkami (projekt autora, 26.11.2026). -->
     <div class="spill d-only" id="spill"><button class="sp-name" id="spName" type="button" title="Next style"></button><span class="sp-dots" id="spDots"></span></div>
-    <button class="sq tile" id="sunBtn" type="button" aria-pressed="false" title="Data from the Sun" aria-label="Data from the Sun"></button>
     <div class="mode-wrap dev-only">
       <button class="sq tile" id="modeBtn" type="button" aria-haspopup="true" aria-expanded="false"></button>
       <div class="pop mode-pop" id="modePop">
@@ -115,22 +107,6 @@
         </div>
       </div>
     </div>
-    <button class="sq tile" id="sideView" type="button" title="Choose a pulsar" aria-label="Choose a pulsar"></button>
-    <div class="style-wrap">
-      <button class="sq tile" id="styleBtn" type="button" aria-haspopup="true" aria-expanded="false"></button>
-      <div class="pop style-pop" id="stylePop">
-        <div class="styles" id="styles">
-          <button data-style="marble" class="on">Marble</button>
-          <button data-style="ridges">Ridges</button>
-          <button data-style="waves">Waves</button>
-          <button data-style="cymatics">Cymatics</button>
-          <button data-style="aurora">Aurora</button>
-          <button data-style="strings">Strings</button>
-        </div>
-        <div class="note" id="styleNote"></div>
-      </div>
-    </div>
-    <button class="sq tile" id="sideAuto" type="button" aria-pressed="false" title="Pick the pulsar highest above you">Auto</button>
   </div>
 
   <div class="bar">
@@ -141,7 +117,6 @@
         <span class="t"><b id="psrName">PSR B0329+54</b><div id="psrLine"></div></span>
       </button>
       <canvas class="pwave d-only" id="pWave" aria-hidden="true"></canvas>
-      <button class="ico" id="psrBtn" type="button" title="Choose a pulsar" aria-label="Choose a pulsar"></button>
       <button class="nxt m-only" id="mNext" type="button" aria-label="Next pulsar" title="Next pulsar"></button>
       <button class="play" id="play" type="button" aria-label="Play" title="Play"></button>
       <button class="pico" id="shuffleBtn" type="button" aria-pressed="false" title="Shuffle · changes every 3 min" aria-label="Shuffle"></button>
@@ -214,39 +189,35 @@
 </div>
 
 <div class="sheet" id="sheet">
-  <div class="sheet-head">
-    <div class="sheet-actions">
-      <button class="auto-toggle tile" id="autoPulsar" type="button" aria-pressed="false" title="Pick the pulsar highest above you">Auto</button>
-    </div>
-  </div>
+  <div class="sheet-head"></div>
   <div class="sr" id="autoStatus" aria-live="polite">Auto choice off.</div>
   <div class="skywrap"><canvas id="sky"></canvas><div id="skyMarks"></div></div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/tone@14.8.49/build/Tone.js"></script>
-<script src="data/sky.js?v=2612031257"></script>
-<script src="data/snap.js?v=2612031257"></script>
-<script src="js/icons.js?v=2612031257"></script>
-<script src="js/hooks.js?v=2612031257"></script>
-<script src="js/pulsars.js?v=2612031257"></script>
-<script src="js/data.js?v=2612031257"></script>
-<script src="js/audio/engine.js?v=2612031257"></script>
-<script src="js/audio/genres.js?v=2612031257"></script>
-<script src="js/audio/player.js?v=2612031257"></script>
-<script src="js/visual/core.js?v=2612031257"></script>
-<script src="js/visual/common.js?v=2612031257"></script>
-<script src="js/visual/ridges.js?v=2612031257"></script>
-<script src="js/visual/waves.js?v=2612031257"></script>
-<script src="js/visual/cymatics.js?v=2612031257"></script>
-<script src="js/visual/marble.js?v=2612031257"></script>
-<script src="js/visual/strings.js?v=2612031257"></script>
-<script src="js/visual/aurora.js?v=2612031257"></script>
-<script src="js/visual/styles.js?v=2612031257"></script>
-<script src="js/map.js?v=2612031257"></script>
-<script src="js/skysphere.js?v=2612031257"></script>
-<script src="js/station.js?v=2612031257"></script>
-<script src="js/playerbar.js?v=2612031257"></script>
-<script src="js/nowplaying.js?v=2612031257"></script>
-<script src="js/ui.js?v=2612031257"></script>
+<script src="data/sky.js?v=2612031312"></script>
+<script src="data/snap.js?v=2612031312"></script>
+<script src="js/icons.js?v=2612031312"></script>
+<script src="js/hooks.js?v=2612031312"></script>
+<script src="js/pulsars.js?v=2612031312"></script>
+<script src="js/data.js?v=2612031312"></script>
+<script src="js/audio/engine.js?v=2612031312"></script>
+<script src="js/audio/genres.js?v=2612031312"></script>
+<script src="js/audio/player.js?v=2612031312"></script>
+<script src="js/visual/core.js?v=2612031312"></script>
+<script src="js/visual/common.js?v=2612031312"></script>
+<script src="js/visual/ridges.js?v=2612031312"></script>
+<script src="js/visual/waves.js?v=2612031312"></script>
+<script src="js/visual/cymatics.js?v=2612031312"></script>
+<script src="js/visual/marble.js?v=2612031312"></script>
+<script src="js/visual/strings.js?v=2612031312"></script>
+<script src="js/visual/aurora.js?v=2612031312"></script>
+<script src="js/visual/styles.js?v=2612031312"></script>
+<script src="js/map.js?v=2612031312"></script>
+<script src="js/skysphere.js?v=2612031312"></script>
+<script src="js/station.js?v=2612031312"></script>
+<script src="js/playerbar.js?v=2612031312"></script>
+<script src="js/nowplaying.js?v=2612031312"></script>
+<script src="js/ui.js?v=2612031312"></script>
 </body>
 </html>

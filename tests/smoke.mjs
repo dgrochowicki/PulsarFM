@@ -41,7 +41,7 @@ await page.evaluate(() => Object.defineProperty(navigator, "geolocation", {
 }));
 await page.click("#mAuto");
 const autoSelection = await page.evaluate(() => ({
-  enabled: document.querySelector("#autoPulsar").getAttribute("aria-pressed") === "true",
+  enabled: document.querySelector("#mAuto").getAttribute("aria-pressed") === "true",
   fallback: document.querySelector("#autoStatus").textContent.includes("Using Szczecin."),
   selected: psr === highestPulsarAboveHorizon(DEFAULT_LOCATION)?.pulsar,
 }));
@@ -59,7 +59,7 @@ await page.evaluate(() => {
   const point = skyXY(p.ra, p.dec);
   sky.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: rect.left + point.x, clientY: rect.top + point.y }));
 });
-const manualSelection = await page.evaluate(() => document.querySelector("#autoPulsar").getAttribute("aria-pressed") === "false");
+const manualSelection = await page.evaluate(() => document.querySelector("#mAuto").getAttribute("aria-pressed") === "false");
 if (!manualSelection) throw new Error("Ręczny wybór pulsara nie wyłącza trybu automatycznego.");
 await page.click(".mtop [data-view=vis]");
 await page.click("#play");
@@ -263,9 +263,9 @@ const mapCost = await page.evaluate(async () => {
   const style = STYLES[vis.style], base = renderSkyBase;
   STYLES[vis.style] = (...args) => { scene++; style(...args); };
   window.renderSkyBase = (...args) => { bases++; base(...args); };
-  document.querySelector("#psrBtn").click();
+  (sheetOpen ? closeSheet() : openSheet());
   await new Promise((r) => setTimeout(r, 1000));
-  document.querySelector("#psrBtn").click();
+  (sheetOpen ? closeSheet() : openSheet());
   STYLES[vis.style] = style; window.renderSkyBase = base;
   return { scene, bases };
 });
@@ -276,12 +276,12 @@ check(mapCost.scene === 0 && mapCost.bases === (sphereMap ? 0 : 1), `koszt mapy:
 // Telefon: niebo od środka. W spoczynku nic się nie rysuje; zmiana pulsara to przelot, który kończy się na nim.
 const sphere = await page.evaluate(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  document.querySelector("#psrBtn").click(); await wait(800);
+  (sheetOpen ? closeSheet() : openSheet()); await wait(800);
   const d0 = SPH.draws; await wait(1000); const idle = SPH.draws - d0;
   const target = PULSARS.find((p) => p.id === "Vela"); selectPulsar(target); await wait(2600);
   const f = sphV(SPH.cam.ra, SPH.cam.dec), on = Math.acos(Math.min(1, sphDot(f, target.sv))) / RAD;
   const shown = getComputedStyle(target.mk.el).visibility, pill = target.mk.el.classList.contains("sel");
-  document.querySelector("#psrBtn").click();
+  (sheetOpen ? closeSheet() : openSheet());
   return { on: SPH.on, idle, offDeg: +on.toFixed(1), shown, pill };
 });
 check(sphere.on && sphere.idle === 0 && sphere.offDeg < 12 && sphere.shown === "visible" && sphere.pill, `niebo od środka: ${JSON.stringify(sphere)}`);

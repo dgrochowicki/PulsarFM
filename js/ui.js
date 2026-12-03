@@ -22,8 +22,7 @@ if (matchMedia("(hover: hover)").matches) {
   const place = () => {
     const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, m = 8;
     let x, y;
-    if (el.matches(".stat") && innerWidth > 640) { x = r.right + m; y = r.top + (r.height - h) / 2; }
-    else { const box = (el.closest(".station") || el).getBoundingClientRect(); x = r.left + (r.width - w) / 2; y = box.top - h - m; if (y < 8) y = box.bottom + m; }
+    { const box = (el.closest(".station") || el).getBoundingClientRect(); x = r.left + (r.width - w) / 2; y = box.top - h - m; if (y < 8) y = box.bottom + m; }
     tip.style.left = Math.round(clamp(x, 8, innerWidth - w - 8)) + "px"; tip.style.top = Math.round(y) + "px";
   };
   document.addEventListener("pointerover", (e) => {
@@ -38,14 +37,11 @@ if (matchMedia("(hover: hover)").matches) {
   document.addEventListener("pointerdown", hide, true);
   addEventListener("keydown", hide);
 })();
-// Klik w kafelek danych nie chowa panelu (kafelek tylko się wciska).
-// Na telefonie klik w rząd pomiarów pokazuje podpisy (kafelki rosną w pionie), drugi je chowa.
-$("stats").onclick = (e) => { e.stopPropagation(); if (innerWidth <= 640) $("stats").classList.toggle("open"); };
 // Safari na iPhonie włącza :active (wciśnięcie) tylko, gdy strona słucha dotyku.
 document.addEventListener("touchstart", () => {}, { passive: true });
-function openSheet() { sheetOpen = true; document.body.classList.add("map"); $("sheet").classList.add("open"); for (const b of [$("psrBtn"), $("sideView")]) { b.innerHTML = ICONS.wave; b.title = b.ariaLabel = "Show the visuals"; } $("stylePop").classList.remove("open"); $("styleBtn").setAttribute("aria-expanded", false); renderCard(); sizeSky(); skyMarksRun(true); updateViewSeg(); }
-function closeSheet() { sheetOpen = false; document.body.classList.remove("map"); $("sheet").classList.remove("open"); for (const b of [$("psrBtn"), $("sideView")]) { b.innerHTML = ICONS.sparkle; b.title = b.ariaLabel = "Choose a pulsar"; } toggleInfoPop(false); skyMarksRun(false); setSkyHover(null); updateViewSeg(); showDots(); }
-$("psrBtn").innerHTML = $("sideView").innerHTML = ICONS.sparkle; $("lbIco").innerHTML = ICONS.live; $("sunBtn").innerHTML = ICONS.sun;
+function openSheet() { sheetOpen = true; document.body.classList.add("map"); $("sheet").classList.add("open"); renderCard(); sizeSky(); skyMarksRun(true); updateViewSeg(); }
+function closeSheet() { sheetOpen = false; document.body.classList.remove("map"); $("sheet").classList.remove("open"); toggleInfoPop(false); skyMarksRun(false); setSkyHover(null); updateViewSeg(); showDots(); }
+$("lbIco").innerHTML = ICONS.live;
 $("dataBtn").innerHTML = ICONS.data;
 // Shuffle i Auto: dwie ikony on/off, wykluczają się; klik we włączoną wyłącza (autor, 26.11.2026). Ikony autora z docs/icons.
 $("shuffleBtn").innerHTML = ICONS.shuffle; $("autoBtn").innerHTML = ICONS.gps;
@@ -104,20 +100,18 @@ function swipeDown(el, scroller, close) {
 swipeDown($("np"), $("np").querySelector(".np-scroll"), () => toggleNowPlaying(false));
 swipeDown($("sun"), $("sun"), () => toggleSun(false));
 const dataShown = () => document.body.classList.contains("data-on") || sunOpen;
-$("psrBtn").onclick = $("sideView").onclick = (e) => { e.stopPropagation(); sheetOpen ? closeSheet() : openSheet(); };
-$("sideAuto").onclick = (e) => { e.stopPropagation(); autoPulsar ? disableAutoPulsar() : enableAutoPulsar(); };
 // Klik w panel odtwarzacza pokazuje informację o pulsarze, drugi klik (albo klik w samą informację) ją chowa.
 // Na telefonie zamiast okienka wysuwa się karta „teraz gra” na cały ekran (js/nowplaying.js, projekt autora 30.11.2026).
 $("stMain").onclick = (e) => { e.stopPropagation(); if (innerWidth <= 640) toggleNowPlaying(true); else toggleInfoPop(!$("infoPop").classList.contains("open")); };
 $("infoPop").onclick = (e) => { e.stopPropagation(); toggleInfoPop(false); };
 // Przycisk ze słoneczkiem wysuwa dane ze Słońca; wybór zapamiętany w przeglądarce.
 function setDataOn(on) {
-  document.body.classList.toggle("data-on", on); $("sunBtn").setAttribute("aria-pressed", on); $("dataBtn").setAttribute("aria-pressed", on);
+  document.body.classList.toggle("data-on", on); $("dataBtn").setAttribute("aria-pressed", on);
   try { localStorage.setItem("pfm.data", on ? "1" : "0"); } catch (e) {}
   if (sheetOpen) sizeSky();
 }
 try { setDataOn(localStorage.getItem("pfm.data") === "1"); } catch (e) { setDataOn(false); }
-$("sunBtn").onclick = $("dataBtn").onclick = (e) => { e.stopPropagation(); setDataOn(!document.body.classList.contains("data-on")); };
+$("dataBtn").onclick = (e) => { e.stopPropagation(); setDataOn(!document.body.classList.contains("data-on")); };
 document.addEventListener("click", () => { if (!sheetOpen) toggleInfoPop(false); });
 // Okienko „czym to jest” po kliknięciu nazwy (na ekranie głównym i na mapie).
 function toggleAbout(open) {
@@ -139,7 +133,6 @@ document.addEventListener("keydown", (e) => {
   else if ($("infoPop").classList.contains("open")) toggleInfoPop(false);
   else if (sheetOpen) closeSheet();
 });
-$("autoPulsar").onclick = () => autoPulsar ? disableAutoPulsar() : enableAutoPulsar();
 setInterval(refreshAutoPulsar, 60000);
 
 // ---------- Haki silnika (js/hooks.js): tu interfejs aplikacji podpina strony ----------
@@ -181,7 +174,7 @@ UI.stage = () => {
 function tickLive() {
   const lb = $("livebar"), r = lb.querySelector(".lb-r");
   const fresh = lb.classList.contains("on") && Date.now() - packetAt < 3000;
-  r.classList.toggle("fresh", fresh); lb.classList.toggle("fresh", fresh); document.body.classList.toggle("fresh-data", fresh);
+  r.classList.toggle("fresh", fresh); lb.classList.toggle("fresh", fresh);
   // Panel danych (autor, 26.11.2026): zamiast żółtej ramki karty świeci na żółto sama wartość, która się zmieniła.
   for (const [k, id] of [["wind", "dWind"], ["dens", "dDens"], ["dens", "dDensH"], ["temp", "dTemp"], ["mag", "dBz"], ["kp", "dKp"], ["flare", "dX"]])
     $(id).closest(".dv").classList.toggle("lit", fresh && packetChanged.has(k));
@@ -309,29 +302,8 @@ function setText(id, v) { const el = $(id); if (el.textContent !== v) el.textCon
 setInterval(() => {
   stepData();
   emitWave();
-  setText("vWind", fmt(cur.wind));
-  $("vWind").closest(".stat").classList.toggle("wide", cur.wind >= 999.5); // czterocyfrowy wiatr na telefonie bez jednostki
-  setText("vDens", fmt(cur.dens, 1));
-  setText("vBz", fmt(cur.bz, 1));
-  setText("vKp", fmt(cur.kp, 1));
-  const bzWord = cur.bz < -2 || (cur.bz <= 0 && mood === "dark") ? "Dark" : "Bright";
-  if ($("rBz").dataset.w !== bzWord) { $("rBz").dataset.w = bzWord; $("rBz").innerHTML = `<span class="long">${bzWord} scale</span><span class="short">Scale</span>`; } // na telefonie samo „Scale”, stan mówi kolor
-  $("rKp").classList.toggle("off", !(cur.kp >= 4));
-  // Kolory podpisów takie jak w wizualizacji: Bz na południe różowieje, Kp zielenieje jak zorza, rozbłysk to jasny błysk.
-  $("rBz").style.color = mix(BONE, ROSE, southward());
-  $("rKp").style.color = mix(BONE, [95, 211, 141], map(cur.kp, 3, 8, 0, 1) * 0.7);
-  $("rX").style.color = mix([239, 230, 210], [255, 242, 196], vis.flareT);
   const xc = mode === "storm" ? { letter: "X2.1", level: 4 } : mode === "live" && target.xray ? xrayClass(target.xray) : { letter: "–", level: 0 };
-  setText("vX", xc.letter);
   updateDataPanel(xc);
-  // Telefon: kolor pomiaru rośnie z siłą (spokojnie = biały).
-  const heat = (t) => t <= 0 ? null : t < 0.5 ? mix([238, 240, 246], [255, 207, 110], t * 2) : mix([255, 207, 110], [255, 90, 78], t * 2 - 1);
-  const tint = (id, c) => { const el = $(id).closest(".stat"); if (c) el.style.setProperty("--c", c); else el.style.removeProperty("--c"); };
-  tint("vWind", heat(map(cur.wind, 420, 800, 0, 1)));
-  tint("vDens", heat(map(cur.dens, 8, 30, 0, 1)));
-  tint("vBz", southward() > 0.05 ? mix([238, 240, 246], ROSE, southward()) : null);
-  tint("vKp", cur.kp >= 4 ? mix([238, 240, 246], [95, 211, 141], map(cur.kp, 3, 8, 0.3, 1)) : null);
-  tint("vX", xc.level >= 2 ? heat((xc.level - 1) / 3) : null);
   updateAudioParams();
 }, 100);
 
@@ -382,34 +354,14 @@ document.querySelectorAll("#modes button").forEach((b) => {
 $("modeBtn").onclick = (e) => { e.stopPropagation(); toggleModePop(!$("modePop").classList.contains("open")); };
 document.addEventListener("click", (e) => { if (!$("modePop").contains(e.target)) toggleModePop(false); });
 showMode();
-// Ikony wizualizacji: mały obrazek tego, co rysuje dany styl.
-const STYLE_ICONS = {
-  marble: '<path d="M3 8c3-3 6 2 9-1s5-3 9 0M3 13c4-2 5 3 9 0s6-2 9 1M3 18c3-2 6 2 9-1s5-2 9 0"/>',
-  ridges: '<path d="M2 8c3 0 4-4 7-4s4 4 7 4 4-2 6-2M2 13c3 0 4-4 7-4s4 4 7 4 4-2 6-2M2 18c3 0 4-4 7-4s4 4 7 4 4-2 6-2"/>',
-  waves: '<circle cx="12" cy="12" r="2.2" fill="currentColor"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="10"/>',
-  cymatics: '<circle cx="12" cy="12" r="10"/><path d="M12 2c4 5 4 15 0 20c-4-5-4-15 0-20M2 12c5-4 15-4 20 0c-5 4-15 4-20 0"/>',
-  aurora: '<path d="M3 20c1-6 2-12 4-14M8 20c1-5 2-10 4-12M13 20c1-5 2-9 4-11M18 20c.6-4 1.5-7 3-9"/>',
-  strings: '<path d="M12 21L3 8M12 21L6.5 5M12 21L11 3.5M12 21l3.5-17M12 21l8-14M3 8c3-3 6-5 9-4.5S18 5 20 7"/>',
-};
-const icon = (st) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${STYLE_ICONS[st]}</svg>`;
+// Style obrazu: kolejność i nazwy w interfejsie. Wybór: pigułka na komputerze (nazwa i kropki), kreski i przesunięcie w bok na telefonie.
+const STYLE_LIST = [["marble", "Marble"], ["ridges", "Ridges"], ["waves", "Waves"], ["cymatics", "Cymatics"], ["aurora", "Aurora"], ["strings", "Strings"]];
 function showStyle() {
-  const b = document.querySelector(`#styles button[data-style="${vis.style}"]`);
-  $("styleBtn").innerHTML = ICONS.style;
-  $("styleBtn").title = $("styleBtn").ariaLabel = "Visual style: " + b.textContent.trim();
-  $("styleNote").textContent = STYLE_NOTES[vis.style] || "";
-  document.querySelectorAll("#styles button").forEach((x) => x.classList.toggle("on", x === b));
-  $("spName").textContent = b.textContent.trim();
-  $("sdMark").style.transform = `translateX(${12 * [...document.querySelectorAll("#styles button")].indexOf(b)}px)`;
+  const i = STYLE_LIST.findIndex(([k]) => k === vis.style);
+  $("spName").textContent = STYLE_LIST[i][1];
+  $("sdMark").style.transform = `translateX(${12 * i}px)`;
   document.querySelectorAll("#spDots [data-style], #sDots [data-style]").forEach((x) => x.setAttribute("aria-current", String(x.dataset.style === vis.style)));
 }
-const toggleStylePop = (open) => { $("stylePop").classList.toggle("open", open); $("styleBtn").setAttribute("aria-expanded", open); };
-document.querySelectorAll("#styles button").forEach((b) => {
-  b.insertAdjacentHTML("afterbegin", icon(b.dataset.style));
-  b.onclick = () => { vis.style = b.dataset.style; showStyle(); toggleStylePop(false); if (sheetOpen) closeSheet(); }; // wybór obrazu z mapy od razu go pokazuje
-});
-$("styleBtn").onclick = (e) => { e.stopPropagation(); toggleStylePop(!$("stylePop").classList.contains("open")); };
-// Pigułka stylu (komputer): nazwa i kropki, po jednej na styl.
-const STYLE_LIST = [...document.querySelectorAll("#styles button")].map((b) => [b.dataset.style, b.textContent.trim()]);
 $("sDots").innerHTML = `<i id="sdMark"></i>` + ($("spDots").innerHTML = STYLE_LIST.map(([k, n]) => `<button type="button" data-style="${k}" title="${n}" aria-label="${n}"></button>`).join(""));
 // Zmiana stylu: ostatnia klatka starego obrazu leży chwilę na nowym i gaśnie (autor, 2.12.2026).
 function fadeStyle() {
@@ -438,7 +390,6 @@ canvas.addEventListener("touchend", (e) => {
   const n = STYLE_LIST.length, i = STYLE_LIST.findIndex(([k]) => k === vis.style);
   pickStyle(STYLE_LIST[(i + (dx < 0 ? 1 : n - 1)) % n][0]);
 }, { passive: true });
-document.addEventListener("click", (e) => { if (!$("stylePop").contains(e.target)) toggleStylePop(false); });
 showStyle();
 $("flare").onclick = () => triggerFlare(mode === "storm" ? 4 : 3);
 $("thinBtn").onclick = () => { FORM.force = !FORM.force; FORM.thinNext = 0; $("thinBtn").classList.toggle("on", FORM.force); };

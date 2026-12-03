@@ -24,18 +24,15 @@
   .pico:not([aria-disabled="true"]):active { transform: scale(0.94); }
   .pico[aria-disabled="true"] { cursor: default; }
   .info-pop { width: 440px; }
-  #sunBtn { display: none; } /* dane są w odtwarzaczu */
   /* Pasek Live w prawym górnym rogu (projekt autora, 26.11.2026). */
   .livebar { left: auto; right: 24px; width: auto; transform: none; gap: 72px; }
   /* Nowy panel danych zamiast kafelków (projekt autora, 26.11.2026). */
-  .stats { display: none; }
   .sun { display: contents; } /* na komputerze sam panel, bez karty z telefonu */
   .dpanel { position: fixed; z-index: 10; right: 24px; bottom: calc(env(safe-area-inset-bottom) + 104px); width: 300px; display: grid; gap: 6px;
     max-height: calc(100vh - 180px); overflow: auto; scrollbar-width: none;
     transition: opacity .25s ease, transform .3s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s; }
   body:not(.data-on) .dpanel { opacity: 0; visibility: hidden; transform: translateX(24px); transition: opacity .2s ease, transform .25s ease, visibility 0s linear .25s; }
   /* Styl obrazu: pigułka z nazwą i kropkami, tylko na obrazie. Klik w nazwę = następny styl, w kropkę = ten styl. */
-  .style-wrap { display: none !important; }
   .spill { flex: 0 0 auto !important; margin: 0 auto; display: flex; align-items: center; gap: 14px; height: 40px; padding: 0 16px 0 4px; border-radius: 20px;
     border: 1px solid var(--card-line); background: var(--card); -webkit-backdrop-filter: var(--card-blur); backdrop-filter: var(--card-blur); }
   body.map .spill { display: none; }
@@ -46,7 +43,6 @@
   .sp-dots button::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.18); transition: background-color .2s; }
   @media (hover: hover) { .sp-dots button:hover::after { background: rgba(255,255,255,0.5); } }
   .sp-dots button[aria-current="true"]::after { background: #fff; }
-  #sideView { display: none !important; } /* mapa / obraz jako przełącznik w odtwarzaczu (autor, 26.11.2026) */
   /* Przełącznik mapa | obraz (autor, 26.11.2026): ramka wokół całego przełącznika, wybrana ikona ma tło i 80% bieli.
      Wysokość 42 z ramką, w środku przyciski 36, 2 px od ramki; pozostałe przyciski w panelu 42 px. */
   .vseg { display: flex; gap: 2px; padding: 2px; height: 42px; box-sizing: border-box; border-radius: 14px; border: 1px solid rgba(255,255,255,0.14); flex: 0 0 auto; }
@@ -55,5 +51,4 @@
   .vseg svg { width: 18px; height: 18px; }
   .vseg button[aria-pressed="true"] { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.8); cursor: default; }
   @media (hover: hover) { .vseg button[aria-pressed="false"]:hover { color: rgba(255,255,255,0.8); } }
-  #sideAuto { display: none !important; } /* Auto jest ikoną w odtwarzaczu (autor, 26.11.2026) */
 }

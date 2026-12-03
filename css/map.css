@@ -5,11 +5,7 @@
   opacity: 0; pointer-events: none; transition: opacity .3s ease; }
 .sheet.open { opacity: 1; pointer-events: auto; }
 .sheet-head { display: flex; justify-content: flex-end; align-items: flex-start; gap: 12px; padding-left: 18px; min-height: 40px; }
-.sheet-actions { margin-top: -8px; } /* Auto na wysokości nazwy */
 .sheet-head b { font-size: 16px; font-weight: 500; }
-.sheet-actions { display: flex; gap: 8px; align-items: center; }
-.auto-toggle { height: 36px; padding: 0 14px; border: 0; border-radius: 12px; color: var(--icon); font-size: 13px; cursor: pointer; }
-.auto-toggle.on { background: #fff; color: #000; }
 .sheet-head .sq { width: 36px; height: 36px; border-radius: 12px; }
 .sheet-head { position: relative; z-index: 1; }
 /* Na mapie zostaje odtwarzacz i przyciski; dane pokazują się tak samo jak na obrazie. */
