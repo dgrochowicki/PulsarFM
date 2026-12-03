@@ -354,8 +354,7 @@ document.querySelectorAll("#modes button").forEach((b) => {
 $("modeBtn").onclick = (e) => { e.stopPropagation(); toggleModePop(!$("modePop").classList.contains("open")); };
 document.addEventListener("click", (e) => { if (!$("modePop").contains(e.target)) toggleModePop(false); });
 showMode();
-// Style obrazu: kolejność i nazwy w interfejsie. Wybór: pigułka na komputerze (nazwa i kropki), kreski i przesunięcie w bok na telefonie.
-const STYLE_LIST = [["marble", "Marble"], ["ridges", "Ridges"], ["waves", "Waves"], ["cymatics", "Cymatics"], ["aurora", "Aurora"], ["strings", "Strings"]];
+// Wybór stylu obrazu (lista STYLE_LIST w js/visual/styles.js): pigułka na komputerze (nazwa i kropki), kreski i przesunięcie w bok na telefonie.
 function showStyle() {
   const i = STYLE_LIST.findIndex(([k]) => k === vis.style);
   $("spName").textContent = STYLE_LIST[i][1];

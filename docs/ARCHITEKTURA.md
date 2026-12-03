@@ -42,7 +42,7 @@ Kolejność jak w `index.html`.
 | `js/visual/core.js` | silnik | płótno `#c`, `vis` (błysk, bit, rozbłysk), pętla klatek `frame()` |
 | `js/visual/common.js` | silnik | `stage()`: miejsce na obraz, wspólne pomocnicze |
 | `js/visual/{ridges,waves,cymatics,marble,strings,aurora}.js` | silnik | style obrazu, każdy w swoim pliku |
-| `js/visual/styles.js` | silnik | lista stylów `STYLES` i ich opisy |
+| `js/visual/styles.js` | silnik | lista stylów: `STYLES` (jak rysować) i `STYLE_LIST` (kolejność i nazwy w interfejsie) |
 | `js/map.js` | interfejs | mapa nieba, znaczniki pulsarów (Web Animations), położenie nad horyzontem |
 | `js/skysphere.js` | interfejs | telefon: mapa jako niebo od środka (`SPH`; `sizeSky`, `placeSkyMarks` i `syncSkyMarks` w `map.js` oddają mu pracę, gdy `SPH.on`) |
 | `js/station.js` | interfejs | karta pulsara, wybór pulsara, Auto (geolokalizacja), Shuffle |

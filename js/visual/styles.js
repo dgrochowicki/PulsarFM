@@ -1,2 +1,4 @@
 // ---------- Lista stylów obrazu ----------
 const STYLES = { marble: drawMarble, ridges: drawRidges, waves: drawRings, cymatics: drawCymatics, aurora: drawAurora, strings: drawStrings };
+// Kolejność i nazwy stylów w interfejsie (pigułka na komputerze, kreski na telefonie).
+const STYLE_LIST = [["marble", "Marble"], ["ridges", "Ridges"], ["waves", "Waves"], ["cymatics", "Cymatics"], ["aurora", "Aurora"], ["strings", "Strings"]];
