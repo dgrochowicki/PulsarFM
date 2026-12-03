@@ -103,9 +103,11 @@ function sphereSize() {
   return true;
 }
 
+const sphWrap = (d) => ((((d + 180) % 360) + 360) % 360) - 180; // deklinacja kamery w (−180, 180]: powyżej 90 to „za biegunem”
 function sphereBasis() {
-  const f = sphV(SPH.cam.ra, SPH.cam.dec), r = sphNorm(sphCross(f, [0, 0, 1]));
-  return { f, r, u: sphCross(r, f) };
+  // Góra kadru to kierunek rosnącej deklinacji, więc obrót w pionie przechodzi przez biegun bez skoku (autor, 3.12.2026: pełne 360°); za biegunem niebo jest do góry nogami.
+  const ra = SPH.cam.ra * 15 * RAD, d = SPH.cam.dec * RAD, f = sphV(SPH.cam.ra, SPH.cam.dec), u = [-Math.sin(d) * Math.cos(ra), -Math.sin(d) * Math.sin(ra), Math.cos(d)];
+  return { f, r: sphCross(f, u), u };
 }
 const sphereLoc = () => autoLocation || DEFAULT_LOCATION;
 function sphereZenith() {
@@ -196,7 +198,7 @@ function sphereStep(now) {
     cam.ra = (f.ra0 + f.dra * e + 24) % 24; cam.dec = lerp(f.dec0, f.dec1, e); cam.fov = lerp(f.fov0, f.fov1, e) + f.up * Math.sin(Math.PI * e);
     if (f.t >= 1) SPH.fly = null; busy = true;
   } else if (!SPH.ptrs.size && (cam.vra || cam.vdec)) {
-    cam.ra = (cam.ra + cam.vra * dt + 24) % 24; cam.dec = clamp(cam.dec + cam.vdec * dt, -85, 85);
+    cam.ra = (cam.ra + cam.vra * dt + 24) % 24; cam.dec = sphWrap(cam.dec + cam.vdec * dt);
     cam.vra *= Math.exp(-dt * 4); cam.vdec *= Math.exp(-dt * 4); busy = true;
     if (Math.abs(cam.vra * 15) + Math.abs(cam.vdec) < 1.5) { cam.vra = cam.vdec = 0; }
   }
@@ -231,8 +233,8 @@ function sphereEvents() {
     const cur = [e.clientX, e.clientY]; S.ptrs.set(e.pointerId, cur);
     if (S.ptrs.size === 2 && S.pinch) { const [a, b] = [...S.ptrs.values()]; S.cam.fov = clamp((S.pinch.fov * S.pinch.d) / Math.max(10, Math.hypot(a[0] - b[0], a[1] - b[1])), 35, 150); return; }
     const dx = cur[0] - prev[0], dy = cur[1] - prev[1], degPx = S.cam.fov / SW; S.moved += Math.abs(dx) + Math.abs(dy);
-    const dra = (dx * degPx) / 15 / Math.max(0.25, Math.cos(S.cam.dec * RAD)), ddec = dy * degPx;
-    S.cam.ra = (S.cam.ra + dra + 24) % 24; S.cam.dec = clamp(S.cam.dec + ddec, -85, 85);
+    const c = Math.cos(S.cam.dec * RAD), dra = (dx * degPx) / 15 / (Math.sign(c || 1) * Math.max(0.25, Math.abs(c))), ddec = dy * degPx; // za biegunem w poziomie na odwrót
+    S.cam.ra = (S.cam.ra + dra + 24) % 24; S.cam.dec = sphWrap(S.cam.dec + ddec);
     const now = performance.now(), dts = Math.max(0.008, (now - S.lastMove) / 1000); S.lastMove = now; // prędkość w godzinach i stopniach na sekundę
     S.cam.vra = clamp(lerp(S.cam.vra, dra / dts, 0.4), -6, 6); S.cam.vdec = clamp(lerp(S.cam.vdec, ddec / dts, 0.4), -90, 90);
   });
