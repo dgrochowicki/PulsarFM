@@ -3,8 +3,8 @@
 // ok. 78° w rzucie stereograficznym (kształty bez zniekształceń). Droga Mleczna z data/sky.js jest teksturą na kuli (WebGL),
 // gwiazdy, gwiazdozbiory i strzałki do pulsarów poza kadrem rysuje płótno #sky, a pulsary to te same znaczniki co na płaskiej
 // mapie (miganie przez Web Animations). Rysowanie tylko w ruchu: w spoczynku nic nie liczy się co klatkę (Safari grzało komputer).
-// Palec obraca niebo z bezwładnością, dwa palce przybliżają; po zatrzymaniu pulsar blisko środka sam się dociąga i gra (jak strojenie
-// radia). Każda zmiana pulsara (stuknięcie, Next, Shuffle, Auto) to przelot kamery. Z włączonym Auto widać horyzont nad słuchaczem.
+// Palec obraca niebo z bezwładnością, dwa palce przybliżają. Pulsar gra tylko po stuknięciu: dociąganie i granie tego ze środka
+// autor odrzucił 3.12.2026 („nie wiadomo, co się dzieje”). Każda zmiana pulsara (stuknięcie, Next, Shuffle, Auto) to przelot kamery. Z włączonym Auto widać horyzont nad słuchaczem.
 // Głębia z prawdziwych odległości (ATNF): bliższe pulsary mają większy znak i przy obracaniu lekko odstają od tła.
 // Komputer zostaje przy płaskiej mapie (sizeSky w js/map.js woła sphereSize i wraca do płaskiej, gdy ta zwróci false).
 const SPH = { on: false, ready: false, gl: null, U: null, glc: null, cam: { ra: 0, dec: 0, fov: 78, vra: 0, vdec: 0 }, fly: null, shown: null,
@@ -192,17 +192,10 @@ function sphereStep(now) {
   } else if (!SPH.ptrs.size && (cam.vra || cam.vdec)) {
     cam.ra = (cam.ra + cam.vra * dt + 24) % 24; cam.dec = clamp(cam.dec + cam.vdec * dt, -85, 85);
     cam.vra *= Math.exp(-dt * 4); cam.vdec *= Math.exp(-dt * 4); busy = true;
-    if (Math.abs(cam.vra * 15) + Math.abs(cam.vdec) < 1.5) { cam.vra = cam.vdec = 0; sphereSnap(); }
+    if (Math.abs(cam.vra * 15) + Math.abs(cam.vdec) < 1.5) { cam.vra = cam.vdec = 0; }
   }
   sphereDraw();
   if (busy || SPH.ptrs.size) SPH.raf = requestAnimationFrame(sphereStep);
-}
-// Po zatrzymaniu: pulsar blisko środka dociąga się i gra.
-function sphereSnap() {
-  const f = sphV(SPH.cam.ra, SPH.cam.dec); let best = null, bd = Math.cos(SPH.cam.fov * 0.16 * RAD);
-  for (const p of PULSARS) { if (GENRES[p.genre].silent) continue; const c = sphDot(p.sv, f); if (c > bd) { bd = c; best = p; } }
-  if (best && best !== psr) selectPulsar(best, true);
-  else if (best) sphereFly(best);
 }
 function sphereFly(p) {
   const cam = SPH.cam; SPH.shown = p;
@@ -242,7 +235,6 @@ function sphereEvents() {
     if (S.ptrs.size < 2) S.pinch = null;
     if (performance.now() - S.lastMove > 80) S.cam.vra = S.cam.vdec = 0; // palec stał przed puszczeniem: bez rzutu
     if (S.moved < 6 && performance.now() - S.downAt < 400) { const p = spherePick(e); if (p) { selectPulsar(p, true); sphereFly(p); } return; }
-    if (!S.ptrs.size && !S.cam.vra && !S.cam.vdec && S.moved >= 6) sphereSnap();
     sphereKick();
   };
   sky.addEventListener("pointerup", up); sky.addEventListener("pointercancel", up);
