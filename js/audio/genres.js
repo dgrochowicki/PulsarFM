@@ -170,7 +170,7 @@ const GENRES = {
       const subSat = new Tone.Chebyshev(3).connect(B.lim);
       subSat.wet.value = 0.15;
       const bass = vol(new Tone.MonoSynth({ oscillator: { type: "sine" }, filter: { type: "lowpass", rolloff: -24, Q: 0.5 }, envelope: { attack: 0.006, decay: 0.3, sustain: 0.55, release: 0.18 }, filterEnvelope: { attack: 0.01, decay: 0.2, sustain: 1, release: 0.2, baseFrequency: 220, octaves: 0.5 } }), -12).connect(subSat);
-      const stab = deep ? vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsquare", count: 2, spread: 15 }, envelope: { attack: 0.003, decay: 0.12, sustain: 0, release: 0.15 } }), -6).connect(B.delay) : null; // Akordy: −2 → −6 dB (autor, 3.12.2026: za głośno wobec melodii)
+      const stab = deep ? vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsquare", count: 2, spread: 15 }, envelope: { attack: 0.003, decay: 0.12, sustain: 0, release: 0.15 } }), -10).connect(B.delay) : null; // Akordy: −2 → −10 dB (autor, 3.12.2026: dwa razy „za głośno” wobec melodii)
       const melF = deep ? null : new Tone.Filter(3500, "lowpass").connect(B.delay);
       const melody = deep
         ? vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsquare", count: 2, spread: 15 }, envelope: { attack: 0.003, decay: 0.12, sustain: 0, release: 0.15 } }), -14).connect(B.side(B.delay))
