@@ -146,7 +146,7 @@ function renderSkyBase(dpr) {
 }
 
 // Podziałka jest w JetBrains Mono: po wczytaniu kroju narysować tło jeszcze raz.
-if (document.fonts) document.fonts.ready.then(() => { if (SPH.on) sphereDraw(); else if (SW) renderSkyBase(Math.min(window.devicePixelRatio || 1, 2)); });
+if (document.fonts) document.fonts.ready.then(() => { if (typeof SPH !== "undefined" && SPH.on) sphereDraw(); else if (SW) renderSkyBase(Math.min(window.devicePixelRatio || 1, 2)); });
 
 // Pulsary na mapie (28.11.2026): małe elementy strony nad nieruchomym niebem. Miganie to Web Animations, które przeglądarka
 // liczy sama na karcie graficznej, więc na otwartej mapie nic nie jest rysowane co klatkę (wcześniej Safari grzało komputer).

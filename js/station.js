@@ -86,7 +86,7 @@ function setPlayMode(m) { // "shuffle" | "auto" | null
 function updatePlayMode() {
   const sb = $("shuffleBtn"), ab = $("autoBtn");
   if (!sb || !ab) return;
-  sb.setAttribute("aria-pressed", String(shuffleOn));
+  sb.setAttribute("aria-pressed", String(shuffleOn)); $("mShuffle").setAttribute("aria-pressed", String(shuffleOn));
   ab.setAttribute("aria-pressed", String(autoPulsar));
   ab.title = autoPulsar ? "Auto · " + $("autoStatus").textContent : "Auto · highest pulsar in your sky";
   if (typeof syncNowPlaying === "function") syncNowPlaying(); // karta na telefonie (js/nowplaying.js, ładowany później)

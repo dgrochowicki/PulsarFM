@@ -72,6 +72,9 @@ function toggleSun(open) {
   if (open) $("sun").scrollTop = 0;
 }
 $("mSun").onclick = (e) => { e.stopPropagation(); toggleSun(true); };
+$("mShuffle").innerHTML = ICONS.shuffle; $("mShuffle").onclick = $("shuffleBtn").onclick;
+// Następny przy Play na telefonie: losuje jak Shuffle (jak w karcie pulsara), Auto się wyłącza.
+$("mNext").innerHTML = NP_ICON.next; $("mNext").onclick = (e) => { e.stopPropagation(); if (autoPulsar) disableAutoPulsar(); shuffleLeft = SHUFFLE_S(); shuffleNext(); };
 $("sunClose").onclick = (e) => { e.stopPropagation(); toggleSun(false); };
 $("sun").addEventListener("click", (e) => { if (innerWidth <= 640) e.stopPropagation(); });
 // Telefon: karty „teraz gra” i „Sun data” zwija ruch palcem w dół (autor, 2.12.2026). Zaczyna się tylko z samej góry treści,

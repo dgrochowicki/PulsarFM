@@ -3,20 +3,24 @@
 @media (max-width: 640px) {
   .pop.about-pop { left: 24px; right: 24px; width: auto; top: calc(env(safe-area-inset-top) + 72px); max-height: calc(100dvh - 160px); overflow: auto; }
   .pop.about-pop.center { left: 24px; top: 50%; translate: 0 -50%; }
-  /* Górny pasek (projekt autora, 2.12.2026): mapa | obraz po lewej, nazwa na środku, Auto i dane ze Słońca po prawej. 20 px od krawędzi, wysokość 44. */
+  /* U góry sama nazwa; przyciski są na dole (.mtop, autor 3.12.2026). */
   .top { right: 0; padding: calc(env(safe-area-inset-top) + 20px) 0 0; height: calc(env(safe-area-inset-top) + 64px); display: grid; place-items: center; }
   .top h1, .brand { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
-  .mtop { position: fixed; z-index: 12; left: 20px; right: 20px; top: calc(env(safe-area-inset-top) + 20px); display: flex; justify-content: space-between; pointer-events: none; }
+  /* Przyciski na dole (autor, 3.12.2026): przełącznik mapa | obraz w lewym dolnym rogu, kolumna po prawej (dane, Auto, Shuffle), 16 px nad odtwarzaczem. */
+  .mtop { position: fixed; z-index: 12; left: 20px; right: 20px; bottom: calc(env(safe-area-inset-bottom) + 86px); display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; }
   .mtop > * { pointer-events: auto; }
   /* Przyciski na telefonie, jeden wzór (autor, 2.12.2026): 44 px, zaokrąglenie 16, ikona 18.
-     Zwykły: obwódka #C4DDFF 20%, tło 6% bieli (górny pasek: 10% czerni, żeby był widoczny na jasnym obrazie), ikona 60%. Włączony (Shuffle, Auto, widok): tło 30% bieli, ikona 90%.
+     Zwykły: obwódka #C4DDFF 20%, tło 6% bieli (przyciski nad obrazem: 25% czerni, żeby były widoczne na jasnym obrazie), ikona 60%. Włączony (Shuffle, Auto, widok): tło 30% bieli, ikona 90%.
      Wciśnięty: 0,94 rozmiaru. Nieaktywny: ikona 25%. Play: jasny, czarna ikona. Poprzedni/następny bez ramki (jak w odtwarzaczach). */
   .mt-b, .bar .pico, .np-b, .np-close, .mtop .vseg { height: 44px; padding: 0; border-radius: 16px; border: 1px solid rgba(196,221,255,0.2); background: rgba(255,255,255,0.06); }
   .mt-b, .bar .pico, .np-b, .np-close { flex: 0 0 auto; width: 44px; color: rgba(255,255,255,0.6); display: grid; place-items: center; cursor: pointer; }
-  .mt-b, .mtop .vseg { background: rgba(0,0,0,0.1); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+  .mt-b, .mtop .vseg { background: rgba(0,0,0,0.25); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
   .mtop .vseg { display: flex; padding: 2px; }
   .mtop .vseg button { width: 38px; height: 38px; padding: 0; border: 0; border-radius: 13px; background: none; color: rgba(255,255,255,0.6); display: grid; place-items: center; cursor: pointer; }
-  .mt-r { display: flex; gap: 8px; }
+  .mt-r { display: flex; flex-direction: column; gap: 8px; }
+  .bar #shuffleBtn { display: none; } /* Shuffle jest w kolumnie (#mShuffle) */
+  .nxt { flex: 0 0 auto; order: 2; width: 44px; height: 44px; margin-left: 8px; padding: 0; border: 0; border-radius: 16px; background: none; color: rgba(255,255,255,0.9); display: grid; place-items: center; cursor: pointer; transition: transform .2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .nxt:active { transform: scale(0.94); } .nxt svg { width: 18px; height: 18px; } /* następny bez ramki, przed Play (autor) */
   .np-close { color: rgba(255,255,255,0.9); }
   .mt-b[aria-pressed="true"], .bar .pico[aria-pressed="true"], .np-b[aria-pressed="true"], .mtop .vseg button[aria-pressed="true"] { background: rgba(255,255,255,0.3); color: rgba(255,255,255,0.9); }
   #npPrev, #npNext { border-color: transparent; background: none; color: rgba(255,255,255,0.9); }
@@ -33,7 +37,7 @@
   body.np-open .mtop, body.np-open .top, body.sun-open .mtop, body.sun-open .top { visibility: hidden; } /* karty są lekko przezroczyste */
   #c, #cFade { border-radius: 24px 24px 0 0; }
   /* Style obrazu: kreski nad odtwarzaczem, wybrana w ramce; stuknięcie w kreskę albo przesunięcie obrazu w bok. */
-  .sdots { position: fixed; z-index: 10; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 82px); display: flex; justify-content: center; align-items: center; pointer-events: none; }
+  .sdots { position: fixed; z-index: 10; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 87px); display: flex; justify-content: center; align-items: center; pointer-events: none; }
   .sdots { --e: .3s cubic-bezier(.2,.8,.2,1); opacity: 0; visibility: hidden; transition: opacity .5s, visibility 0s .5s; }
   .sdots.show { opacity: 1; visibility: visible; transition: opacity .2s; } /* znikają 3 s po ostatnim dotknięciu obrazu (autor, 2.12.2026) */
   .sdots button { width: 12px; height: 42px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; pointer-events: auto; transition: width var(--e); }
@@ -65,7 +69,7 @@
   .st-main .t div .per { color: rgba(255,255,255,0.4); }
   :root { --player-w: auto; }
   /* Pasek Live jest w karcie „Sun data”; na ekranie tylko, gdy dane nie idą na żywo (czekanie, nagranie). */
-  .livebar { left: 20px; right: 20px; width: auto; transform: none; top: calc(env(safe-area-inset-top) + 74px); font-size: 12px; }
+  .livebar { left: 20px; right: 20px; width: auto; transform: none; top: calc(env(safe-area-inset-top) + 58px); font-size: 12px; }
   .livebar.on, body.np-open .livebar, body.sun-open .livebar { display: none; }
   .side { left: 20px; right: 20px; width: auto; transform: none; bottom: calc(env(safe-area-inset-bottom) + 130px); pointer-events: none; }
   .side > * { pointer-events: auto; }

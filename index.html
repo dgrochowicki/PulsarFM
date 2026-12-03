@@ -7,11 +7,11 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=2612030112">
-<link rel="stylesheet" href="css/app.css?v=2612030112">
-<link rel="stylesheet" href="css/desktop.css?v=2612030112">
-<link rel="stylesheet" href="css/map.css?v=2612030112">
-<link rel="stylesheet" href="css/mobile.css?v=2612030112">
+<link rel="stylesheet" href="css/tokens.css?v=2612030922">
+<link rel="stylesheet" href="css/app.css?v=2612030922">
+<link rel="stylesheet" href="css/desktop.css?v=2612030922">
+<link rel="stylesheet" href="css/map.css?v=2612030922">
+<link rel="stylesheet" href="css/mobile.css?v=2612030922">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -25,15 +25,16 @@
 <div class="livebar" id="livebar" title=""><span class="lb-l"><span id="lbIco"></span><span><span id="lbText">Live</span><span class="lb-more" id="lbMore"></span></span></span><span class="lb-r"><span class="lb-pre"></span><span id="lbTime"></span></span></div>
 
 <div class="panel" id="panel">
-  <!-- Telefon: górny pasek (projekt autora, 2.12.2026): mapa | obraz, nazwa na środku (.top), Auto i dane ze Słońca. -->
+  <!-- Telefon: przyciski na dole (autor, 3.12.2026): mapa | obraz w lewym dolnym rogu, w kolumnie po prawej dane ze Słońca, Auto i Shuffle. -->
   <div class="mtop m-only">
     <div class="vseg" role="group" aria-label="View">
       <button type="button" data-view="map" aria-pressed="false" title="Sky map" aria-label="Sky map"></button>
       <button type="button" data-view="vis" aria-pressed="false" title="Visuals" aria-label="Visuals"></button>
     </div>
     <span class="mt-r">
-      <button class="mt-b" id="mAuto" type="button" aria-pressed="false" title="Auto · highest pulsar in your sky" aria-label="Auto"></button>
       <button class="mt-b" id="mSun" type="button" aria-haspopup="true" aria-expanded="false" title="Data from the Sun" aria-label="Data from the Sun"></button>
+      <button class="mt-b" id="mAuto" type="button" aria-pressed="false" title="Auto · highest pulsar in your sky" aria-label="Auto"></button>
+      <button class="mt-b" id="mShuffle" type="button" aria-pressed="false" title="Shuffle · changes every 3 min" aria-label="Shuffle"></button>
     </span>
   </div>
   <i class="edge m-only" aria-hidden="true"></i>
@@ -141,6 +142,7 @@
       </button>
       <canvas class="pwave d-only" id="pWave" aria-hidden="true"></canvas>
       <button class="ico" id="psrBtn" type="button" title="Choose a pulsar" aria-label="Choose a pulsar"></button>
+      <button class="nxt m-only" id="mNext" type="button" aria-label="Next pulsar" title="Next pulsar"></button>
       <button class="play" id="play" type="button" aria-label="Play" title="Play"></button>
       <button class="pico" id="shuffleBtn" type="button" aria-pressed="false" title="Shuffle · changes every 3 min" aria-label="Shuffle"></button>
       <button class="pico d-only" id="autoBtn" type="button" aria-pressed="false" title="Auto · highest pulsar in your sky" aria-label="Auto"></button>
@@ -222,29 +224,29 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/tone@14.8.49/build/Tone.js"></script>
-<script src="data/sky.js?v=2612030112"></script>
-<script src="data/snap.js?v=2612030112"></script>
-<script src="js/icons.js?v=2612030112"></script>
-<script src="js/hooks.js?v=2612030112"></script>
-<script src="js/pulsars.js?v=2612030112"></script>
-<script src="js/data.js?v=2612030112"></script>
-<script src="js/audio/engine.js?v=2612030112"></script>
-<script src="js/audio/genres.js?v=2612030112"></script>
-<script src="js/audio/player.js?v=2612030112"></script>
-<script src="js/visual/core.js?v=2612030112"></script>
-<script src="js/visual/common.js?v=2612030112"></script>
-<script src="js/visual/ridges.js?v=2612030112"></script>
-<script src="js/visual/waves.js?v=2612030112"></script>
-<script src="js/visual/cymatics.js?v=2612030112"></script>
-<script src="js/visual/marble.js?v=2612030112"></script>
-<script src="js/visual/strings.js?v=2612030112"></script>
-<script src="js/visual/aurora.js?v=2612030112"></script>
-<script src="js/visual/styles.js?v=2612030112"></script>
-<script src="js/map.js?v=2612030112"></script>
-<script src="js/skysphere.js?v=2612030112"></script>
-<script src="js/station.js?v=2612030112"></script>
-<script src="js/playerbar.js?v=2612030112"></script>
-<script src="js/nowplaying.js?v=2612030112"></script>
-<script src="js/ui.js?v=2612030112"></script>
+<script src="data/sky.js?v=2612030922"></script>
+<script src="data/snap.js?v=2612030922"></script>
+<script src="js/icons.js?v=2612030922"></script>
+<script src="js/hooks.js?v=2612030922"></script>
+<script src="js/pulsars.js?v=2612030922"></script>
+<script src="js/data.js?v=2612030922"></script>
+<script src="js/audio/engine.js?v=2612030922"></script>
+<script src="js/audio/genres.js?v=2612030922"></script>
+<script src="js/audio/player.js?v=2612030922"></script>
+<script src="js/visual/core.js?v=2612030922"></script>
+<script src="js/visual/common.js?v=2612030922"></script>
+<script src="js/visual/ridges.js?v=2612030922"></script>
+<script src="js/visual/waves.js?v=2612030922"></script>
+<script src="js/visual/cymatics.js?v=2612030922"></script>
+<script src="js/visual/marble.js?v=2612030922"></script>
+<script src="js/visual/strings.js?v=2612030922"></script>
+<script src="js/visual/aurora.js?v=2612030922"></script>
+<script src="js/visual/styles.js?v=2612030922"></script>
+<script src="js/map.js?v=2612030922"></script>
+<script src="js/skysphere.js?v=2612030922"></script>
+<script src="js/station.js?v=2612030922"></script>
+<script src="js/playerbar.js?v=2612030922"></script>
+<script src="js/nowplaying.js?v=2612030922"></script>
+<script src="js/ui.js?v=2612030922"></script>
 </body>
 </html>
