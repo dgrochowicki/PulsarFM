@@ -8,7 +8,7 @@
   .station.tile { background: none; box-shadow: inset 0 0 0 1px var(--card-line); }
   .station.tile::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--card);
     -webkit-backdrop-filter: var(--card-blur); backdrop-filter: var(--card-blur); }
-  .st-main { flex: 0 1 auto; gap: 18px; padding-left: 24px; }
+  .st-main { flex: 0 1 auto; gap: 16px; padding-left: 14px; } /* okładka 42 px jak na telefonie, 14 px od brzegów (autor, 3.12.2026) */
   .st-main b { font-size: 17px; }
   .st-main .t div { font: 10px/1.4 var(--mono); letter-spacing: 0; color: var(--dim); margin-top: 3px; }
   .st-main .t div .bpm { display: none; }
@@ -19,6 +19,7 @@
   .pico { width: 42px; height: 42px; padding: 0; border: 1px solid transparent; border-radius: 14px; background: none; color: rgba(255,255,255,0.4); display: grid; place-items: center; cursor: pointer; flex: 0 0 auto;
     font: 13px var(--mono); transition: color .2s, border-color .2s, transform .2s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .pico svg { width: 18px; height: 18px; }
+  #dataBtn.live svg { color: #ff4f64; animation: onair 2.4s ease-in-out infinite; } /* satelita miga, gdy dane idą na żywo, jak na telefonie */
   .pico[aria-pressed="true"] { border-color: rgba(255,255,255,0.14); color: rgba(255,255,255,0.8); }
   @media (hover: hover) { .pico:not([aria-disabled="true"]):hover { color: rgba(255,255,255,0.8); } }
   .pico:not([aria-disabled="true"]):active { transform: scale(0.94); }

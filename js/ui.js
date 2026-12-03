@@ -42,7 +42,7 @@ document.addEventListener("touchstart", () => {}, { passive: true });
 function openSheet() { sheetOpen = true; document.body.classList.add("map"); $("sheet").classList.add("open"); renderCard(); sizeSky(); skyMarksRun(true); updateViewSeg(); }
 function closeSheet() { sheetOpen = false; document.body.classList.remove("map"); $("sheet").classList.remove("open"); toggleInfoPop(false); skyMarksRun(false); setSkyHover(null); updateViewSeg(); showDots(); }
 $("lbIco").innerHTML = ICONS.live;
-$("dataBtn").innerHTML = ICONS.data;
+$("dataBtn").innerHTML = ICONS.live;
 // Shuffle i Auto: dwie ikony on/off, wykluczają się; klik we włączoną wyłącza (autor, 26.11.2026). Ikony autora z docs/icons.
 $("shuffleBtn").innerHTML = ICONS.shuffle; $("autoBtn").innerHTML = ICONS.gps;
 $("shuffleBtn").onclick = (e) => { e.stopPropagation(); setPlayMode(shuffleOn ? null : "shuffle"); };
@@ -141,7 +141,7 @@ UI.status = (st) => {
   const lb = $("livebar");
   lb.className = "livebar " + st.cls; $("lbText").textContent = st.text; $("lbMore").textContent = st.more;
   lb.dataset.pre = st.pre; lb.dataset.time = st.time;
-  $("mSun").classList.toggle("live", st.cls === "on"); $("sunLive").classList.toggle("on", st.cls === "on"); $("sunText").textContent = st.text + st.more;
+  $("mSun").classList.toggle("live", st.cls === "on"); $("dataBtn").classList.toggle("live", st.cls === "on"); $("sunLive").classList.toggle("on", st.cls === "on"); $("sunText").textContent = st.text + st.more;
   tickLive();
   if (lb.dataset.tip !== undefined) lb.dataset.tip = st.tip; else lb.title = st.tip;
 };
