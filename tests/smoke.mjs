@@ -71,7 +71,7 @@ const rms = () => page.evaluate(async () => {
 });
 
 let failed = false;
-for (const id of ["B0329", "B1919", "J2144", "Geminga", "B0950", "Vela", "Crab", "J0437", "B2255", "Ter5", "B1706", "B1508", "B0031"]) {
+for (const id of ["B0329", "B1919", "J2144", "B0626", "B0727", "Vela", "Crab", "J0437", "B2255", "Ter5", "B1706", "B1508", "B0031"]) {
   await page.evaluate((id) => selectPulsar(PULSARS.find((p) => p.id === id)), id);
   await page.waitForTimeout(4000);
   const r = await rms();
@@ -106,8 +106,8 @@ await page.evaluate(() => {
   selectPulsar(PULSARS.find((p) => p.id === "B0329"));
 });
 await page.waitForTimeout(500);
-const afterSwitch = await firstPulseAfter(`selectPulsar(PULSARS.find((p) => p.id === "Geminga"))`);
-check(afterSwitch < 1, `impuls po zmianie stacji: ${afterSwitch.toFixed(2)} s`);
+const afterSwitch = await firstPulseAfter(`selectPulsar(PULSARS.find((p) => p.id === "B0626"))`);
+check(afterSwitch < 1.3, `impuls po zmianie stacji: ${afterSwitch.toFixed(2)} s`);
 
 await page.click("#play");
 await page.waitForTimeout(500);
@@ -125,8 +125,8 @@ check(Math.abs(timing.shared - timing.eighth) < 0.01 && Math.abs(timing.dub - ti
 
 const tune = await page.evaluate(() => ({ drone: A.drone.frequency.value, root: Tone.Frequency(E.m(0, -3), "midi").toFrequency() }));
 check(Math.abs(tune.drone - tune.root) < 0.01, `bas z Bz w tonacji: ${tune.drone.toFixed(2)} Hz`);
-const geminga = await page.evaluate(() => bpmFor(PULSARS.find((p) => p.id === "Geminga")));
-check(Math.abs(geminga - 126.5) < 0.5, `tempo Gemingi: ${geminga.toFixed(1)} BPM`);
+const techno = await page.evaluate(() => bpmFor(PULSARS.find((p) => p.id === "B0626")));
+check(Math.abs(techno - 125.9) < 0.1, `tempo B0626+24 (1:1): ${techno.toFixed(1)} BPM`);
 
 // Melodia Ambientu z ostatnich 16 minut wiatru. Prawie płaski wiatr nie może jej sztucznie rozciągać.
 const windMelody = await page.evaluate(() => {

@@ -50,7 +50,9 @@ Decyzje autora: **żadnych dzwonków przy rozbłysku** (ma być jak w zwiastunie
 
 ## Pulsary i gatunki
 
-Każdy pulsar ma **tempo z błysków**, tylko przez mnożenie lub dzielenie przez 2, w zakresie 80–160 BPM (`bpmFor()`; Liquid `tempoFloor: 100`). Karta pulsara opisuje to jednakowo (`psrFacts()`).
+**Tempo 1:1 (autor, 3.12.2026): błysk to puls i tempo.** Każdy wolny pulsar gra jedno uderzenie na błysk; tempo na karcie i w odtwarzaczu to błyski na minutę (`psrFacts()`: „84 BPM · one beat per flash”, Drone 7,05, Chorale 44,9). Siatka nut w Transporcie (`bpmFor()`) mnoży lub dzieli przez 2 do 80–160 (Liquid `tempoFloor: 100`), ale robi to już tylko w Drone (×16) i Chorale (×2), gdzie jedynym uderzeniem jest błysk, a drobna siatka niesie same nuty (autor: „pasują wg definicji”).
+
+**Opuszczone pulsary (autor, 3.12.2026: „będziemy z nich robić coś innego”)**: Geminga (P 0,2371 s, 253 błyski/min, RA 6,565 h, Dec +17,77°, 0,19 kpc; grała Minimal techno co drugi błysk, autor: „mega”) i PSR B0950+08 (P 0,2531 s, 237/min, RA 9,886 h, Dec +7,93°, 0,261 kpc; grał Deep). Zdjęte z mapy, opisy na kartę są w historii gita (`js/pulsars.js` przed 3.12.2026). Pomysł autora: przy 237–253 na minutę speedcore albo breakcore (potrzebne breaki CC0, Amen break ma prawa autorskie; uwaga na skok kontrastu przy Shuffle).
 
 Wolny pulsar (okres ≥ 0,2 s) ma też błysk słyszalny wprost. Szybki pulsar **gra sam siebie** ciągiem impulsów o prawdziwej częstotliwości i ustala **tonację**: cały utwór transponowany do najbliższej nuty i dostrojony w centach (`musicFor()`).
 
@@ -61,8 +63,8 @@ Automatyczny wybór pulsara używa geolokalizacji i czasu UTC, aby co minutę wy
 | PSR J2144−3933 | 8,51 s | Drone | głęboki, długi bit co 8,5 s (zamiast gongu, 16.11.2026); ciche szepty w dołkach tła (17.11.2026) |
 | PSR B1919+21 | 1,337 s | Chorał | pierwszy odkryty pulsar |
 | PSR B0329+54 | 0,7145 s | Ambient | domyślny |
-| Geminga | 0,2371 s | Minimal techno | 30/P = 126,5 BPM; błyski = hi-hat na ósemkach. **Autor: „mega”** |
-| PSR B0950+08 | 0,2531 s | Deep | 30/P = 118,6 BPM; pomysł autora: akordy z przodu, melodia tym samym brzmieniem jako uzupełnienie |
+| PSR B0626+24 | 0,4766 s | Minimal techno | od 3.12.2026 (wcześniej Geminga): 125,9 błysku/min, każdy błysk = stopa, hi-hat na ósemkach; w Bliźniętach obok Gemingi. **Autor o brzmieniu: „mega”**. Dane z ATNF 2.9.0 |
+| PSR B0727−18 | 0,5102 s | Deep | od 3.12.2026 (wcześniej B0950+08): 117,6 błysku/min, każdy błysk = stopa; pomysł autora: akordy z przodu, melodia tym samym brzmieniem jako uzupełnienie. Dane z ATNF 2.9.0 |
 | Vela | 89,3 ms | Experimental | od 18.11.2026, kierunek Ryoji Ikeda (data.matrix): bez BPM i perkusji, krok = błysk (11,19/s); iskra-spięcie na każdy błysk w stereo, długi niski bas, sonar jako melodia, piknięcie jak monitor, ciche pady |
 | Krab | 33,7 ms | Experimental | od 18.11.2026 (gatunek `crab`, wzór Jon Hassell): bez perkusji; trąbka z tłumikiem Harmon z próbek gra melodię z wiatru, miękkie rozstrojone tło w pogłosie, wysoka iskra co 4. obrót krążąca w stereo; wysokości to wielokrotności 29,6 Hz |
 | PSR B2255+58 | 0,3682 s | Liquid drum and bass | od 17.11.2026 (wcześniej J0437); 162,9 błysku/min, każdy błysk = uderzenie; z ATNF |
@@ -87,7 +89,7 @@ Pełny opis syntezy i instrumentów: `docs/DZWIEK.md` (aktualizować przy zmiana
 - Terzan 5 (716 Hz): zrobiony 18.11.2026 (gatunek `terzan`), kierunek #3 zamiast zepsutej pozytywki; autor: „podobny do J0437, ale jednak nieco inny”.
 Liquid (wzór: LTJ Bukem, Calibre) przeniesiony 17.11.2026 na B2255+58 (162,9 BPM, prawie jak wcześniej 162,8). Zasada autora: tempo z samych błysków, bez mnożenia, jeśli się da; pulsar z 81 błyskami na minutę to tempo hip-hopu, R&B, trip-hopu, nie liquidu (B1508+55, 0,7397 s, 81,1/min, kandydat na trip-hop). Dub do decyzji: też może dostać wolny pulsar.
 
-**Kolejne gatunki (autor, 19.11.2026): dub, hip-hop, trip-hop.** Kandydaci z ATNF 2.6.0, tempo z samych błysków: hip-hop B1706−16 (91,9/min, zrobiony 19.11.2026); trip-hop B1508+55 (81,1/min, zrobiony 19.11.2026); downtempo B0031−07 (63,6/min, zrobiony 19.11.2026); dub B0820+02 (69,4/min, okrąża białego karła raz na około 3,4 roku, okres orbity do sprawdzenia w ATNF). **Autor (19.11.2026): nic nie mnożymy ani nie dzielimy w nowych gatunkach**; pulsar poniżej 80/min dostaje `tempoFloor` (np. 60), żeby grał w tempie błysków. Mnożą i dzielą tylko starsze: J2144 ×16, B1919 ×2, Geminga i B0950 ÷2 (do ewentualnej zmiany, jeśli autor zechce). Stary kod Dubu w `GENRES` można wziąć na start. Lista gatunków jest otwarta (autor, 19.11.2026: dodajemy w wolnej chwili); kandydaci z pulsarami w `docs/POMYSLY.md`, „Pomysły na gatunki”.
+**Kolejne gatunki (autor, 19.11.2026): dub, hip-hop, trip-hop.** Kandydaci z ATNF 2.6.0, tempo z samych błysków: hip-hop B1706−16 (91,9/min, zrobiony 19.11.2026); trip-hop B1508+55 (81,1/min, zrobiony 19.11.2026); downtempo B0031−07 (63,6/min, zrobiony 19.11.2026); dub B0820+02 (69,4/min, okrąża białego karła raz na około 3,4 roku, okres orbity do sprawdzenia w ATNF). **Autor (19.11.2026): nic nie mnożymy ani nie dzielimy w nowych gatunkach**; pulsar poniżej 80/min dostaje `tempoFloor` (np. 60), żeby grał w tempie błysków. Siatkę nut mnożą tylko Drone (×16) i Chorale (×2); uderzenie i tak jest na każdym błysku (1:1, 3.12.2026). Stary kod Dubu w `GENRES` można wziąć na start. Lista gatunków jest otwarta (autor, 19.11.2026: dodajemy w wolnej chwili); kandydaci z pulsarami w `docs/POMYSLY.md`, „Pomysły na gatunki”.
 
 ## Style graficzne
 
@@ -150,7 +152,7 @@ Na razie muzyka ważniejsza od obrazu. Autorowi podoba się brzmienie gatunków 
 - [ ] Rock i pop przy około 90 BPM: odłożone. Rock tylko, jeśli w bibliotekach CC0 są dobre gitary; pop stoi na wokalu i refrenie, których nie mamy.
 - [ ] Akordy z wiatru wszędzie, ta sama zasada co melodia: wspólne akordy i ich kolejność, tempo zmian przy stylu. Autor jeszcze się zastanawia. Najpierw próba na Ambiencie, porównanie ze słuchu; ostrożnie z Ambientem i Chorałem.
 - [ ] Forma utworu z danych zamiast zegara: zrobione 19.11.2026 (drop z Bz, oddech, przerzedzenie z gęstości; opis w `docs/DZWIEK.md`), czeka na odsłuch autora. Ewentualnie dalej: dłuższy łuk (wyciszenie, wejście, kulminacja w skali kilku minut).
-- [ ] Deep i Geminga: klaps i hi-haty są cicho; inna perkusja i bas w każdym z nich. Szepty to imitacja, ewentualnie prawdziwe nagranie CC0.
+- [ ] Deep i Techno: klaps i hi-haty są cicho; inna perkusja i bas w każdym z nich. Szepty to imitacja, ewentualnie prawdziwe nagranie CC0.
 - [ ] Dopracować Chorał i Dub (przy 111 BPM i z melodią w basie): wciąż stare brzmienia z syntezy.
 - [x] Szybkie pulsary po kolei na muzykę eksperymentalną (podział wyżej, 17.11.2026). Liquid na B2255+58; Vela, Krab, J0437 i Terzan 5 zrobione 18.11.2026.
 - [ ] Szybkie pulsary (Vela, Krab, J0437, Terzan 5): animacja pierścienia zostaje (autor, 16.11.2026: „w sumie fajnie”; prawdziwych 11–716 Hz oko nie zobaczy, a szybkie miganie byłoby niebezpieczne), ale muzykę „z nich” trzeba dopracować. Pomysł: skoro słychać je jako ton, zrobić z tonu pulsara oś utworu (dron, wokół którego wszystko się buduje), a nie tylko tło.

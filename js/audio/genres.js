@@ -154,9 +154,9 @@ const GENRES = {
     },
   },
 
-  // Geminga: połowa jej rytmu to 126 BPM, czyli tempo techno. Błyski pulsara grają hi-hat na ósemkach.
+  // B0626+24 (od 3.12.2026, wcześniej Geminga z dzieleniem przez 2): 125,9 błysku na minutę, każdy błysk to stopa.
   techno: {
-    label: "Minimal techno", pulseRole: "Hi-hat", thin: true, scales: ["dorian", "phrygian"],
+    label: "Minimal techno", pulseRole: "Stopa", thin: true, scales: ["dorian", "phrygian"],
     // Każdy pulsar ma mieć inne instrumenty. Deep: krótkie akordy z prostokątów jako akcent, tło, melodia brzmieniem akordów.
     // Techno: tło z długich, płynących akordów, melodia na organach, szepty.
     make(B, deep = false) {
@@ -185,7 +185,7 @@ const GENRES = {
       const plLfo = new Tone.LFO(deep ? { frequency: "16m", min: 350, max: 2200 } : { frequency: "8m", min: 300, max: 2400 }).connect(plF.frequency).start();
       const plama = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: deep ? 32 : 20 }, envelope: { attack: deep ? 0.6 : 1.2, decay: 0.5, sustain: 0.8, release: deep ? 1.5 : 3 } }), deep ? -42 : -43).connect(plF);
       const plProg = [0, 0, 5, 3];
-      let flash = 0, inBreakdown = false, chordDeg = 0, whKey = null, whBars = 0;
+      let inBreakdown = false, chordDeg = 0, whKey = null, whBars = 0;
       const melLo = deep ? 4 : 0, melHi = deep ? 12 : 7;
       const leadMotif = new Motif(16, [melLo, melHi], 0.4);
       const bassLine = new Motif(4, [0, 4], 0.8);
@@ -203,6 +203,7 @@ const GENRES = {
           }
           inBreakdown = breakdown;
           if (!breakdown && s === 0) Tone.Draw.schedule(() => vis.beat(), t);
+          if (s % 2 === 0) hat.triggerAttackRelease("32n", t, 0.6 + Math.random() * 0.3); // hi-hat na ósemkach (do 3.12.2026 z błysków Gemingi)
           if (s % 4 === 2) ohat.triggerAttackRelease("16n", t, 0.6);
           if (!breakdown && (s === 4 || s === 12)) clap.triggerAttackRelease("16n", t, 0.8);
           const d = bassLine.at(s);
@@ -233,10 +234,9 @@ const GENRES = {
           if (s === 0 && bar % 4 === 0) { bassLine.mutate(0.5); E.chord(chordDegs(chordDeg, 4).map((x) => E.n(x, -1)), t); }
           if (s === 0 && phrase === 0) stabR = rhythm(16, 0.1 + E.busy() * 0.25, [3]);
         },
-        // Hi-hat na każdy błysk Gemingi, stopa na co drugi: oba idą z tego samego zegara pulsara.
+        // Stopa na każdy błysk pulsara (1:1, autor 3.12.2026), poza dwoma taktami oddechu.
         pulse(t) {
-          hat.triggerAttackRelease("32n", t, 0.6 + Math.random() * 0.3);
-          if (flash++ % 2 === 1 && !inBreakdown) {
+          if (!inBreakdown) {
             kick.triggerAttackRelease(E.n(0, -3), "8n", t, 1);
             for (const g of [pump, pump2]) { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(deep ? 0.25 : 0.6, t); g.gain.linearRampToValueAtTime(1, t + 0.3); }
           }
@@ -245,9 +245,9 @@ const GENRES = {
     },
   },
 
-  // B0950+08: 118,6 BPM. To samo co techno, ale niesie je akord, nie acid.
+  // B0727−18 (od 3.12.2026, wcześniej B0950+08 z dzieleniem przez 2): 117,6 BPM. To samo co techno, ale niesie je akord.
   deep: {
-    label: "Deep", melShift: 4, pulseRole: "Hi-hat", thin: true, scales: ["dorian", "phrygian"],
+    label: "Deep", melShift: 4, pulseRole: "Stopa", thin: true, scales: ["dorian", "phrygian"],
     make(B) { return GENRES.techno.make(B, true); },
   },
 

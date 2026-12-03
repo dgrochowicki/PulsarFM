@@ -9,10 +9,13 @@ const PULSARS = [
     dist: 0.3, desc: "The first pulsar ever found. Jocelyn Bell Burnell spotted its pulses in 1967 at Cambridge; they were so regular that it was nicknamed LGM-1, for “little green men”. A plot of its pulses became the cover of Joy Division’s Unknown Pleasures." },
   { id: "J2144", genre: "drone", name: "PSR J2144−3933", short: "J2144", P: 8.509827, ra: 21.737, dec: -39.57,
     dist: 0.16, desc: "One of the slowest radio pulsars known: it turns once every 8.5 seconds. By theory a neutron star this slow should have stopped shining in radio waves long ago, yet it still does." },
-  { id: "Geminga", genre: "techno", name: "Geminga", short: "Geminga", P: 0.237099, ra: 6.565, dec: 17.77,
-    dist: 0.19, desc: "A neutron star in Gemini, bright in gamma rays and X-rays but almost silent in radio. Its name is a pun in Milanese dialect: “gh’è minga”, “it isn’t there”. About 300,000 years old and one of the nearest pulsars." },
-  { id: "B0950", genre: "deep", name: "PSR B0950+08", short: "B0950+08", P: 0.253065, ra: 9.886, dec: 7.93,
-    dist: 0.261, desc: "One of the nearest and brightest pulsars in the radio sky, found in 1968, the year after the first. It is old and calm: about 17 million years, judging by how slowly its spin winds down." },
+  // Techno i Deep od 3.12.2026 (autor: 1:1, błysk to puls i tempo): pulsary, które same błyskają w tempie gatunku.
+  // Wcześniej grały je Geminga (253/min) i B0950+08 (237/min) z dzieleniem przez 2; czekają na coś innego (CLAUDE.md).
+  // Dane z ATNF 2.9.0: P z F0, położenie i odległość z paralaksy (dgb+19).
+  { id: "B0626", genre: "techno", name: "PSR B0626+24", short: "B0626+24", P: 0.476623, ra: 6.4849, dec: 24.26,
+    dist: 2.9, desc: "A pulsar in Gemini, a few degrees from Geminga. It turns 126 times a minute, the tempo of a techno track, and is about 3.8 million years old, judging by how slowly its spin winds down." },
+  { id: "B0727", genre: "deep", name: "PSR B0727−18", short: "B0727−18", P: 0.510176, ra: 7.4923, dec: -18.61,
+    dist: 2.0, desc: "A pulsar about ten degrees east of Sirius, low in the winter sky over Europe. It turns 118 times a minute and is young for a pulsar, about 430,000 years old. Its distance was measured directly, from the tiny shift of its position as the Earth goes round the Sun." },
   { id: "Vela", genre: "vela", name: "Vela Pulsar", short: "Vela", P: 0.089328, ra: 8.589, dec: -45.18,
     dist: 0.28, desc: "Born in a supernova about 11,000 years ago, it sits inside the Vela supernova remnant. It is the brightest pulsar in gamma rays and famous for its glitches: every few years it suddenly spins a little faster." },
   { id: "Crab", genre: "crab", name: "Crab Pulsar", short: "Crab", P: 0.03374, ra: 5.576, dec: 22.01,
@@ -52,7 +55,9 @@ function musicFor(p) {
   const name = NOTE_NAMES[((root % 12) + 12) % 12];
   return { kind: "tone", tr, cents: (midi - root) * 100, f, note: (NOTE_PL[name] || name) + (f < 30 ? "" : Math.floor(root / 12) - 1) };
 }
-// Tempo z błysków: wolno je tylko mnożyć lub dzielić przez 2, jak oktawy, żeby rytm był prawdziwym podziałem błysków.
+// Siatka nut w Transporcie: błyski na minutę, mnożone lub dzielone przez 2 do zakresu gatunku. Od 3.12.2026 (autor: 1:1,
+// błysk to puls i tempo) każdy wolny pulsar gra jedno uderzenie na błysk; tylko Drone (×16) i Chorał (×2) mają drobniejszą
+// siatkę pod nutami, ale ich jedyne uderzenie to błysk. Tempo na karcie i w odtwarzaczu to zawsze błyski na minutę (psrFacts).
 function bpmFor(p) {
   const floor = GENRES[p.genre].tempoFloor || 80;
   let bpm = 60 / p.P;
@@ -62,11 +67,9 @@ function bpmFor(p) {
 }
 // Wszystko, co pulsar ustala w muzyce, opisane tak samo dla każdego. Liczby idą z tego, co naprawdę gra.
 function psrFacts(p) {
-  const m = musicFor(p), bpm = bpmFor(p), perMin = 60 / p.P, ratio = perMin / bpm;
+  const m = musicFor(p), bpm = 60 / p.P;
   const per = p.P >= 0.5 ? fmt(p.P, 2) + " s" : p.P >= 0.01 ? fmt(p.P * 1000, 1) + " ms" : fmt(p.P * 1000, 2) + " ms";
-  const each = Math.round(ratio), hits = Math.round(1 / ratio);
-  const nth = (n) => n + ([11, 12, 13].includes(n % 100) ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
-  const beat = ratio < 0.75 ? `${hits} beats per flash` : each === 1 ? "every flash is a beat" : `every ${nth(each)} flash is a beat`;
+  const beat = "one beat per flash";
   const bpmTxt = (Math.round(bpm * 10) / 10) % 1 ? fmt(bpm, 1) : fmt(bpm, 0);
   const rate = fmt(1 / p.P, p.P >= 0.01 ? 1 : 0);
   const key = m.kind === "tempo" ? "D" : m.note.replace(/\d/, ""), c = Math.round(m.cents), cents = `${c >= 0 ? "+" : "−"}${Math.abs(c)}`;
