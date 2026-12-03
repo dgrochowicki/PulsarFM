@@ -180,8 +180,26 @@ body:not(.dev) .dev-only { display: none !important; }
   color: rgba(255,255,255,0.4); font: 10px/14px var(--mono); }
 .dunit button[aria-pressed="true"] { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.8); }
 .dtext { margin: 2px 0 0; font-size: 12px; line-height: 17px; color: rgba(255,255,255,0.55); }
-.ddl { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 2px 0 10px; font: 12px/16px var(--mono); }
-.ddl dt { color: rgba(255,255,255,0.5); } .ddl dd { margin: 0; text-align: right; color: #fff; font-variant-numeric: tabular-nums; }
+/* Droga Słońce–L1–Ziemia i pole magnetyczne jako paski: telefon, od 3.12.2026 też komputer. */
+.dcard[data-k="mag"].open > .dh .dv { display: none; } /* Bz jest niżej w kolumnach */
+.dway { padding: 13px; font: 12px/16px var(--mono); }
+.dw-row { display: flex; justify-content: space-between; color: rgba(255,255,255,0.9); }
+.dw-row span:nth-child(2), .dw-foot { color: rgba(255,255,255,0.6); }
+.dw-line { display: flex; align-items: center; gap: 8px; height: 36px; }
+.dw-line i { flex: 0 0 auto; border-radius: 50%; }
+.dw-sun { width: 10px; height: 10px; background: #f7d17a; box-shadow: 0 0 10px #f7d17a; } .dw-earth { width: 6px; height: 6px; background: #7aa2f7; }
+.dw-dots { flex: 1; height: 3px; background: radial-gradient(circle, rgba(255,255,255,0.2) 1.5px, transparent 1.6px) 0 50% / 11px 3px repeat-x; }
+.dw-near { flex: 0 0 22px; }
+.dw-sat { display: flex; color: rgba(255,255,255,0.9); } .dw-sat svg { width: 12px; height: 12px; }
+.dmag { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; font: 12px/16px var(--mono); padding-top: 2px; }
+.dmag > div { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.dm-v { display: flex; justify-content: space-between; color: rgba(255,255,255,0.7); white-space: nowrap; letter-spacing: -0.04em; } .dm-v b { font-weight: 400; color: rgba(255,255,255,0.9); }
+.dm-lr { display: flex; align-items: center; gap: 4px; } .dm-lr small { font-size: 9px; line-height: 4px; color: rgba(255,255,255,0.6); }
+.dm-bar { position: relative; flex: 1 0 auto; min-height: 4px; border-radius: 2px; background: rgba(255,255,255,0.1); flex-basis: 4px; } .dm-lr .dm-bar { flex: 1; }
+.dm-bar i { position: absolute; top: 0; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.5); }
+#mByBar { width: 4px; margin-left: -2px; background: rgba(255,255,255,0.8); }
+.dm-r { color: rgba(255,255,255,0.9); }
+.dmag + .dtext { margin-top: 16px; }
 @media (min-width: 641px) { .m-only { display: none !important; } }
 @media (max-width: 640px) { .d-only { display: none !important; } }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

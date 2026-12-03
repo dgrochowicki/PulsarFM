@@ -182,7 +182,7 @@ function tickLive() {
   $("lbTime").textContent = fresh ? "new data" : lb.dataset.time || "";
   $("sunTime").textContent = fresh ? "new data" : lb.dataset.time ? `${lb.dataset.pre || ""} ${lb.dataset.time}`.trim() : "";
   $("sunLive").classList.toggle("fresh", fresh);
-  if (sunOpen) drawWay();
+  if (dataShown()) drawWay();
 }
 setInterval(tickLive, 1000);
 // Droga wiatru od sondy (L1, 1,5 mln km) do Ziemi, z bieżącej prędkości, licząc od chwili pomiaru. Tylko dla danych na żywo.
@@ -283,8 +283,7 @@ function updateDataPanel(xc) {
   const tv = tempUnit === "C" ? t - 273.15 : t;
   setText("dTemp", Number.isFinite(t) ? (Math.round(tv / 100) * 100).toLocaleString("en-US").replace(/,/g, " ") : "–");
   setText("dTempU", tempUnit === "C" ? "°C" : "K");
-  setText("dBz", fmt(cur.bz, 1)); setText("dBz2", fmt(cur.bz, 1));
-  setText("dBy", fmt(cur.by, 1));
+  setText("dBz", fmt(cur.bz, 1));
   setText("dKp", fmt(cur.kp, 1)); setText("dX", xc.letter);
   $("dBz").style.setProperty("--c", southward() > 0.05 ? mix([238, 240, 246], ROSE, southward()) : "#fff");
   $("dKp").style.setProperty("--c", cur.kp >= 4 ? mix([238, 240, 246], [95, 211, 141], map(cur.kp, 3, 8, 0.3, 1)) : "#fff");

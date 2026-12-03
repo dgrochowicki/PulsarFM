@@ -7,11 +7,11 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=2612031547">
-<link rel="stylesheet" href="css/app.css?v=2612031547">
-<link rel="stylesheet" href="css/desktop.css?v=2612031547">
-<link rel="stylesheet" href="css/map.css?v=2612031547">
-<link rel="stylesheet" href="css/mobile.css?v=2612031547">
+<link rel="stylesheet" href="css/tokens.css?v=2612031551">
+<link rel="stylesheet" href="css/app.css?v=2612031551">
+<link rel="stylesheet" href="css/desktop.css?v=2612031551">
+<link rel="stylesheet" href="css/map.css?v=2612031551">
+<link rel="stylesheet" href="css/mobile.css?v=2612031551">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -49,7 +49,7 @@
     <div class="sun-live" id="sunLive"><span id="sunIco"></span><span id="sunText">Live</span><span id="sunTime"></span></div>
   </div>
   <div class="dpanel" id="dpanel">
-    <section class="dcard dway m-only">
+    <section class="dcard dway">
       <div class="dw-row"><span>Sun</span><span>L1, 1.5 M km</span><span>Earth</span></div>
       <div class="dw-line"><i class="dw-sun"></i><span class="dw-dots"></span><span class="dw-sat" id="dwSat"></span><span class="dw-dots dw-near"></span><i class="dw-earth"></i></div>
       <div class="dw-row dw-foot"><span id="dwAt"></span><span id="dwIn"></span></div>
@@ -75,11 +75,10 @@
     <section class="dcard" data-k="mag">
       <button class="dh" type="button" aria-expanded="false"><span class="dk">Magnetic field</span><span class="dv"><b id="dBz">–</b> nT</span></button>
       <div class="db"><div class="db-in">
-        <div class="dmag m-only">
+        <div class="dmag">
           <div><span class="dm-v">By <b id="mBy">–</b></span><span class="dm-lr"><small>L</small><span class="dm-bar"><i id="mByBar"></i></span><small>R</small></span><span class="dm-r">Stereo</span></div>
           <div><span class="dm-v">Bz <b id="mBz">–</b></span><span class="dm-bar"><i id="mBzBar"></i></span><span class="dm-r">Scale</span></div>
         </div>
-        <dl class="ddl d-only"><dt>Bz · north–south</dt><dd id="dBz2">–</dd><dt>By · east–west</dt><dd id="dBy">–</dd></dl>
         <p class="dtext d-only">Bz below −2 nT turns the scale dark, deepens the bass and builds a drop. By moves the melody left or right.</p>
       </div></div>
     </section>
@@ -195,29 +194,29 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/tone@14.8.49/build/Tone.js"></script>
-<script src="data/sky.js?v=2612031547"></script>
-<script src="data/snap.js?v=2612031547"></script>
-<script src="js/icons.js?v=2612031547"></script>
-<script src="js/hooks.js?v=2612031547"></script>
-<script src="js/pulsars.js?v=2612031547"></script>
-<script src="js/data.js?v=2612031547"></script>
-<script src="js/audio/engine.js?v=2612031547"></script>
-<script src="js/audio/genres.js?v=2612031547"></script>
-<script src="js/audio/player.js?v=2612031547"></script>
-<script src="js/visual/core.js?v=2612031547"></script>
-<script src="js/visual/common.js?v=2612031547"></script>
-<script src="js/visual/ridges.js?v=2612031547"></script>
-<script src="js/visual/waves.js?v=2612031547"></script>
-<script src="js/visual/cymatics.js?v=2612031547"></script>
-<script src="js/visual/marble.js?v=2612031547"></script>
-<script src="js/visual/strings.js?v=2612031547"></script>
-<script src="js/visual/aurora.js?v=2612031547"></script>
-<script src="js/visual/styles.js?v=2612031547"></script>
-<script src="js/map.js?v=2612031547"></script>
-<script src="js/skysphere.js?v=2612031547"></script>
-<script src="js/station.js?v=2612031547"></script>
-<script src="js/playerbar.js?v=2612031547"></script>
-<script src="js/nowplaying.js?v=2612031547"></script>
-<script src="js/ui.js?v=2612031547"></script>
+<script src="data/sky.js?v=2612031551"></script>
+<script src="data/snap.js?v=2612031551"></script>
+<script src="js/icons.js?v=2612031551"></script>
+<script src="js/hooks.js?v=2612031551"></script>
+<script src="js/pulsars.js?v=2612031551"></script>
+<script src="js/data.js?v=2612031551"></script>
+<script src="js/audio/engine.js?v=2612031551"></script>
+<script src="js/audio/genres.js?v=2612031551"></script>
+<script src="js/audio/player.js?v=2612031551"></script>
+<script src="js/visual/core.js?v=2612031551"></script>
+<script src="js/visual/common.js?v=2612031551"></script>
+<script src="js/visual/ridges.js?v=2612031551"></script>
+<script src="js/visual/waves.js?v=2612031551"></script>
+<script src="js/visual/cymatics.js?v=2612031551"></script>
+<script src="js/visual/marble.js?v=2612031551"></script>
+<script src="js/visual/strings.js?v=2612031551"></script>
+<script src="js/visual/aurora.js?v=2612031551"></script>
+<script src="js/visual/styles.js?v=2612031551"></script>
+<script src="js/map.js?v=2612031551"></script>
+<script src="js/skysphere.js?v=2612031551"></script>
+<script src="js/station.js?v=2612031551"></script>
+<script src="js/playerbar.js?v=2612031551"></script>
+<script src="js/nowplaying.js?v=2612031551"></script>
+<script src="js/ui.js?v=2612031551"></script>
 </body>
 </html>
