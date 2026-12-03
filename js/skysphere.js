@@ -15,6 +15,9 @@ const sphCross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2]
 const sphNorm = (a) => { const l = Math.hypot(a[0], a[1], a[2]); return [a[0] / l, a[1] / l, a[2] / l]; };
 const sphEase = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const sphStill = matchMedia("(prefers-reduced-motion: reduce)");
+// Próba (autor, 3.12.2026): ?kula włącza niebo od środka także na komputerze. Tam szerszy kąt i kółko myszy przybliża.
+const SPH_DESK = new URLSearchParams(location.search).has("kula");
+const sphWide = () => innerWidth > 640;
 
 // Raz, przy pierwszym otwarciu mapy na telefonie: shader, tekstura Drogi Mlecznej, gwiazdy jako wektory.
 function sphereInit() {
@@ -72,7 +75,7 @@ void main(){ vec2 p=(gl_FragCoord.xy-C)/K; float t2=dot(p,p);
 
 // Wołane z sizeSky (js/map.js). false = zostaje płaska mapa (komputer, brak WebGL).
 function sphereSize() {
-  const want = innerWidth <= 640 && sphereInit();
+  const want = (innerWidth <= 640 || SPH_DESK) && sphereInit();
   if (!want) {
     if (SPH.on) { // powrót do płaskiej po poszerzeniu okna
       SPH.on = false; SPH.glc.style.display = "none"; sky.style.touchAction = "";
@@ -93,6 +96,7 @@ function sphereSize() {
   SPH.bot = (br && br.height ? br.top : wrap.bottom) - 8 - wrap.top;
   SPH.cy = (SPH.top + SPH.bot) / 2;
   if (!PULSARS[0].mk) makeSkyMarks();
+  if (!SPH.on && sphWide()) SPH.cam.fov = 110;
   if (!SPH.on || !SPH.shown) { SPH.cam.ra = psr.ra; SPH.cam.dec = clamp(psr.dec, -80, 80); SPH.shown = psr; SPH.fly = null; }
   SPH.on = true;
   sphereDraw();
@@ -204,7 +208,7 @@ function sphereFly(p) {
   let dra = p.ra - cam.ra; while (dra > 12) dra -= 24; while (dra < -12) dra += 24;
   const ang = Math.acos(clamp(sphDot(sphV(cam.ra, cam.dec), p.sv), -1, 1)) / RAD;
   cam.vra = cam.vdec = 0;
-  SPH.fly = { t: sphStill.matches ? 1 : 0, d: clamp(0.6 + ang / 120, 0.6, 1.8), ra0: cam.ra, dra, dec0: cam.dec, dec1: clamp(p.dec, -80, 80), fov0: cam.fov, fov1: clamp(cam.fov, 60, 95), up: ang > 40 ? Math.min(50, ang * 0.35) : 0 };
+  SPH.fly = { t: sphStill.matches ? 1 : 0, d: clamp(0.6 + ang / 120, 0.6, 1.8), ra0: cam.ra, dra, dec0: cam.dec, dec1: clamp(p.dec, -80, 80), fov0: cam.fov, fov1: sphWide() ? clamp(cam.fov, 80, 130) : clamp(cam.fov, 60, 95), up: ang > 40 ? Math.min(50, ang * 0.35) : 0 };
   sphereKick();
 }
 // Co klatkę z UI.frame (przez syncSkyMarks): zmiana pulsara z dowolnego miejsca to przelot; włączenie Auto to horyzont.
@@ -240,6 +244,7 @@ function sphereEvents() {
     sphereKick();
   };
   sky.addEventListener("pointerup", up); sky.addEventListener("pointercancel", up);
+  sky.addEventListener("wheel", (e) => { if (!S.on) return; e.preventDefault(); S.fly = null; S.cam.fov = clamp(S.cam.fov * Math.exp(e.deltaY * 0.0015), 35, 150); sphereKick(); }, { passive: false });
 }
 // Stuknięcie: znak razem z podpisem i 44 px wokół; pulsary w kadrze przed strzałkami (autor, 3.12.2026: ciężko było trafić).
 function spherePick(e) {

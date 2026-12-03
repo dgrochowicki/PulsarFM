@@ -10,7 +10,7 @@ function skyPick(e, reach) {
 sky.addEventListener("click", (e) => { if (SPH.on) return; const best = skyPick(e, 40); if (best) selectPulsar(best, true); });
 let skyHover = null;
 if (matchMedia("(hover: hover)").matches) {
-  sky.addEventListener("pointermove", (e) => { skyHover = skyPick(e, 30); sky.style.cursor = skyHover ? "pointer" : "default"; setSkyHover(skyHover); });
+  sky.addEventListener("pointermove", (e) => { skyHover = SPH.on ? (SPH.ptrs.size ? null : spherePick(e)) : skyPick(e, 30); sky.style.cursor = skyHover ? "pointer" : "default"; setSkyHover(skyHover); });
   sky.addEventListener("pointerleave", () => { skyHover = null; setSkyHover(null); });
 }
 // Podpowiedzi: zamiast systemowego dymka z title pokazujemy własny, po krótkiej chwili. Tylko z myszką.
