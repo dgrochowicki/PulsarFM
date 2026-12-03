@@ -173,7 +173,8 @@ function onStep(time) {
   if (s === 0) formBar(time, bar, bs);
   if (FORM.phase === "build" && bar === FORM.at - 1 && s === bs - 4) formGap(time);
   // Cięcie obrazu na ćwierćnutę; gdy ta jest krótsza niż 0,36 s, co drugą (poniżej 3 cięć na sekundę).
-  if (stepCount % (60 / bpmFor(psr) < 0.36 ? 8 : 4) === 0) Tone.Draw.schedule(() => vis.cut(), time);
+  // Szybkie pulsary nie mają bitu: tną przy zmianie akordu (vis.chord) albo, w Veli, przy uderzeniu basu (autor, 3.12.2026).
+  if (!vis.fast && stepCount % (60 / bpmFor(psr) < 0.36 ? 8 : 4) === 0) Tone.Draw.schedule(() => vis.cut(), time);
   G.inst.step(time, s, bar);
   holdMutes();
   stepCount++;

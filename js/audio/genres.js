@@ -299,7 +299,7 @@ const GENRES = {
             const ch = CLOUD[mood()][ci++ % 4].map((h) => F * h);
             pad.releaseAll(t); pad.triggerAttack(ch, t + 0.05, 0.5); E.chord(ch.map((f) => Tone.Frequency(f).toNote()), t);
           }
-          if (fresh || k % 64 === 32) purr.triggerAttackRelease(F * 4, fresh ? 3.5 : 2.6, t, fresh ? 1 : 0.85);
+          if (fresh || k % 64 === 32) { purr.triggerAttackRelease(F * 4, fresh ? 3.5 : 2.6, t, fresh ? 1 : 0.85); Tone.Draw.schedule(() => vis.cut(), t); } // Struny: nowy kadr na basie
           zf.frequency.setValueAtTime(lerp(7000, 11000, E.bright()), t);
           zPan.pan.setValueAtTime(clamp(byPan() + (k % 2 ? 0.6 : -0.6) * (0.6 + Math.random() * 0.4), -1, 1), t);
           zap.triggerAttackRelease(0.005, t, 0.5 + Math.random() * 0.4);

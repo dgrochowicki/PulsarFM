@@ -18,13 +18,13 @@ function resize() {
 const vis = {
   style: "marble", pulses: 0, chordPc: null, beatT: 0, pulseT: 0, flareT: 0, flareLevel: 0, hue: 220, hueTarget: 220, fast: false,
   beat() { this.beatT = 1; },
-  cut() { STR.due = true; }, // uderzenie: nowy kadr w Strunach
+  cut() { STR.due = true; }, // nowy kadr w Strunach: uderzenie (wolne pulsary) albo zmiana akordu i bas w Veli (szybkie)
   mel() { STR.note = true; }, // zabrzmiała nuta melodii z wiatru
   pulse() { this.pulses++; this.pulseT = 1; this.pulseAt = performance.now() / 1000; UI.beat(); },
   note(n) {
     const s = stars[Math.floor(Math.random() * stars.length)]; if (s) s.f = 1;
   },
-  chord(m, chord) { this.chordPc = ((Tone.Frequency(chord[0]).toMidi() % 12) + 12) % 12; this.hueTarget = m === "dark" ? 300 : 220; },
+  chord(m, chord) { if (this.fast) this.cut(); this.chordPc = ((Tone.Frequency(chord[0]).toMidi() % 12) + 12) % 12; this.hueTarget = m === "dark" ? 300 : 220; },
   flare(level) { this.flareT = 1; this.flareLevel = level; RIDGE.flare = Math.max(RIDGE.flare, level); WAVES.flare = Math.max(WAVES.flare, level); CY.kick = 0.03; STR.kick = Math.min(1, level / 4); STR.inv = level >= 3 ? 1 : 0; STR.hit = 1; },
 };
 

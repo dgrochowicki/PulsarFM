@@ -77,7 +77,7 @@ function build(beat) {
 const mask = document.createElement("canvas"), mg = mask.getContext("2d"), ghost = document.createElement("canvas"), gg = ghost.getContext("2d");
 let scene = null, ghostDirty = true;
 function drawMask(cy) {
-  const W = mask.width, H = mask.height, S = Math.max(Math.min(W, H) * 0.5, Math.max(W, H) * 0.36), px = Math.min(W, H) / 560 + 0.25, time = STR.t, age = time - scene.born, drift = Math.min(age, 2.5), wind = map(cur.wind, 300, 800, 0, 1), { hit, kick } = STR, pulse = vis.fast ? 0.3 : vis.pulseT;
+  const W = mask.width, H = mask.height, S = Math.max(Math.min(W, H) * 0.5, Math.max(W, H) * 0.36), px = Math.min(W, H) / 560 + 0.25, time = STR.t, age = time - scene.born, drift = Math.min(age, 2.5) + (vis.fast ? 0.9 * Math.sin(Math.max(0, age - 2.5) * 0.5) : 0), wind = map(cur.wind, 300, 800, 0, 1), { hit, kick } = STR, pulse = vis.fast ? 0.3 : vis.pulseT;
   const sp = lerp(0.5, 1.6, wind), pop = Math.exp(-age * 9), grow = 1 - Math.exp(-age * 26);
   mg.setTransform(1, 0, 0, 1, 0, 0); mg.globalCompositeOperation = "source-over"; mg.fillStyle = "#000"; mg.fillRect(0, 0, W, H);
   // najazd kamery: mocny tuż po cięciu, potem ciągły
@@ -88,7 +88,7 @@ function drawMask(cy) {
     const at = (P, u, k, am) => { const [x, y] = curve(P, u); return [x + rough(u * 14 + s.seed + k) * am + noise(u * 5 + time * 2.2 * sp + k) * 0.03, y + rough(u * 14 + s.seed + 400 + k) * am + noise(u * 5 + 70 + time * 2.2 * sp + k) * 0.03]; };
     const cB = curve(s.B, 0.5), rot = s.spin * (drift * 0.35 * sp + pop * 0.8), cs = Math.cos(rot), sn = Math.sin(rot), ex = 1 + pop * 0.5 + kick * 1.2;
     const end = (w) => { const [x, y] = at(s.B, w, 200, 0.012), dx = x - cB[0], dy = y - cB[1]; return [cB[0] + (dx * cs - dy * sn) * ex + s.mv[0] * drift * 0.3 * sp, cB[1] + (dx * sn + dy * cs) * ex + s.mv[1] * drift * 0.3 * sp]; };
-    const shake = 0.006 + hit * 0.03 + kick * 0.12;
+    const shake = 0.006 + hit * 0.03 + kick * 0.12 + (vis.fast ? 0.01 : 0); // szybki pulsar to ton: struny lekko drżą
     for (const t of s.th) {
       const a = at(s.A, t.u, 0, 0.022), b = end(t.w), dx = b[0] - a[0], dy = b[1] - a[1], g = t.b * Math.min(1, grow * (1.2 + t.d)), x1 = a[0] + dx * g, y1 = a[1] + dy * g;
       const k = t.bend + shake * noise(t.u * 60 + boil) * (t.d > 0.6 ? 1 : 0.25);
