@@ -88,8 +88,9 @@ function sphereSize() {
   SPH.glc.width = Math.round(SW * k); SPH.glc.height = Math.round(SH * k); SPH.glc.style.display = "block";
   // Środek widoku między nazwą u góry a przyciskami na dole.
   SPH.top = document.querySelector(".top").getBoundingClientRect().bottom + 6 - wrap.top;
-  SPH.bot = document.querySelector(".mtop .vseg").getBoundingClientRect().top - 8 - wrap.top; // nad przyciskami na dole
-  SPH.abot = document.querySelector(".mt-r").getBoundingClientRect().top - 8 - wrap.top; // strzałki nad kolumną przycisków po prawej
+  // Dół widoku: górna krawędź odtwarzacza, a bez niego dolna krawędź ekranu (autor, 3.12.2026: znaczniki nad przyciskami wyglądały źle, mapę i tak się przesuwa).
+  const bar = document.querySelector(".bar"), br = bar && getComputedStyle(bar).display !== "none" ? bar.getBoundingClientRect() : null;
+  SPH.bot = (br && br.height ? br.top : wrap.bottom) - 8 - wrap.top;
   SPH.cy = (SPH.top + SPH.bot) / 2;
   if (!PULSARS[0].mk) makeSkyMarks();
   if (!SPH.on || !SPH.shown) { SPH.cam.ra = psr.ra; SPH.cam.dec = clamp(psr.dec, -80, 80); SPH.shown = psr; SPH.fly = null; }
@@ -153,7 +154,7 @@ function sphereDraw() {
 }
 // Strzałki do pulsarów poza kadrem; podpis tylko przy 4 najbliższych kadru. Grający poza kadrem: biała pigułka i wyraźna strzałka (autor, 3.12.2026).
 function sphereArrows(g, B, off, W, H) {
-  const top = SPH.top + 6, bot = Math.min(SPH.bot, SPH.abot ?? SPH.bot) - 6, hw = W / 2 - 14, hh = (bot - top) / 2, my = (top + bot) / 2;
+  const top = SPH.top + 6, bot = SPH.bot - 6, hw = W / 2 - 14, hh = (bot - top) / 2, my = (top + bot) / 2;
   off.sort((a, b) => (b === psr) - (a === psr) || sphDot(b.sv, B.f) - sphDot(a.sv, B.f));
   const placed = []; SPH.arrows = [];
   g.font = "400 10px 'JetBrains Mono', ui-monospace, monospace";
