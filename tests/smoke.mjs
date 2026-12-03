@@ -49,8 +49,14 @@ if (!autoSelection.enabled || !autoSelection.fallback || !autoSelection.selected
   throw new Error("Automatyczny wybór pulsara nie działa z lokalizacją zastępczą.");
 }
 await page.evaluate(() => {
+  const rect = sky.getBoundingClientRect();
+  if (SPH.on) { // telefon: stuknięcie w pulsar widoczny na kuli
+    const p = PULSARS.find((item) => item !== psr && item.sx != null);
+    for (const type of ["pointerdown", "pointerup"]) sky.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, clientX: rect.left + p.sx, clientY: rect.top + p.sy }));
+    return;
+  }
   const p = PULSARS.find((item) => item !== psr);
-  const point = skyXY(p.ra, p.dec), rect = sky.getBoundingClientRect();
+  const point = skyXY(p.ra, p.dec);
   sky.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: rect.left + point.x, clientY: rect.top + point.y }));
 });
 const manualSelection = await page.evaluate(() => document.querySelector("#autoPulsar").getAttribute("aria-pressed") === "false");
@@ -263,7 +269,22 @@ const mapCost = await page.evaluate(async () => {
   STYLES[vis.style] = style; window.renderSkyBase = base;
   return { scene, bases };
 });
-check(mapCost.scene === 0 && mapCost.bases === 1, `koszt mapy: ${JSON.stringify(mapCost)}`);
+// Na telefonie płaskiego tła nie ma (niebo od środka, js/skysphere.js), na komputerze powstaje raz.
+const sphereMap = await page.evaluate(() => SPH.on);
+check(mapCost.scene === 0 && mapCost.bases === (sphereMap ? 0 : 1), `koszt mapy: ${JSON.stringify(mapCost)}`);
+
+// Telefon: niebo od środka. W spoczynku nic się nie rysuje; zmiana pulsara to przelot, który kończy się na nim.
+const sphere = await page.evaluate(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  document.querySelector("#psrBtn").click(); await wait(800);
+  const d0 = SPH.draws; await wait(1000); const idle = SPH.draws - d0;
+  const target = PULSARS.find((p) => p.id === "Vela"); selectPulsar(target); await wait(2600);
+  const f = sphV(SPH.cam.ra, SPH.cam.dec), on = Math.acos(Math.min(1, sphDot(f, target.sv))) / RAD;
+  const shown = getComputedStyle(target.mk.el).visibility, pill = target.mk.el.classList.contains("sel");
+  document.querySelector("#psrBtn").click();
+  return { on: SPH.on, idle, offDeg: +on.toFixed(1), shown, pill };
+});
+check(sphere.on && sphere.idle === 0 && sphere.offDeg < 12 && sphere.shown === "visible" && sphere.pill, `niebo od środka: ${JSON.stringify(sphere)}`);
 await page.click(".mtop [data-view=map]");
 await page.waitForTimeout(600);
 await page.screenshot({ path: join(out, "map.png") });

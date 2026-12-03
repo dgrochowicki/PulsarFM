@@ -96,6 +96,7 @@ function drawSkyData(g, v) {
 }
 
 function sizeSky() {
+  if (sphereSize()) return; // telefon: niebo od środka (js/skysphere.js)
   const wrap = sky.parentElement.getBoundingClientRect();
   SW = wrap.width; SH = wrap.height;
   // Pulsary leżą w pasie do ±55°: ±65° mieści się między nagłówkiem a kartą, reszta nieba idzie pod nie.
@@ -145,7 +146,7 @@ function renderSkyBase(dpr) {
 }
 
 // Podziałka jest w JetBrains Mono: po wczytaniu kroju narysować tło jeszcze raz.
-if (document.fonts) document.fonts.ready.then(() => { if (SW) renderSkyBase(Math.min(window.devicePixelRatio || 1, 2)); });
+if (document.fonts) document.fonts.ready.then(() => { if (SPH.on) sphereDraw(); else if (SW) renderSkyBase(Math.min(window.devicePixelRatio || 1, 2)); });
 
 // Pulsary na mapie (28.11.2026): małe elementy strony nad nieruchomym niebem. Miganie to Web Animations, które przeglądarka
 // liczy sama na karcie graficznej, więc na otwartej mapie nic nie jest rysowane co klatkę (wcześniej Safari grzało komputer).
@@ -187,6 +188,7 @@ function skyMarksRun(on) { for (const p of PULSARS) for (const a of p.mk?.anims 
 function skyBeat() { const a = psr.P >= 0.2 && sheetOpen && psr.mk && psr.mk.anims[0]; if (a) a.currentTime = 0; }
 // Położenie po zmianie rozmiaru; podpis przy prawej krawędzi przechodzi na lewo, żeby się nie uciął.
 function placeSkyMarks() {
+  if (SPH.on) return sphereDraw();
   if (!PULSARS[0].mk) makeSkyMarks();
   for (const p of PULSARS) {
     const q = skyXY(p.ra, p.dec), el = p.mk.el;
@@ -197,7 +199,7 @@ function placeSkyMarks() {
   skySel = psr;
 }
 // Co klatkę na mapie tylko porównanie: zmiana stacji (klik, Auto, Shuffle) przestawia podpisy.
-function syncSkyMarks() { if (skySel !== psr && PULSARS[0].mk) placeSkyMarks(); }
+function syncSkyMarks() { if (SPH.on) return sphereSync(); if (skySel !== psr && PULSARS[0].mk) placeSkyMarks(); }
 function setSkyHover(p) {
   const el = p && p.mk ? p.mk.el : null;
   if (el === skyHoverEl) return;

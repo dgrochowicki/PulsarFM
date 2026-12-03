@@ -15,13 +15,15 @@
 /* Na mapie zostaje odtwarzacz i przyciski; dane pokazują się tak samo jak na obrazie. */
 
 .skywrap { position: absolute; inset: 0; isolation: isolate; }
-#sky { display: block; touch-action: manipulation; cursor: pointer; }
+#sky { position: relative; display: block; touch-action: manipulation; cursor: pointer; } /* nad #skyGl (Droga Mleczna na telefonie) */
 /* Pulsary na mapie: elementy nad niebem, klik i najechanie obsługuje płótno pod spodem. */
 #skyMarks { position: absolute; left: 0; top: 0; pointer-events: none; }
 .pm { position: absolute; left: 0; top: 0; }
 .pm.sel { z-index: 1; }
 .pg { position: absolute; left: -29px; top: -29px; width: 58px; height: 58px; border-radius: 50%; will-change: transform, opacity;
   background: radial-gradient(closest-side, rgba(255,214,140,0.85), rgba(255,214,140,0)); }
+.pg, .pi { scale: var(--dz, 1); } /* telefon: bliższe pulsary większe (js/skysphere.js) */
+#skyGl { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: none; }
 .pi { position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; overflow: visible; }
 .pi circle { fill: #fff4dc; } .pi .ring, .pi path { fill: none; stroke: #fff4dc; stroke-width: 2; stroke-linejoin: round; }
 .pl { position: absolute; left: 15px; top: -10px; white-space: nowrap; color: #fff;

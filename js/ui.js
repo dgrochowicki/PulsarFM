@@ -7,7 +7,7 @@ function skyPick(e, reach) {
   for (const p of PULSARS) { const q = skyXY(p.ra, p.dec), d = Math.hypot(q.x - x, q.y - y); if (d < bd) { bd = d; best = p; } }
   return best;
 }
-sky.addEventListener("click", (e) => { const best = skyPick(e, 40); if (best) selectPulsar(best, true); });
+sky.addEventListener("click", (e) => { if (SPH.on) return; const best = skyPick(e, 40); if (best) selectPulsar(best, true); });
 let skyHover = null;
 if (matchMedia("(hover: hover)").matches) {
   sky.addEventListener("pointermove", (e) => { skyHover = skyPick(e, 30); sky.style.cursor = skyHover ? "pointer" : "default"; setSkyHover(skyHover); });

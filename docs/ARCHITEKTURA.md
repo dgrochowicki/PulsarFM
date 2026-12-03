@@ -44,6 +44,7 @@ Kolejność jak w `index.html`.
 | `js/visual/{ridges,waves,cymatics,marble,strings,aurora}.js` | silnik | style obrazu, każdy w swoim pliku |
 | `js/visual/styles.js` | silnik | lista stylów `STYLES` i ich opisy |
 | `js/map.js` | interfejs | mapa nieba, znaczniki pulsarów (Web Animations), położenie nad horyzontem |
+| `js/skysphere.js` | interfejs | telefon: mapa jako niebo od środka (`SPH`; `sizeSky`, `placeSkyMarks` i `syncSkyMarks` w `map.js` oddają mu pracę, gdy `SPH.on`) |
 | `js/station.js` | interfejs | karta pulsara, wybór pulsara, Auto (geolokalizacja), Shuffle |
 | `js/playerbar.js` | interfejs | odtwarzacz: migająca kropka, słupki widma (`makeSpectrum`/`drawSpectrum`, dowolne płótno), żywa okładka z marmurem (telefon) |
 | `js/nowplaying.js` | interfejs | telefon: karta pulsara „teraz gra” na cały ekran (okładka, opis, fakty, sterowanie, słupki widma) |
