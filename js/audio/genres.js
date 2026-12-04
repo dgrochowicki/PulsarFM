@@ -811,118 +811,110 @@ const GENRES = {
   },
 
   // Geminga (od 4.12.2026, autor: breakcore): 253 błyski na minutę, każdy błysk to ćwierćnuta (tempoFloor 160, bez dzielenia),
-  // na błysku hi-hat. Breaku CC0 nie ma (Amen to cudze nagranie), więc break jest składany z naszych próbek perkusji (te same pliki
-  // co Liquid) i cięty w kodzie: przestawione uderzenia, powtórzona połówka taktu, werbel w trzydziestkach dwójkach z rosnącą
-  // wysokością, wycięta połówka. Ile cięć, mówi gęstość wiatru. Melodia z wiatru na ostrym, przesterowanym syntezatorze,
-  // krótkie nuty, przy dużej gęstości zająknięcia. Pod spodem ciemne tło, przesterowany bas i czysty sub. Co 16 taktów dwa bez breaku.
+  // na błysku hi-hat. Druga wersja (4.12.2026, po odsłuchu autora: „perkusja gubi rytm”, werbel z podjazdem w górę „wryyyt”,
+  // melodia „za wysoko, śmiesznie”, mają być „pady mocne, szybkie”): trzy takty stałego breaku, czwarty to awaria
+  // (przestawione ćwierćnuty, powtórki, werbel w trzydziestkach dwójkach na jednej wysokości). Przy gęstym wietrze albo Bz
+  // na południe awaria trwa dwa takty. Breaku CC0 nie ma (Amen to cudze nagranie), więc break to sam rytm na naszych
+  // próbkach, sklejonych wspólnym brudem: przester, bitcrusher, mały pokój. Mocne krótkie akordy w rytmie breaku,
+  // melodia z wiatru nisko i co drugi błysk, bas długimi nutami. Co 16 taktów dwa bez breaku.
   breakcore: {
-    label: "Breakcore", level: -6, melShift: 4, pulseRole: "Hi-hat", thin: true, tempoFloor: 160, scales: ["aeolian", "phrygian"],
+    label: "Breakcore", level: -6, melShift: 0, pulseRole: "Hi-hat", thin: true, tempoFloor: 160, scales: ["aeolian", "phrygian"],
     make(B) {
-      const kick = vol(sampler({ C2: "dnb-stopa" }, 0.1), -9).connect(B.lim);
-      const snDist = new Tone.Distortion(0.3).connect(B.lim);
-      snDist.wet.value = 0.45;
-      const snare = vol(sampler({ C3: "dnb-werbel-1", D3: "dnb-werbel-2" }, 0.06), -13);
-      snare.connect(snDist); snare.connect(B.rev);
-      const ghost = vol(sampler({ C3: "dnb-ghost" }, 0.04), -16).connect(snDist);
-      const hat = vol(sampler({ C3: "dnb-hat-1", D3: "dnb-hat-2" }, 0.03), -21).connect(B.lim);
-      const ohat = vol(sampler({ C3: "dnb-ohat" }, 0.08), -25).connect(B.lim);
-      // Melodia: gruba piła przez rezonujący filtr, który otwiera się na każdej nucie, i przester. Sucha z przodu, trochę echa.
-      const leadDist = new Tone.Distortion(0.6);
-      leadDist.wet.value = 0.55;
-      const leadEcho = new Tone.Gain(0.35).connect(B.delay);
-      leadDist.connect(B.side(B.lim)); leadDist.connect(leadEcho);
+      // Wspólny tor perkusji: wszystko przez ten sam przester, bitcrusher i krótki pokój, jak jeden zsamplowany break.
+      const dRoom = new Tone.Freeverb({ roomSize: 0.25, dampening: 4000 }).connect(B.lim);
+      dRoom.wet.value = 0.12;
+      const dCrush = new Tone.BitCrusher(10).connect(dRoom);
+      dCrush.wet.value = 0.3;
+      const dDist = new Tone.Distortion(0.25).connect(dCrush);
+      dDist.wet.value = 0.4;
+      const kick = vol(sampler({ C2: "dnb-stopa" }, 0.1), -8).connect(dDist);
+      const snare = vol(sampler({ C3: "dnb-werbel-1", D3: "dnb-werbel-2" }, 0.06), -12).connect(dDist);
+      const ghost = vol(sampler({ C3: "dnb-ghost" }, 0.04), -15).connect(dDist);
+      const hat = vol(sampler({ C3: "dnb-hat-1", D3: "dnb-hat-2" }, 0.03), -22).connect(dDist);
+      const ohat = vol(sampler({ C3: "dnb-ohat" }, 0.08), -26).connect(dDist);
+      // Akordy: mocne, krótkie uderzenia z grubej piły (jak w rave), w rytmie breaku, z pogłosem.
+      const stF = new Tone.Filter({ frequency: 2200, type: "lowpass", rolloff: -24 });
+      stF.connect(B.lim); stF.connect(B.rev);
+      const stab = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 22 }, envelope: { attack: 0.004, decay: 0.22, sustain: 0.15, release: 0.25 } }), -21).connect(stF);
+      // Melodia: nisko, gruba piła przez filtr bez rezonansu, nie piszczy. Echo dla przestrzeni.
+      const melF = new Tone.Filter({ frequency: 1800, type: "lowpass", rolloff: -24 });
+      melF.connect(B.side(B.lim)); melF.connect(new Tone.Gain(0.3).connect(B.delay));
       const lead = vol(new Tone.MonoSynth({
-        oscillator: { type: "fatsawtooth", count: 2, spread: 14 }, filter: { type: "lowpass", Q: 5, rolloff: -24 },
-        envelope: { attack: 0.003, decay: 0.12, sustain: 0.25, release: 0.06 },
-        filterEnvelope: { attack: 0.002, decay: 0.14, sustain: 0.2, release: 0.1, baseFrequency: 420, octaves: 3.6 },
-      }), -22).connect(leadDist);
-      // Bas: przesterowana piła nisko (słychać ją na małych głośnikach) i pod nią czysty sinus.
-      const bDist = new Tone.Distortion(0.5).connect(B.lim);
-      const bF = new Tone.Filter({ frequency: 320, type: "lowpass", rolloff: -24 }).connect(bDist);
-      const bass = vol(new Tone.MonoSynth({ oscillator: { type: "sawtooth" }, filter: { type: "lowpass", frequency: 900 }, envelope: { attack: 0.005, decay: 0.3, sustain: 0.7, release: 0.15 }, filterEnvelope: { baseFrequency: 900, octaves: 0 } }), -21).connect(bF);
-      const sub = vol(new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.008, decay: 0.2, sustain: 0.85, release: 0.15 } }), -12).connect(B.lim);
-      // Tło: ciemny akord z piły za wolnym filtrem, w pogłosie.
-      const padF = new Tone.Filter({ frequency: 700, type: "lowpass", Q: 1.5 }).connect(B.rev);
-      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 24 }, envelope: { attack: 0.8, decay: 1, sustain: 0.7, release: 2.5 } }), -34).connect(padF);
-      const motif = new Motif(16, [4, 11], 0.4);
-      // Breaki (pozycje w szesnastkach). Same rytmy, nie nagrania: kolejność stopa–werbel jak w klasycznych breakach.
-      const BREAKS = [
-        { kick: [0, 10], snare: [4, 12], ghost: [7, 14] },
-        { kick: [0, 2, 10, 11], snare: [4, 7, 9, 12, 15], ghost: [] },
-        { kick: [0, 6, 8], snare: [4, 12, 14], ghost: [3, 11] },
-        { kick: [0, 3, 10], snare: [4, 8, 12], ghost: [6, 15] },
-      ];
+        oscillator: { type: "fatsawtooth", count: 3, spread: 18 }, filter: { type: "lowpass", Q: 1, rolloff: -12 },
+        envelope: { attack: 0.006, decay: 0.3, sustain: 0.5, release: 0.25 },
+        filterEnvelope: { attack: 0.004, decay: 0.3, sustain: 0.4, release: 0.25, baseFrequency: 260, octaves: 2.6 },
+      }), -18).connect(melF);
+      // Bas: długie nuty, czysty sinus i cicha piła nad nim, żeby był słyszalny na małych głośnikach.
+      const bF = new Tone.Filter({ frequency: 260, type: "lowpass", rolloff: -24 }).connect(B.lim);
+      const bass = vol(new Tone.Synth({ oscillator: { type: "fatsawtooth", count: 2, spread: 12 }, envelope: { attack: 0.03, decay: 0.5, sustain: 0.8, release: 0.4 } }), -24).connect(bF);
+      const sub = vol(new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.02, decay: 0.3, sustain: 0.9, release: 0.4 } }), -11).connect(B.lim);
+      const motif = new Motif(16, [0, 7], 0.4);
+      // Szkielet breaku (16 szesnastek na takt): sam rytm, nie nagranie. K stopa, S werbel, g cichy werbel.
+      const KICK = [0, 2, 10, 11], SNARE = [4, 12], GHOST = [7, 9, 14];
+      // Akordy na takt: raz, „i” dwójki, przed trójką.
+      const STABS = [0, 6, 10];
       const prog = [0, 5, 3, 4];
-      const step16 = () => Tone.Time("16n").toSeconds();
-      let chordDeg = prog[0], chop = "none", br = BREAKS[0], drums = true, flash = 0;
+      const sx = () => Tone.Time("16n").toSeconds();
+      let chordDeg = prog[0], drums = true, chaos = false, order = [0, 1, 2, 3], roll = false, flash = 0;
       const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
       const hit = (pos, t, v = 1) => {
-        if (br.kick.includes(pos)) fire(kick, "C2", t, v);
-        if (br.snare.includes(pos)) fire(snare, pos % 8 === 4 ? "C3" : "D3", t, 0.9 * v);
-        if (br.ghost.includes(pos)) fire(ghost, "C3", t, (0.45 + Math.random() * 0.3) * v);
+        if (KICK.includes(pos)) fire(kick, "C2", t, v);
+        if (SNARE.includes(pos)) fire(snare, "C3", t, 0.9 * v);
+        if (GHOST.includes(pos)) fire(ghost, "C3", t, (0.4 + Math.random() * 0.25) * v);
       };
+      const chord = () => chordDegs(chordDeg, 3).map((x) => E.n(x, -1));
       return {
-        mix: { Melodia: lead, "Tło": pad, Bas: bass, "Bas niski": sub, Stopa: kick, Werbel: snare, "Werbel cichy": ghost, "Hi-hat": hat, "Otwarty hi-hat": ohat },
-        nodes: [kick, snDist, snare, ghost, hat, ohat, leadDist, leadEcho, lead, bDist, bF, bass, sub, padF, pad], tun: [lead, bass, sub, pad],
+        mix: { Melodia: lead, Akordy: stab, Bas: bass, "Bas niski": sub, Stopa: kick, Werbel: snare, "Werbel cichy": ghost, "Hi-hat": hat, "Otwarty hi-hat": ohat },
+        nodes: [dRoom, dCrush, dDist, kick, snare, ghost, hat, ohat, stF, stab, melF, lead, bF, bass, sub], tun: [lead, bass, sub, stab],
         step(t, s, bar) {
           const phrase = bar % 16;
-          drums = phrase < 14; // dwa takty oddechu: tło, bas i melodia
-          if (s === 0 && bar % 4 === 0) {
-            const part = (bar / 4) % 4;
-            chordDeg = windChord(part) ?? prog[part];
-            const notes = chordDegs(chordDeg, 3).map((x) => E.n(x, -1));
-            pad.releaseAll(t); pad.triggerAttack(notes, t + 0.01, 0.6); E.chord(notes, t);
-            padF.frequency.rampTo(map(E.bright(), 0, 1, 450, 1400), 3, t);
-          }
-          // Na początku taktu: który break i jakie cięcie. Im gęściej wieje, tym więcej cięć.
+          drums = phrase < 14; // dwa takty oddechu: akord, bas i melodia
           if (s === 0) {
-            const busy = E.busy();
-            br = BREAKS[(bar >> 1) % BREAKS.length];
-            if (Math.random() < 0.25 + busy * 0.4) br = BREAKS[Math.floor(Math.random() * BREAKS.length)];
-            const r = Math.random();
-            chop = r < 0.1 + busy * 0.25 ? "roll" : r < 0.2 + busy * 0.4 ? "repeat" : r < 0.26 + busy * 0.45 ? "cut" : "none";
-            if (phrase === 13) chop = "roll"; // przed oddechem zawsze werbel w górę
+            // Akord i bas co 2 takty, akord z wiatru.
+            if (bar % 2 === 0) {
+              const part = (bar / 2) % 4;
+              chordDeg = windChord(part) ?? prog[part];
+              const n = E.n(chordDeg, -3);
+              sub.triggerAttackRelease(n, sx() * 31, t, 0.9); bass.triggerAttackRelease(n, sx() * 31, t, 0.7);
+              E.chord(chord(), t);
+              stF.frequency.rampTo(map(E.bright(), 0, 1, 1400, 3200), 1, t);
+            }
+            // Awaria: czwarty takt z czterech; przy gęstym wietrze albo Bz na południe trzeci i czwarty.
+            const long = E.busy() > 0.5 || cur.bz < -4;
+            chaos = drums && phrase < 13 && (bar % 4 === 3 || (long && bar % 4 === 2));
+            if (phrase === 13) chaos = true; // przed oddechem zawsze
+            if (chaos) {
+              // Ćwierćnuty breaku w innej kolejności: powtórki i zamiany, raz zawsze zostaje na swoim miejscu.
+              const opts = [[0, 1, 0, 1], [0, 0, 2, 2], [0, 2, 1, 3], [0, 1, 3, 3], [0, 3, 2, 1]];
+              order = opts[Math.floor(Math.random() * opts.length)];
+              roll = Math.random() < 0.5 + E.busy() * 0.3 || phrase === 13;
+            }
             if (drums) Tone.Draw.schedule(() => vis.beat(), t);
           }
           if (drums) {
-            const sx = step16();
-            if (chop === "repeat" && s >= 8) hit(s - 8, t); // druga połówka taktu to powtórzona pierwsza
-            else if (chop === "cut" && s >= 8 && s < 12) { /* wycięte: cisza na pół taktu */ }
-            else if (chop === "roll" && s >= 12) {
-              // Werbel w trzydziestkach dwójkach, każde uderzenie wyżej i głośniej.
-              for (let k = 0; k < 2; k++) {
-                const j = (s - 12) * 2 + k, note = Tone.Frequency("C3").transpose(j * 2).toNote();
-                fire(snare, note, t + k * sx / 2, 0.45 + j * 0.07);
-              }
-            } else hit(s, t);
-            if (s % 4 === 2) fire(ohat, "C3", t, 0.5);
-            // Bas: podstawa akordu na stopie, długi na raz, krótki na pozostałych.
-            if (s === 0 || (br.kick.includes(s) && chop !== "cut")) {
-              const len = s === 0 ? sx * 6 : sx * 2, n = E.n(chordDeg, -3);
-              bass.triggerAttackRelease(n, len, t, 0.8); sub.triggerAttackRelease(n, len, t, 0.9);
-            }
-          } else if (s === 0 && phrase === 14) {
-            const n = E.n(chordDeg, -3);
-            sub.triggerAttackRelease(n, step16() * 8, t, 0.7);
-          }
-          // Melodia ćwierćnutami (na błyskach), fraza na 4 takty: jeden pomiar wiatru na ćwierćnutę.
-          if (s % 4 === 0) {
-            const i = (bar % 4) * 4 + (s >> 2), mel = windMelody(), d = mel ? (mel[i] != null ? 4 + mel[i] : null) : motif.at(i);
+            const q = s >> 2, pos = chaos ? order[q] * 4 + (s & 3) : s;
+            if (chaos && roll && q === 3) {
+              // Werbel w trzydziestkach dwójkach na jednej wysokości, coraz głośniej (bez podjazdu w górę).
+              const j = (s & 3) * 2;
+              fire(snare, "C3", t, 0.4 + j * 0.06); fire(snare, "D3", t + sx() / 2, 0.45 + j * 0.06);
+            } else hit(pos, t);
+            if (s % 4 === 2) fire(ohat, "C3", t, 0.45);
+            // Akordy w rytmie breaku; w awarii idą za przestawionymi ćwierćnutami.
+            if (STABS.includes(pos) && !(chaos && roll && q === 3)) stab.triggerAttackRelease(chord(), sx() * 2, t, pos === 0 ? 0.85 : 0.65);
+          } else if (s === 0 && phrase === 14) stab.triggerAttackRelease(chord(), sx() * 24, t, 0.5); // w oddechu jeden długi akord
+          // Melodia co drugi błysk (ósemka w siatce ćwierćnut), fraza na 8 taktów: jeden pomiar wiatru na nutę.
+          if (s % 8 === 0) {
+            const i = (bar % 8) * 2 + (s >> 3), mel = windMelody(), d = mel ? mel[i] : motif.at(i);
             if (d != null) {
-              const n = E.n(d, 0), v = 0.6 + Math.min(windChange(i) / 12, 1) * 0.35, sx = step16();
-              lead.triggerAttackRelease(n, sx * 1.6, t, v);
-              // Zająknięcie: przy dużej gęstości ta sama nuta jeszcze raz albo dwa w szesnastkach, ciszej.
-              if (E.busy() > 0.35 && Math.random() < E.busy() * 0.5) {
-                lead.triggerAttackRelease(n, sx * 0.6, t + sx * 2, v * 0.7);
-                if (Math.random() < 0.5) lead.triggerAttackRelease(n, sx * 0.6, t + sx * 3, v * 0.55);
-              }
+              const n = E.n(d, -1), v = 0.6 + Math.min(windChange(i) / 12, 1) * 0.3;
+              lead.triggerAttackRelease(n, sx() * 6, t, v);
               E.note(n, t); if (mel) E.mel(i, t, n);
             }
           }
-          if (s === 0 && bar % 4 === 3) motif.mutate(0.5);
+          if (s === 0 && bar % 8 === 7) motif.mutate(0.5);
         },
         // Każdy błysk Gemingi to ćwierćnuta: hi-hat, mocniej na raz.
-        pulse(t) { fire(hat, flash % 2 ? "D3" : "C3", t, flash++ % 4 === 0 ? 0.9 : 0.6); },
+        pulse(t) { fire(hat, flash % 2 ? "D3" : "C3", t, flash++ % 4 === 0 ? 0.85 : 0.55); },
       };
     },
   },
