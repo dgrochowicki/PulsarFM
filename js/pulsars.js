@@ -12,6 +12,9 @@ const PULSARS = [
   // Techno i Deep od 3.12.2026 (autor: 1:1, błysk to puls i tempo): pulsary, które same błyskają w tempie gatunku.
   // Wcześniej grały je Geminga (253/min) i B0950+08 (237/min) z dzieleniem przez 2; czekają na coś innego (CLAUDE.md).
   // Dane z ATNF 2.9.0: P z F0, położenie i odległość z paralaksy (dgb+19).
+  // Breakcore (autor, 4.12.2026): Geminga wraca z własnym gatunkiem, 253 błyski na minutę, każdy błysk to ćwierćnuta, bez dzielenia.
+  { id: "Geminga", genre: "breakcore", name: "Geminga", short: "Geminga", P: 0.237099, ra: 6.565, dec: 17.77,
+    dist: 0.19, desc: "A neutron star in Gemini, bright in gamma rays and X-rays but almost silent in radio. Its name is a pun in Milanese dialect: “gh’è minga”, “it isn’t there”. About 300,000 years old and one of the nearest pulsars." },
   { id: "B0626", genre: "techno", name: "PSR B0626+24", short: "B0626+24", P: 0.476623, ra: 6.4849, dec: 24.26,
     dist: 2.9, desc: "A pulsar in Gemini, a few degrees from Geminga. It turns 126 times a minute, the tempo of a techno track, and is about 3.8 million years old, judging by how slowly its spin winds down." },
   { id: "B0727", genre: "deep", name: "PSR B0727−18", short: "B0727−18", P: 0.510176, ra: 7.4923, dec: -18.61,
