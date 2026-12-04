@@ -19,6 +19,7 @@ Osobny projekt od Aurora Now (`dgrochowicki/Aurora`, prognoza zorzy). Ten sam au
 - Podgląd jako artefakt w Claude blokuje sieć, lokalizację i czujniki. Dlatego aplikacja ma wbudowany zapis prawdziwych pomiarów NOAA z 18.10.2026 (`const SNAP` w `data/snap.js`) i tryb „Burza” z danymi umownymi (tylko pod `?dev`). **Prawdziwe testy z siecią robić lokalnie lub na GitHub Pages.**
 - iPhone: przy włączonym przełączniku wyciszenia Safari wycisza Web Audio.
 - Test dymny: `tests/smoke.mjs` (Playwright), opis niżej.
+- Filmy na YouTube: `node tools/render.mjs --psr B0329 --min 10` renderuje bez okna i bez głośników (dźwięk offline, obraz klatka po klatce) do `renders/`; opis w `docs/ARCHITEKTURA.md`.
 
 ## Źródła danych (obecne)
 

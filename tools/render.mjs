@@ -1,0 +1,213 @@
+// Renderowanie filmu bez okna i bez głośników (pomysł autora, 4.12.2026: nagrania na kanał YouTube).
+//
+//   node tools/render.mjs --psr B0329 --min 1            → renders/B0329-<data>.webm (+ .wav)
+//   opcje: --fps 30  --size 1920x1080  --style marble  --out renders
+//
+// Jak to działa:
+// 1. Ta sama aplikacja w niewidocznej przeglądarce (Google Chrome bez okna; Chromium z Playwrighta nie dekoduje próbek m4a).
+// 2. Dźwięk „bez pośpiechu”: silnik gra do Tone.OfflineContext, więc komputer liczy tyle, ile potrzebuje, i żadne
+//    spóźnienie nie zamieni się w trzask. Wynik: WAV 48 kHz.
+// 3. Obraz klatka po klatce w sztucznym czasie: zdarzenia, które silnik wysyła do obrazu (Tone.Draw: bit, błysk, nuta,
+//    akord), są zapisane w czasie liczenia dźwięku i odtwarzane dokładnie w swoich chwilach, więc obraz idzie równo z muzyką.
+// 4. ffmpeg z Playwrighta koduje obraz do VP9. Nie ma w nim kodera dźwięku, więc gotowy dźwięk przechodzi przez
+//    MediaRecorder (Opus) w tej samej przeglądarce; samo odtwarzanie gotowego pliku nie obciąża komputera.
+// 5. Sklejenie w WebM (VP9 + Opus), który YouTube przyjmuje.
+// Dane: z NOAA na żywo w chwili startu (bez sieci: zapis z 18.10), zamrożone na czas nagrania.
+import { chromium } from "playwright";
+import http from "http";
+import fs from "fs";
+import os from "os";
+import path from "path";
+import { spawn } from "child_process";
+import { fileURLToPath } from "url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i > 0 ? process.argv[i + 1] : d; };
+const PSR = arg("psr", "B0329"), MIN = parseFloat(arg("min", "1")), FPS = parseInt(arg("fps", "30"), 10), STYLE = arg("style", "marble");
+const [VW, VH] = arg("size", "1920x1080").split("x").map(Number);
+const OUT = path.resolve(arg("out", path.join(ROOT, "renders")));
+const DUR = Math.round(MIN * 60);
+const KEEP = parseInt(arg("keep", "0"), 10); // co która klatka zapisać jako JPEG do podglądu (0 = żadna)
+const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
+const base = path.join(OUT, `${PSR}-${STYLE}-${stamp}`);
+fs.mkdirSync(OUT, { recursive: true });
+
+function findFfmpeg() {
+  if (process.env.FFMPEG) return process.env.FFMPEG;
+  const dir = path.join(os.homedir(), "Library/Caches/ms-playwright");
+  const hit = fs.existsSync(dir) && fs.readdirSync(dir).filter((d) => d.startsWith("ffmpeg-")).sort().reverse()
+    .map((d) => path.join(dir, d, "ffmpeg-mac")).find((f) => fs.existsSync(f));
+  if (!hit) throw new Error("Brak ffmpeg (ustaw FFMPEG=ścieżka albo zainstaluj Playwright).");
+  return hit;
+}
+const FF = findFfmpeg();
+const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
+
+// Serwer plików aplikacji.
+const types = { js: "text/javascript", css: "text/css", html: "text/html", json: "application/json", svg: "image/svg+xml", m4a: "audio/mp4", png: "image/png" };
+const srv = http.createServer((q, r) => {
+  let u = decodeURIComponent(q.url.split("?")[0]); if (u === "/") u = "/index.html";
+  const f = path.join(ROOT, u);
+  if (!f.startsWith(ROOT)) { r.writeHead(403); r.end(); return; }
+  fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { "content-type": types[u.split(".").pop()] || "application/octet-stream" }); r.end(d); });
+}).listen(0);
+const PORT = srv.address().port;
+
+// --cpu: WebGL liczony na procesorze (SwiftShader): wolniej, ale bez błędów karty graficznej.
+const gpuArgs = process.argv.includes("--cpu") ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] : [];
+const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--autoplay-policy=no-user-gesture-required", "--mute-audio", ...gpuArgs] });
+const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1 });
+page.on("pageerror", (e) => console.log("BŁĄD STRONY:", e.message));
+await page.addInitScript(() => {
+  localStorage.setItem("pfm.seen", "1");
+  // Tone.Transport, Tone.Draw i Tone.Destination są w Tone 14 przypięte do pierwszego kontekstu. Pośrednik podaje te
+  // z bieżącego kontekstu (offline), a Tone.Draw w czasie nagrania zapisuje zdarzenia obrazu zamiast je wykonywać.
+  window.__events = []; window.__rec = false;
+  const recDraw = { schedule(fn, t) { window.__events.push([t, fn]); return this; }, cancel() { return this; } };
+  let real = null, proxy = null;
+  Object.defineProperty(window, "Tone", {
+    configurable: true,
+    get: () => proxy,
+    set(v) {
+      real = v;
+      proxy = new Proxy(v, { get(t, k) {
+        if (k === "Transport") return t.getContext().transport;
+        if (k === "Draw") return window.__rec ? recDraw : t.getContext().draw;
+        if (k === "Destination") return t.getContext().destination;
+        if (k === "context") return t.getContext();
+        if (k === "start" && window.__rec) return async () => {};
+        return Reflect.get(t, k);
+      } });
+    },
+  });
+});
+await page.goto(`http://localhost:${PORT}/`);
+// Czekamy na dane z NOAA (do 20 s), potem zamrażamy je na czas nagrania.
+await page.waitForFunction(() => typeof mode !== "undefined" && (mode === "live" || onRecording()), null, { timeout: 20000 }).catch(() => {});
+const info = await page.evaluate(([id, style]) => {
+  window.applyLive = () => {}; // dane stoją: obraz i dźwięk liczone z tego samego pomiaru
+  window.frame = () => {};     // pętla klatek aplikacji stoi, klatki rysuje render
+  const p = PULSARS.find((x) => x.id === id);
+  if (!p) throw new Error("Nie ma pulsara " + id);
+  selectPulsar(p);
+  vis.style = style;
+  return { name: p.name, mode, wind: Math.round(cur.wind), measured: document.getElementById("status")?.textContent || "" };
+}, [PSR, STYLE]);
+log(`${info.name}, ${STYLE}, ${DUR} s, ${VW}×${VH} ${FPS} kl./s; dane: ${info.mode}, wiatr ${info.wind} km/s`);
+
+// ---------- 1. Dźwięk offline ----------
+log("dźwięk: liczenie…");
+const audio = await page.evaluate(async (dur) => {
+  window.__rec = true;
+  const ctx = new Tone.OfflineContext(2, dur, 48000);
+  Tone.setContext(ctx);
+  await initAudio();
+  await Tone.loaded();
+  stepCount = 0; schedulePulse(); A.master.volume.value = 0; playing = true;
+  Tone.Transport.start(0);
+  const t0 = performance.now();
+  const buf = (await ctx.render()).get();
+  window.__rec = false;
+  window.__events.sort((a, b) => a[0] - b[0]);
+  // Przeplecione próbki 16-bit do pobrania kawałkami (WAV) i do odtworzenia przez MediaRecorder (Opus).
+  window.__buf = buf;
+  const L = buf.getChannelData(0), R = buf.getChannelData(1), pcm = new Int16Array(L.length * 2);
+  let peak = 0;
+  for (let i = 0; i < L.length; i++) {
+    const l = Math.max(-1, Math.min(1, L[i])), r = Math.max(-1, Math.min(1, R[i]));
+    peak = Math.max(peak, Math.abs(l), Math.abs(r));
+    pcm[2 * i] = l * 32767; pcm[2 * i + 1] = r * 32767;
+  }
+  window.__pcm = new Uint8Array(pcm.buffer);
+  return { bytes: window.__pcm.length, secs: (performance.now() - t0) / 1000, events: window.__events.length, peak };
+}, DUR);
+log(`dźwięk: ${audio.secs.toFixed(1)} s liczenia, szczyt ${(20 * Math.log10(audio.peak || 1e-9)).toFixed(1)} dBFS, ${audio.events} zdarzeń obrazu`);
+
+async function pull(name, total) {
+  const parts = [];
+  for (let off = 0; off < total; off += 4 << 20) {
+    const b64 = await page.evaluate(([n, o]) => {
+      const a = window[n].subarray(o, o + (4 << 20)); let s = "";
+      for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000));
+      return btoa(s);
+    }, [name, off]);
+    parts.push(Buffer.from(b64, "base64"));
+  }
+  return Buffer.concat(parts);
+}
+const pcm = await pull("__pcm", audio.bytes);
+const hdr = Buffer.alloc(44);
+hdr.write("RIFF", 0); hdr.writeUInt32LE(36 + pcm.length, 4); hdr.write("WAVEfmt ", 8); hdr.writeUInt32LE(16, 16);
+hdr.writeUInt16LE(1, 20); hdr.writeUInt16LE(2, 22); hdr.writeUInt32LE(48000, 24); hdr.writeUInt32LE(48000 * 4, 28);
+hdr.writeUInt16LE(4, 32); hdr.writeUInt16LE(16, 34); hdr.write("data", 36); hdr.writeUInt32LE(pcm.length, 40);
+fs.writeFileSync(base + ".wav", Buffer.concat([hdr, pcm]));
+log("dźwięk: zapisany", path.basename(base + ".wav"));
+
+// ---------- 2. Opus przez MediaRecorder (w tle, równolegle z obrazem) ----------
+await page.evaluate(() => {
+  const buf = window.__buf, ac = new AudioContext({ sampleRate: 48000 });
+  const b = ac.createBuffer(2, buf.length, 48000);
+  b.copyToChannel(buf.getChannelData(0), 0); b.copyToChannel(buf.getChannelData(1), 1);
+  const src = ac.createBufferSource(); src.buffer = b;
+  const dest = ac.createMediaStreamDestination(); src.connect(dest);
+  const rec = new MediaRecorder(dest.stream, { mimeType: "audio/webm;codecs=opus", audioBitsPerSecond: 256000 });
+  const chunks = [];
+  rec.ondataavailable = (e) => chunks.push(e.data);
+  window.__opusDone = new Promise((res) => { rec.onstop = async () => { window.__opus = new Uint8Array(await new Blob(chunks).arrayBuffer()); res(window.__opus.length); }; });
+  src.onended = () => setTimeout(() => rec.stop(), 300);
+  ac.resume().then(() => { rec.start(1000); src.start(); });
+});
+
+log("opus: nagrywanie w tle");
+// ---------- 3. Obraz klatka po klatce ----------
+const vidPath = base + ".video.webm";
+const ff = spawn(FF, ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "pipe:0",
+  "-c:v", "libvpx-vp9", "-crf", "20", "-b:v", "0", "-row-mt", "1", "-deadline", "good", "-cpu-used", "4", "-pix_fmt", "yuv420p", vidPath], { stdio: ["pipe", "inherit", "inherit"] });
+let ffDead = false;
+const ffDone = new Promise((res) => ff.on("close", (c) => { ffDead = true; res(c); }));
+await page.evaluate((full) => { window.__full = full; }, process.argv.includes("--full"));
+await page.evaluate(() => {
+  window.__fake = 0;
+  performance.now = () => window.__fake;
+  window.__frames = (from, n, fps) => {
+    const out = [], dt = 1 / fps, ev = window.__events;
+    for (let i = from; i < from + n; i++) {
+      const t = i / fps;
+      window.__fake = t * 1000;
+      while (ev.length && ev[0][0] <= t) { try { ev.shift()[1](); } catch (e) {} }
+      stepData();
+      vis.hue = lerp(vis.hue, vis.hueTarget, 1 - Math.exp(-dt * 0.6));
+      vis.beatT *= Math.exp(-dt * 7);
+      vis.pulseT *= Math.exp(-dt * 6);
+      vis.flareT *= Math.exp(-dt * (vis.flareLevel >= 4 ? 0.7 : 1.4));
+      STYLES[vis.style](dt, t);
+      out.push(document.getElementById("c").toDataURL("image/jpeg", 0.95).slice(23));
+    }
+    return out;
+  };
+  // --full: pełna rozdzielczość shadera (w aplikacji ok. 960 px dla oszczędności, obraz miękki).
+  if (window.__full) window.runShader = (S, dt, speed, set) => { shaderFrame(S, W, H, dt, speed, set); ctx.drawImage(S.c, 0, 0, W, H); };
+});
+log("obraz: start");
+const total = DUR * FPS, BATCH = 8;
+let t0 = Date.now();
+for (let i = 0; i < total; i += BATCH) {
+  const frames = await page.evaluate(([a, n, f]) => window.__frames(a, n, f), [i, Math.min(BATCH, total - i), FPS]);
+  if (ffDead) throw new Error("ffmpeg przerwał kodowanie obrazu");
+  if (KEEP) frames.forEach((f, j) => { if ((i + j) % KEEP === 0) fs.writeFileSync(`${base}-k${String(i + j).padStart(5, "0")}.jpg`, Buffer.from(f, "base64")); });
+  for (const f of frames) if (!ff.stdin.write(Buffer.from(f, "base64"))) await new Promise((r) => ff.stdin.once("drain", r));
+  if ((i / BATCH) % 60 === 0) { const done = i + frames.length, rate = done / ((Date.now() - t0) / 1000); log(`obraz: ${done}/${total} klatek, ${rate.toFixed(1)} kl./s, zostało ok. ${Math.round((total - done) / rate)} s`); }
+}
+ff.stdin.end();
+await ffDone;
+log("obraz: gotowy");
+
+// ---------- 4. Sklejenie ----------
+const opusLen = await page.evaluate(() => window.__opusDone);
+const opus = await pull("__opus", opusLen);
+const audPath = base + ".audio.webm";
+fs.writeFileSync(audPath, opus);
+await new Promise((res) => spawn(FF, ["-hide_banner", "-loglevel", "error", "-y", "-i", vidPath, "-i", audPath, "-map", "0:v", "-map", "1:a", "-c", "copy", "-shortest", base + ".webm"], { stdio: "inherit" }).on("close", res));
+fs.rmSync(vidPath); fs.rmSync(audPath);
+log("gotowe:", base + ".webm");
+await browser.close(); srv.close();

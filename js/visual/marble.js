@@ -27,8 +27,9 @@ void main(){
   float f = fbm(p + 4.*r);
   vec3 col = mix(c0, c1, clamp(f*f*3.2, 0., 1.));
   col = mix(col, c2, clamp(length(q)*q.x*1.1, 0., 1.));
-  col = mix(col, c3, clamp(pow(r.x, 3.)*1.6, 0., 1.));
-  float vein = pow(1. - abs(sin(f*30. + r.y*8.)), 40.);
+  col = mix(col, c3, clamp(pow(max(r.x, 0.), 3.)*1.6, 0., 1.));
+  // max(0.): sin() na karcie graficznej potrafi zwrócić odrobinę ponad 1, a pow() z liczby ujemnej daje czarne kreski (4.12.2026).
+  float vein = pow(max(0., 1. - abs(sin(f*30. + r.y*8.))), 40.);
   col += c3 * vein * (.28 + .5*beat) * smoothstep(.35, .75, f);
   // Bez ziarna (autor, 26.11.2026): losowanie z sin() dawało na GPU paski przesuwające się co klatkę.
   col *= .5 + .85*f + .2*beat + .6*flare;

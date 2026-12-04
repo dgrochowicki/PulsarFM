@@ -88,6 +88,18 @@ Strona do transmisji (`broadcast.html`, jeszcze nie ma) ładuje silnik bez plik�
 
 Na stronie musi być `<canvas id="c">`. Reszta (ramka z danymi, nazwa pulsara) to własny wygląd broadcastu, sterowany hakami. Plan transmisji: `docs/BROADCAST.md`.
 
+## Renderowanie filmów (`tools/render.mjs`, od 4.12.2026)
+
+Film na YouTube bez okna i bez głośników: `node tools/render.mjs --psr B0329 --min 10` zapisuje do `renders/` (w `.gitignore`) plik WebM (VP9 + Opus, YouTube go przyjmuje) i WAV 48 kHz.
+
+- Dźwięk liczy się offline: silnik gra do `Tone.OfflineContext`, więc nic nie może się spóźnić ani zatrzeszczeć. `Tone.Transport`, `Tone.Draw` i `Tone.Destination` są w Tone 14 przypięte do pierwszego kontekstu, dlatego skrypt podmienia globalne `Tone` na pośrednika, który podaje je z bieżącego kontekstu.
+- Zdarzenia obrazu (`Tone.Draw.schedule`: bit, błysk, nuta, akord) są w czasie liczenia dźwięku zapisywane, a potem odtwarzane przy klatkach w sztucznym czasie (`performance.now` podmienione), więc obraz idzie równo z muzyką.
+- Dane: z NOAA w chwili startu (bez sieci zapis z 18.10), zamrożone na czas nagrania (`applyLive` wyłączone).
+- Przeglądarka: Google Chrome bez okna (`channel: "chrome"`), bo Chromium z Playwrighta nie dekoduje próbek m4a.
+- ffmpeg: ten z Playwrighta (tylko VP9, bez kodera dźwięku). Dźwięk do Opus przechodzi przez `MediaRecorder` (odtwarzanie gotowego pliku, bez liczenia). Inny ffmpeg: zmienna `FFMPEG`.
+- Opcje: `--fps 30`, `--size 1920x1080`, `--style marble` (na razie sprawdzony tylko Marmur), `--full` (shader w pełnej rozdzielczości; na karcie graficznej zdarzają się pojedyncze czarne piksele), `--cpu` (WebGL na procesorze: czysto i ostro, ale ok. 1 kl./s), `--keep N` (co N-ta klatka jako JPEG do podglądu).
+- Szybkość (komputer autora, test 4.12.2026): dźwięk liczy się ok. 0,6 czasu nagrania, obraz domyślnie ok. 3,8 kl./s, czyli 10 min filmu w 30 kl./s to ok. 1,5 h; plik ok. 100 MB na minutę (VP9, crf 20).
+
 ## Sprawdzanie zmian w kodzie
 
 - **Wygląd:** `tests/layout.mjs` zapisuje obliczone style i położenie każdego elementu na komputerze i telefonie (mapa, obraz, otwarte dane), bez dźwięku i bez sieci NOAA:
