@@ -19,12 +19,14 @@ function cardFacts(p = psr) {
   } else music.push(["Tempo", `${f.bpm} BPM · ${f.beat}`], ["Key", `${f.key} · ${f.keySub}`]);
   return { star, music, how };
 }
-// Druga nazwa pod nagłówkiem karty, gdy podpis z mapy jej nie zawiera (Terzan 5 to gromada, pulsar to J1748−2446ad; autor, 4.12.2026).
+// Nazwa po wyborze (autor, 4.12.2026): pełna, z „PSR”, bo mówi, że to pulsar, ale musi zawierać podpis z mapy, żeby po kliknięciu
+// nie pojawiła się inna nazwa. Gdy go nie zawiera (Terzan 5 to gromada, pulsar to J1748−2446ad), podpis z mapy, a pełna pod nim jako „or …”.
+const psrTitle = (p = psr) => (p.name.includes(p.short) ? p.name : p.short);
 const akaHTML = (p = psr) => (p.name.includes(p.short) ? "" : `<div class="aka">or ${p.name}</div>`);
 const dlHTML = (rows) => `<dl>${rows.map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join("")}</dl>`;
 function infoHTML(close) {
   const { star, music, how } = cardFacts();
-  return `<div class="info"><div class="handle"></div><div class="dot"></div><div class="info-head"><div><b>${psr.short}</b>${akaHTML()}<div class="tag">${psr.desc}</div></div></div>
+  return `<div class="info"><div class="handle"></div><div class="dot"></div><div class="info-head"><div><b>${psrTitle()}</b>${akaHTML()}<div class="tag">${psr.desc}</div></div></div>
     ${dlHTML([...star, ...music])}
     <div class="how"><span>How it plays</span>${how}</div></div>`;
 }
@@ -32,7 +34,7 @@ function renderCard() {
   const f = psrFacts(psr);
   $("infoPop").innerHTML = infoHTML(true);
   if (typeof renderNowPlaying === "function") renderNowPlaying();
-  $("psrName").textContent = psr.short; // ta sama nazwa co na mapie (autor, 4.12.2026); pełna katalogowa na karcie
+  $("psrName").textContent = psrTitle();
   const g = GENRES[psr.genre];
   const tempo = g.flashes ? `${fmt(1 / psr.P, 1)} flashes/s` : `${f.bpm} BPM`;
   const dTempo = g.flashes ? `${fmt(1 / psr.P, 1)} FLASHES/s` : `${f.bpm} BPM`;
