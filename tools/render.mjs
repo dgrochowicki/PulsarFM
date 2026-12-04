@@ -1,7 +1,9 @@
 // Renderowanie filmu bez okna i bez głośników (pomysł autora, 4.12.2026: nagrania na kanał YouTube).
 //
-//   node tools/render.mjs --psr B0329 --min 1            → renders/B0329-<data>.webm (+ .wav)
-//   opcje: --fps 30  --size 1920x1080  --style marble  --out renders
+//   node tools/render.mjs --psr B0329 --min 1  → folder renders/B0329-marble-<data>/ z plikami:
+//     B0329-marble.webm (film do wgrania), B0329-marble.wav (sam dźwięk), opis.txt (tytuł i opis na YouTube),
+//     miniatura.jpg (klatka na miniaturkę)
+//   opcje: --fps 30  --size 1920x1080  --style marble  --out renders  --thumb 20 (sekunda miniaturki)  --site adres
 //
 // Jak to działa:
 // 1. Ta sama aplikacja w niewidocznej przeglądarce (Google Chrome bez okna; Chromium z Playwrighta nie dekoduje próbek m4a).
@@ -31,8 +33,10 @@ const AUDIO_ONLY = process.argv.includes("--audio-only"), MUTE = arg("mute", "")
 const LUFS = arg("lufs", "-14"); // głośność całego nagrania jak w YouTube (−14 LUFS); --lufs off = surowy wynik silnika
 const KEEP = parseInt(arg("keep", "0"), 10); // co która klatka zapisać jako JPEG do podglądu (0 = żadna)
 const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
-const base = path.join(OUT, `${PSR}-${STYLE}-${stamp}`);
-fs.mkdirSync(OUT, { recursive: true });
+const DIR = path.join(OUT, `${PSR}-${STYLE}-${stamp}`), base = path.join(DIR, `${PSR}-${STYLE}`);
+fs.mkdirSync(DIR, { recursive: true });
+const SITE = arg("site", "dgrochowicki.github.io/PulsarFM"); // po zakupie domeny: psrfm.com
+const THUMB = parseFloat(arg("thumb", String(Math.min(20, DUR / 3)))); // od tej sekundy miniaturka czeka na bit albo błysk
 
 function findFfmpeg() {
   if (process.env.FFMPEG) return process.env.FFMPEG;
@@ -96,9 +100,47 @@ const info = await page.evaluate(([id, style]) => {
   if (!p) throw new Error("Nie ma pulsara " + id);
   selectPulsar(p);
   vis.style = style;
-  return { name: p.name, mode, wind: Math.round(cur.wind), measured: document.getElementById("status")?.textContent || "" };
+  const live = mode === "live" && liveOK && lastLive, g = GENRES[p.genre], f = psrFacts(p);
+  return {
+    name: p.name, title: psrTitle(p), aka: p.name.includes(p.short) ? "" : p.name, desc: p.desc, genre: g.label,
+    tempo: g.flashes ? `flashes ${fmt(1 / p.P, 1)} times a second` : `${f.bpm} BPM, one beat per flash`,
+    per: f.per, dist: lightYears(p.dist), live: !!live, mode,
+    time: live ? lastLive.time.toISOString() : null, craft: live ? lastLive.src : "",
+    wind: target.wind, dens: target.dens, bz: target.bz, kp: target.kp, xray: live && target.xray ? xrayClass(target.xray).letter : "",
+  };
 }, [PSR, STYLE]);
-log(`${info.name}, ${STYLE}, ${DUR} s, ${VW}×${VH} ${FPS} kl./s; dane: ${info.mode}, wiatr ${info.wind} km/s`);
+log(`${info.name}, ${STYLE}, ${DUR} s, ${VW}×${VH} ${FPS} kl./s; dane: ${info.live ? "na żywo" : "zapis z 18.10"}, wiatr ${Math.round(info.wind)} km/s`);
+
+// Opis na YouTube: tylko to, co naprawdę zmierzono w chwili nagrania (dane stoją przez całe nagranie).
+function description(i) {
+  const n = (v, d = 0) => v.toFixed(d).replace("-", "−");
+  const when = i.live ? `${i.time.slice(0, 10)} ${i.time.slice(11, 16)} UTC` : "";
+  const bz = i.bz < -2 ? "southward, the music turns darker" : i.bz > 0 ? "northward" : "near zero";
+  const tags = ["#pulsar", "#spaceweather", "#" + i.genre.toLowerCase().replace(/[^a-z]/g, ""), "#generativemusic", "#spacemusic"];
+  return [
+    `${i.title} · ${i.genre} | music played by the Sun and a pulsar`,
+    "",
+    "----- opis -----",
+    "",
+    `${i.title}${i.aka ? ` (${i.aka})` : ""} plays ${i.genre}: ${i.tempo}. It turns once every ${i.per}, ${i.dist} from us.`,
+    i.desc,
+    "",
+    i.live ? `Space weather during this recording (${when}, measured by ${i.craft || "the NOAA spacecraft"} at L1, 1.5 million km towards the Sun):`
+      : "Space weather in this recording: NOAA measurements recorded on 18 October 2026.",
+    `• Solar wind: ${n(i.wind)} km/s, ${n(i.dens, 1)} protons/cm³`,
+    `• Magnetic field Bz: ${n(i.bz, 1)} nT (${bz})`,
+    `• Kp index: ${n(i.kp, 1)}`,
+    ...(i.xray ? [`• Solar X-rays: class ${i.xray}`] : []),
+    "",
+    "The solar wind writes the melody, its density sets how much is going on, and the magnetic field sets the mood. Nothing is pre-composed and nothing is AI-generated: the music follows rules, and the data is real, from NOAA and the ATNF Pulsar Catalogue.",
+    "",
+    `Pick your own pulsar and listen live: ${SITE}`,
+    "",
+    tags.join(" "),
+    "",
+  ].join("\n");
+}
+fs.writeFileSync(path.join(DIR, "opis.txt"), description(info));
 
 // ---------- 1. Dźwięk offline ----------
 log("dźwięk: liczenie…");
@@ -212,9 +254,33 @@ const ff = spawn(FF, ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2p
   "-c:v", "libvpx-vp9", "-crf", "20", "-b:v", "0", "-row-mt", "1", "-deadline", "good", "-cpu-used", "4", "-pix_fmt", "yuv420p", vidPath], { stdio: ["pipe", "inherit", "inherit"] });
 let ffDead = false;
 const ffDone = new Promise((res) => ff.on("close", (c) => { ffDead = true; res(c); }));
-await page.evaluate((full) => { window.__full = full; }, process.argv.includes("--full"));
+await page.evaluate(([full, th]) => { window.__full = full; window.__thumbAt = th; }, [process.argv.includes("--full"), THUMB]);
 await page.evaluate(() => {
-  window.__fake = 0;
+  // Karta graficzna w Chrome bez okna rysuje czasem w losowym miejscu kropkę ok. 4×2 px prawie czarną (nie NaN z shadera:
+  // strażnik w shaderze jej nie łapie), także przy samym odczycie płótna. Dlatego klatka idzie przez płótno liczone na procesorze
+  // (willReadFrequently). Usterka to ciemny obrys prostokąta ok. 6×4 px: piksel dużo ciemniejszy od sąsiadów 9 px w bok
+  // i 6 px w pionie (wszystkich czterech) dostaje ich średnią.
+  const c2d = document.getElementById("c").getContext("2d");
+  const oc = document.createElement("canvas"), o2d = oc.getContext("2d", { willReadFrequently: true });
+  window.patchDots = () => {
+    const cv = c2d.canvas, w = cv.width, h = cv.height, img = c2d.getImageData(0, 0, w, h), d = img.data, DX = 9, DY = 6;
+    if (oc.width !== w || oc.height !== h) { oc.width = w; oc.height = h; }
+    const lum = (i) => d[i] + d[i + 1] + d[i + 2];
+    let fixed = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      const v = lum(i);
+      if (v > 90) continue;
+      const l = x >= DX ? x - DX : x + DX, r = x < w - DX ? x + DX : x - DX, u = y >= DY ? y - DY : y + DY, b = y < h - DY ? y + DY : y - DY; // przy brzegu sąsiad z drugiej strony
+      const nb = [(y * w + l) * 4, (y * w + r) * 4, (u * w + x) * 4, (b * w + x) * 4];
+      if (nb.some((j) => lum(j) < v * 2.5 + 60)) continue;
+      for (let k = 0; k < 3; k++) d[i + k] = (d[nb[0] + k] + d[nb[1] + k] + d[nb[2] + k] + d[nb[3] + k]) >> 2;
+      fixed++;
+    }
+    o2d.putImageData(img, 0, 0);
+    return oc;
+  };
+  window.__fake = 0; window.__thumb = null;
   performance.now = () => window.__fake;
   window.__frames = (from, n, fps) => {
     const out = [], dt = 1 / fps, ev = window.__events;
@@ -228,7 +294,10 @@ await page.evaluate(() => {
       vis.pulseT *= Math.exp(-dt * 6);
       vis.flareT *= Math.exp(-dt * (vis.flareLevel >= 4 ? 0.7 : 1.4));
       STYLES[vis.style](dt, t);
-      out.push(document.getElementById("c").toDataURL("image/jpeg", 0.95).slice(23));
+      const jpg = patchDots().toDataURL("image/jpeg", 0.95);
+      // Miniaturka: pierwsza klatka po sekundzie THUMB tuż po bicie albo błysku (żyłki rozjaśnione), najpóźniej 4 s później.
+      if (!window.__thumb && t >= window.__thumbAt && (vis.beatT > 0.5 || vis.pulseT > 0.5 || t >= window.__thumbAt + 4)) window.__thumb = jpg.slice(23);
+      out.push(jpg.slice(23));
     }
     return out;
   };
@@ -248,6 +317,8 @@ for (let i = 0; i < total; i += BATCH) {
 ff.stdin.end();
 await ffDone;
 log("obraz: gotowy");
+const thumb = await page.evaluate(() => window.__thumb);
+if (thumb) fs.writeFileSync(path.join(DIR, "miniatura.jpg"), Buffer.from(thumb, "base64"));
 
 // ---------- 4. Sklejenie ----------
 const opusLen = await page.evaluate(() => window.__opusDone);
@@ -256,5 +327,5 @@ const audPath = base + ".audio.webm";
 fs.writeFileSync(audPath, opus);
 await new Promise((res) => spawn(FF, ["-hide_banner", "-loglevel", "error", "-y", "-i", vidPath, "-i", audPath, "-map", "0:v", "-map", "1:a", "-c", "copy", "-shortest", base + ".webm"], { stdio: "inherit" }).on("close", res));
 fs.rmSync(vidPath); fs.rmSync(audPath);
-log("gotowe:", base + ".webm");
+log("gotowe:", DIR);
 await browser.close(); srv.close();

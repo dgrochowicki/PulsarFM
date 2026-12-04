@@ -90,7 +90,8 @@ Na stronie musi być `<canvas id="c">`. Reszta (ramka z danymi, nazwa pulsara) t
 
 ## Renderowanie filmów (`tools/render.mjs`, od 4.12.2026)
 
-Film na YouTube bez okna i bez głośników: `node tools/render.mjs --psr B0329 --min 10` zapisuje do `renders/` (w `.gitignore`) plik WebM (VP9 + Opus, YouTube go przyjmuje) i WAV 48 kHz.
+Film na YouTube bez okna i bez głośników: `node tools/render.mjs --psr B0329 --min 10` zapisuje do `renders/` (w `.gitignore`) folder na każdy film: WebM do wgrania (VP9 + Opus, YouTube go przyjmuje), WAV 48 kHz, `opis.txt` (propozycja tytułu i opis po angielsku: pulsar, gatunek, tempo i to, co naprawdę zmierzono w chwili nagrania, z godziną UTC i nazwą sondy) i `miniatura.jpg` (pierwsza klatka po bicie albo błysku od 20. sekundy, `--thumb N` inna sekunda). Adres w opisie: `--site` (na razie GitHub Pages, po zakupie domeny psrfm.com).
+- Czarne punkty: karta graficzna w Chrome bez okna rysuje czasem, w losowym miejscu, ciemny obrys prostokąta ok. 6×4 px, także przy samym odczycie płótna. Nie jest to NaN z shadera (strażnik go nie łapie). Każda klatka idzie więc przez płótno na procesorze, a `patchDots()` wypełnia takie punkty średnią sąsiadów; w teście 0 punktów na 61 klatkach (wcześniej ok. 2 na klatkę).
 
 - Dźwięk liczy się offline: silnik gra do `Tone.OfflineContext`, więc nic nie może się spóźnić ani zatrzeszczeć. `Tone.Transport`, `Tone.Draw` i `Tone.Destination` są w Tone 14 przypięte do pierwszego kontekstu, dlatego skrypt podmienia globalne `Tone` na pośrednika, który podaje je z bieżącego kontekstu.
 - Zdarzenia obrazu (`Tone.Draw.schedule`: bit, błysk, nuta, akord) są w czasie liczenia dźwięku zapisywane, a potem odtwarzane przy klatkach w sztucznym czasie (`performance.now` podmienione), więc obraz idzie równo z muzyką.

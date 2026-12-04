@@ -27,16 +27,16 @@ void main(){
   float f = fbm(p + 4.*r);
   vec3 col = mix(c0, c1, clamp(f*f*3.2, 0., 1.));
   col = mix(col, c2, clamp(length(q)*q.x*1.1, 0., 1.));
-  col = mix(col, c3, clamp(pow(max(r.x, 0.), 3.)*1.6, 0., 1.));
-  // max(0.): sin() na karcie graficznej potrafi zwrócić odrobinę ponad 1, a pow() z liczby ujemnej daje czarne kreski (4.12.2026).
-  float vein = pow(max(0., 1. - abs(sin(f*30. + r.y*8.))), 40.);
+  col = mix(col, c3, clamp(r.x*r.x*r.x*1.6, 0., 1.));
+  // Bez pow(): pow() z liczby ujemnej, a na karcie graficznej czasem także z zera, daje NaN, czyli czarne piksele (4.12.2026).
+  float v1 = clamp(1. - abs(sin(f*30. + r.y*8.)), 0., 1.), v2 = v1*v1, v8 = v2*v2*v2*v2, vein = v8*v8*v8*v8*v8; // v1^40
   col += c3 * vein * (.28 + .5*beat) * smoothstep(.35, .75, f);
   // Bez ziarna (autor, 26.11.2026): losowanie z sin() dawało na GPU paski przesuwające się co klatkę.
   col *= .5 + .85*f + .2*beat + .6*flare;
   col = smoothstep(0., 1., col*1.08);
   col = mix(col, vec3(dot(col, vec3(.3,.5,.2))) * vec3(1.05,.55,.8), dark*.35);
   col *= 1. - .45*dot(uv, uv);
-  gl_FragColor = vec4(pow(max(col, 0.), vec3(.95)), 1.);
+  gl_FragColor = vec4(pow(max(col, vec3(1e-4)), vec3(.95)), 1.);
 }`;
 // Wspólne dla stylów WebGL: jeden trójkąt na cały ekran, shader liczy każdy piksel. Każdy styl ma swój kontekst.
 function makeShader(frag, names) {
