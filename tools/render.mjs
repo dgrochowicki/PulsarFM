@@ -27,6 +27,8 @@ const PSR = arg("psr", "B0329"), MIN = parseFloat(arg("min", "1")), FPS = parseI
 const [VW, VH] = arg("size", "1920x1080").split("x").map(Number);
 const OUT = path.resolve(arg("out", path.join(ROOT, "renders")));
 const DUR = Math.round(MIN * 60);
+const AUDIO_ONLY = process.argv.includes("--audio-only"), MUTE = arg("mute", "").split(",").filter(Boolean); // do szukania stuków: sam WAV, wybrane warstwy wyciszone
+const LUFS = arg("lufs", "-14"); // głośność całego nagrania jak w YouTube (−14 LUFS); --lufs off = surowy wynik silnika
 const KEEP = parseInt(arg("keep", "0"), 10); // co która klatka zapisać jako JPEG do podglądu (0 = żadna)
 const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
 const base = path.join(OUT, `${PSR}-${STYLE}-${stamp}`);
@@ -58,6 +60,9 @@ const gpuArgs = process.argv.includes("--cpu") ? ["--use-angle=swiftshader", "--
 const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--autoplay-policy=no-user-gesture-required", "--mute-audio", ...gpuArgs] });
 const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1 });
 page.on("pageerror", (e) => console.log("BŁĄD STRONY:", e.message));
+// --seed N: powtarzalne losowanie (ten sam utwór przy tych samych danych), np. do porównań.
+const SEED = parseInt(arg("seed", "0"), 10);
+if (SEED) await page.addInitScript((seed) => { let x = seed >>> 0; Math.random = () => ((x = (x * 1664525 + 1013904223) >>> 0) / 4294967296); }, SEED);
 await page.addInitScript(() => {
   localStorage.setItem("pfm.seen", "1");
   // Tone.Transport, Tone.Draw i Tone.Destination są w Tone 14 przypięte do pierwszego kontekstu. Pośrednik podaje te
@@ -97,13 +102,14 @@ log(`${info.name}, ${STYLE}, ${DUR} s, ${VW}×${VH} ${FPS} kl./s; dane: ${info.m
 
 // ---------- 1. Dźwięk offline ----------
 log("dźwięk: liczenie…");
-const audio = await page.evaluate(async (dur) => {
+const audio = await page.evaluate(async ([dur, mute, lufs]) => {
   window.__rec = true;
   const ctx = new Tone.OfflineContext(2, dur, 48000);
   Tone.setContext(ctx);
   await initAudio();
   await Tone.loaded();
   stepCount = 0; schedulePulse(); A.master.volume.value = 0; playing = true;
+  for (const [key, name, node] of layerEntries()) if (mute.includes(name)) node.output.volume.value = -Infinity;
   Tone.Transport.start(0);
   const t0 = performance.now();
   const buf = (await ctx.render()).get();
@@ -112,6 +118,8 @@ const audio = await page.evaluate(async (dur) => {
   // Przeplecione próbki 16-bit do pobrania kawałkami (WAV) i do odtworzenia przez MediaRecorder (Opus).
   window.__buf = buf;
   const L = buf.getChannelData(0), R = buf.getChannelData(1), pcm = new Int16Array(L.length * 2);
+  const loud = { before: loudness(L, R) };
+  if (lufs !== "off" && Number.isFinite(loud.before)) { gainLimit(L, R, Math.pow(10, (parseFloat(lufs) - loud.before) / 20)); loud.after = loudness(L, R); }
   let peak = 0;
   for (let i = 0; i < L.length; i++) {
     const l = Math.max(-1, Math.min(1, L[i])), r = Math.max(-1, Math.min(1, R[i]));
@@ -119,9 +127,47 @@ const audio = await page.evaluate(async (dur) => {
     pcm[2 * i] = l * 32767; pcm[2 * i + 1] = r * 32767;
   }
   window.__pcm = new Uint8Array(pcm.buffer);
-  return { bytes: window.__pcm.length, secs: (performance.now() - t0) / 1000, events: window.__events.length, peak };
-}, DUR);
-log(`dźwięk: ${audio.secs.toFixed(1)} s liczenia, szczyt ${(20 * Math.log10(audio.peak || 1e-9)).toFixed(1)} dBFS, ${audio.events} zdarzeń obrazu`);
+  return { bytes: window.__pcm.length, secs: (performance.now() - t0) / 1000, events: window.__events.length, peak, loud };
+
+  // Głośność wg ITU-R BS.1770 (LUFS): filtr K (półka + górnoprzepustowy, współczynniki dla 48 kHz), bloki 400 ms co 100 ms, bramki −70 i −10 LU.
+  function loudness(L, R) {
+    const ms = [L, R].map((x) => {
+      const y = new Float32Array(x.length); let a1 = 0, a2 = 0, b1 = 0, b2 = 0, c1 = 0, c2 = 0, d1 = 0, d2 = 0;
+      for (let i = 0; i < x.length; i++) {
+        const v = 1.53512485958697 * x[i] - 2.69169618940638 * a1 + 1.19839281085285 * a2 + 1.69065929318241 * b1 - 0.73248077421585 * b2;
+        a2 = a1; a1 = x[i]; b2 = b1; b1 = v;
+        const w = v - 2 * c1 + c2 + 1.99004745483398 * d1 - 0.99007225036621 * d2;
+        c2 = c1; c1 = v; d2 = d1; d1 = w; y[i] = w * w;
+      }
+      return y;
+    });
+    const blk = 19200, hop = 4800, z = [];
+    for (let s = 0; s + blk <= L.length; s += hop) { let e = 0; for (let i = s; i < s + blk; i++) e += ms[0][i] + ms[1][i]; z.push(e / blk); }
+    const lk = (e) => -0.691 + 10 * Math.log10(e), mean = (a) => a.reduce((p, q) => p + q, 0) / a.length;
+    const g1 = z.filter((e) => lk(e) > -70); if (!g1.length) return -Infinity;
+    const g2 = g1.filter((e) => lk(e) > lk(mean(g1)) - 10);
+    return lk(mean(g2));
+  }
+  // Wzmocnienie i ogranicznik z wyprzedzeniem 5 ms (szczyt −1 dBFS), wspólny dla obu kanałów, powrót 150 ms.
+  function gainLimit(L, R, gain) {
+    const n = L.length, W = 240, ceil = Math.pow(10, -1 / 20), need = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const p = Math.max(Math.abs(L[i]), Math.abs(R[i])) * gain; need[i] = p > ceil ? ceil / p : 1; }
+    const mn = new Float32Array(n), q = []; // minimum z okna [i, i+W) (kolejka monotoniczna)
+    for (let i = n - 1; i >= 0; i--) {
+      while (q.length && need[q[q.length - 1]] >= need[i]) q.pop();
+      q.push(i); if (q[0] >= i + W) q.shift();
+      mn[i] = need[q[0]];
+    }
+    const rel = Math.exp(-1 / (0.15 * 48000)); let sum = 0, g = 1;
+    for (let i = 0; i < n; i++) {
+      sum += mn[i] - (i >= W ? mn[i - W] : 1); // średnia krocząca minimum: obwiednia schodzi płynnie przed szczytem
+      const target = Math.min(mn[i], (sum + W) / W);
+      g = target < g ? target : target + (g - target) * rel;
+      L[i] *= gain * g; R[i] *= gain * g;
+    }
+  }
+}, [DUR, MUTE, LUFS]);
+log(`dźwięk: ${audio.secs.toFixed(1)} s liczenia, szczyt ${(20 * Math.log10(audio.peak || 1e-9)).toFixed(1)} dBFS, głośność ${audio.loud.before.toFixed(1)}${audio.loud.after != null ? " → " + audio.loud.after.toFixed(1) : ""} LUFS, ${audio.events} zdarzeń obrazu`);
 
 async function pull(name, total) {
   const parts = [];
@@ -142,6 +188,7 @@ hdr.writeUInt16LE(1, 20); hdr.writeUInt16LE(2, 22); hdr.writeUInt32LE(48000, 24)
 hdr.writeUInt16LE(4, 32); hdr.writeUInt16LE(16, 34); hdr.write("data", 36); hdr.writeUInt32LE(pcm.length, 40);
 fs.writeFileSync(base + ".wav", Buffer.concat([hdr, pcm]));
 log("dźwięk: zapisany", path.basename(base + ".wav"));
+if (AUDIO_ONLY) { await browser.close(); srv.close(); process.exit(0); }
 
 // ---------- 2. Opus przez MediaRecorder (w tle, równolegle z obrazem) ----------
 await page.evaluate(() => {

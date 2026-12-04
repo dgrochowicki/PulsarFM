@@ -149,7 +149,7 @@ const GENRES = {
             E.note(n, t); if (mel) E.mel(i, t, n);
           }
         },
-        pulse(t) { kick.triggerAttackRelease(E.n(0, -3), "4n", t, 0.8); },
+        pulse(t) { kick.triggerAttack(E.n(0, -3), t, 0.8); }, // bez puszczania: „4n” kończyło się 0,2 ms przed następnym błyskiem i zderzenie obwiedni trzaskało (4.12.2026)
       };
     },
   },

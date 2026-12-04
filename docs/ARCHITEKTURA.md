@@ -98,6 +98,8 @@ Film na YouTube bez okna i bez głośników: `node tools/render.mjs --psr B0329 
 - Przeglądarka: Google Chrome bez okna (`channel: "chrome"`), bo Chromium z Playwrighta nie dekoduje próbek m4a.
 - ffmpeg: ten z Playwrighta (tylko VP9, bez kodera dźwięku). Dźwięk do Opus przechodzi przez `MediaRecorder` (odtwarzanie gotowego pliku, bez liczenia). Inny ffmpeg: zmienna `FFMPEG`.
 - Opcje: `--fps 30`, `--size 1920x1080`, `--style marble` (na razie sprawdzony tylko Marmur), `--full` (shader w pełnej rozdzielczości; na karcie graficznej zdarzają się pojedyncze czarne piksele), `--cpu` (WebGL na procesorze: czysto i ostro, ale ok. 1 kl./s), `--keep N` (co N-ta klatka jako JPEG do podglądu).
+- Głośność: całość jest wzmacniana do −14 LUFS (poziom, do którego YouTube ścisza głośniejsze nagrania; mierzone wg ITU-R BS.1770) z ogranicznikiem z wyprzedzeniem 5 ms na −1 dBFS. Silnik sam gra ok. −20 do −25 LUFS. `--lufs off` zostawia surowy wynik, `--lufs -16` inny cel.
+- Do szukania stuków: `--audio-only` (sam WAV), `--mute "Stopa,Bas"` (warstwy z nazw jak pod `?dev`), `--seed 7` (powtarzalne losowanie, ten sam utwór przy tych samych danych). Tak znaleziony 4.12.2026 trzask Stopy w Ambiencie: `"4n"` kończyło się 0,2 ms przed następnym błyskiem i zderzenie obwiedni dawało skok sygnału; teraz sam atak bez puszczania. Trzaski w Veli, Krabie, J0437 i Terzanie to Impuls (iskra), tak ma być.
 - Szybkość (komputer autora, test 4.12.2026): dźwięk liczy się ok. 0,6 czasu nagrania, obraz domyślnie ok. 3,8 kl./s, czyli 10 min filmu w 30 kl./s to ok. 1,5 h; plik ok. 100 MB na minutę (VP9, crf 20).
 
 ## Sprawdzanie zmian w kodzie
