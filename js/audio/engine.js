@@ -7,7 +7,10 @@
 // Pomiar synchronizacji nut z dźwiękiem pod ?dev (5.12.2026, Safari: nuty w panelu zapalają się za późno): o ile Draw spóźnia się
 // względem czasu dźwięku i ile przeglądarka podaje opóźnienia wyjścia.
 const SYNC = { late: [] };
-const LOOKAHEAD = Number(new URLSearchParams(location.search).get("la")) || 0.5;
+// Cofnięte do domyślnych 0,1 s tego samego dnia (autor: „play/stop działa z opóźnieniem … tak to nie może działać”): 0,5 s naprzód
+// opóźniało Play o pół sekundy. Urywanie było głównie wtedy, gdy na tym samym komputerze szły moje testy, a te liczą się teraz w chmurze.
+// ?la=0.5 włącza dłuższe planowanie do porównania.
+const LOOKAHEAD = Number(new URLSearchParams(location.search).get("la")) || 0.1;
 if (window.Tone) Tone.context.lookAhead = LOOKAHEAD;
 // ---------- Dźwięk: skale, motywy, melodia z wiatru, wspólne E ----------
 // ---------- Dźwięk ----------
