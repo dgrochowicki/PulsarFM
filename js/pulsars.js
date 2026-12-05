@@ -33,6 +33,9 @@ const PULSARS = [
   // Downtempo (autor, 19.11.2026): 63,6 błysku na minutę, każdy błysk to ćwierćnuta. Okres i odległość z ATNF 2.6.0 (zapytanie z 19.11.2026).
   { id: "B0031", genre: "downtempo", name: "PSR B0031−07", short: "B0031−07", P: 0.94295, ra: 0.574, dec: -7.35,
     dist: 1.03, desc: "A pulsar in Cetus, famous for switching off: it often falls silent for a while, and when it shines, its pulses drift across the beam in a few distinct patterns. It turns 64 times a minute." },
+  // Glitch (autor, 5.12.2026, przykład z rolki): 83,6 błysku na minutę, każdy błysk to ćwierćnuta. Dane z ATNF 2.6.1 (P0, RAJD, DECJD, DIST, AGE, odkrycie: Davies i Large 1970).
+  { id: "B1946", genre: "glitch", name: "PSR B1946+35", short: "B1946+35", P: 0.717311, ra: 19.807, dec: 35.67,
+    dist: 7.651, desc: "A pulsar in Cygnus, found at Jodrell Bank in 1970. It lies about 25,000 light years away, deep in the Milky Way, turns almost 84 times a minute and is about 1.6 million years old." },
   // Na mapie zostaje, ale nie gra, dopóki nie ma swojej eksperymentalnej muzyki.
   { id: "J0437", genre: "orbit", name: "PSR J0437−4715", short: "J0437", P: 0.005757452, ra: 4.621, dec: -47.25, orbit: { pb: 5.7410459, t0: 54530.1722 }, // orbita z ATNF: okres w dniach, T0 w MJD
     dist: 0.157, desc: "The nearest and brightest millisecond pulsar, spinning 174 times a second. It circles a white dwarf every 5.7 days and keeps time so precisely that astronomers use it to listen for gravitational waves." },

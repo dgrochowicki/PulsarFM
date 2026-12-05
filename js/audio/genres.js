@@ -810,6 +810,92 @@ const GENRES = {
     },
   },
 
+  // B1946+35 (od 5.12.2026, przykład autora z rolki 17-14-18: „fajny do eksperymentu albo nawet techno”): 83,6 błysku na minutę,
+  // każdy błysk to ćwierćnuta, bez mnożenia. Z analizy nagrania: bardzo głęboki bas (43–54 Hz) uderzeniami z opadającą wysokością,
+  // gęsto i w poprzek taktu (dół liczy się w ósemkach, 167/min), suche krótkie trzaski w górze, stojące zimne tony w środku, które
+  // co jakiś czas przeskakują na inną wysokość; ciemno, powyżej 6 kHz prawie nic. Werbel suchy na 3 (ciężko, inaczej niż hip-hop
+  // i trip-hop na 2 i 4). Błysk to suchy klik na środku.
+  glitch: {
+    label: "Glitch", level: -3, melShift: 2, pulseRole: "Impuls", thin: true, scales: ["aeolian", "phrygian"],
+    make(B) {
+      // Bas: sinus zjeżdżający w dół (jak 808), lekko nasycony, żeby było go słychać także na laptopie; nowe uderzenie ucina poprzednie.
+      const bSat = new Tone.Distortion({ distortion: 0.35, wet: 0.45 }).connect(B.lim);
+      const bF = new Tone.Filter({ type: "lowpass", frequency: 700, rolloff: -24 }).connect(bSat);
+      const boom = vol(new Tone.MembraneSynth({ pitchDecay: 0.14, octaves: 3, oscillator: { type: "sine" }, envelope: { attack: 0.002, decay: 0.65, sustain: 0, release: 0.12 } }), -5).connect(bF);
+      // Werbel: suchy trzask szumu z krótkim tonem, prawie bez pogłosu.
+      const sBus = new Tone.Volume(0).connect(B.lim);
+      const sF = new Tone.Filter({ type: "bandpass", frequency: 1900, Q: 0.9 }).connect(sBus);
+      const snare = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.13, sustain: 0 } }), -15).connect(sF);
+      const sBody = vol(new Tone.MembraneSynth({ pitchDecay: 0.02, octaves: 2, envelope: { attack: 0.001, decay: 0.09, sustain: 0 } }), -20).connect(sBus);
+      // Trzaski: krótkie impulsy szumu i piknięcia w różnych miejscach stereo, ciemne (do 7 kHz), jak glitch.
+      const hPan = new Tone.Panner(0).connect(B.lim);
+      const hF = new Tone.Filter({ type: "bandpass", frequency: 3500, Q: 0.6 }).connect(hPan);
+      const ticks = new Tone.Volume(0).connect(hF);
+      const tick = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.0005, decay: 0.012, sustain: 0 } }), -24).connect(ticks);
+      const blip = vol(new Tone.Synth({ oscillator: { type: "square" }, envelope: { attack: 0.0005, decay: 0.006, sustain: 0, release: 0.002 } }), -36).connect(ticks);
+      // Impuls pulsara: suchy klik na środku, nisko w paśmie trzasków.
+      const clickF = new Tone.Filter({ type: "highpass", frequency: 1200 }).connect(B.lim);
+      const click = vol(new Tone.MembraneSynth({ pitchDecay: 0.004, octaves: 4, envelope: { attack: 0.0005, decay: 0.03, sustain: 0 } }), -17).connect(clickF);
+      // Tło: stojące zimne tony (prawie sinus z nieparzystymi alikwotami), suche, z odrobiną pogłosu; przeskakują z akordem.
+      const tF = new Tone.Filter({ type: "lowpass", frequency: 1300, rolloff: -12 });
+      tF.connect(B.lim); const tRev = new Tone.Gain(0.25).connect(B.rev); tF.connect(tRev);
+      const tones = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "custom", partials: [1, 0, 0.18, 0, 0.06] }, envelope: { attack: 0.04, decay: 0.4, sustain: 0.55, release: 0.5 } }), -27).connect(tF);
+      // Melodia: krótki, szklisty FM, cicho, z echem w tempie po stronie By.
+      const lead = vol(new Tone.FMSynth({ harmonicity: 3, modulationIndex: 5, envelope: { attack: 0.002, decay: 0.2, sustain: 0, release: 0.12 }, modulationEnvelope: { attack: 0.002, decay: 0.07, sustain: 0, release: 0.05 } }), -22);
+      const lF = new Tone.Filter({ type: "lowpass", frequency: 3200 }); lead.connect(lF);
+      lF.connect(B.side(B.lim)); lF.connect(B.side(B.delay));
+      // Bas na takt (szesnastki: pozycja, stopień względem akordu). Zawsze na raz; reszta w poprzek, gęstość wiatru dokłada uderzeń.
+      const BOOM = [[[0, 0], [3, 0], [6, 0], [10, 3]], [[0, 0], [2, 0], [7, 4], [10, 0], [13, -1]], [[0, 0], [6, 0], [8, 3], [11, 0], [14, 4]], [[0, 0], [3, 0], [5, 0], [10, 0], [12, 1], [14, 0]]];
+      const EXTRA = [9, 15, 4, 13];
+      const prog = [0, 1, 5, 3];
+      let chordDeg = 0, held = [];
+      const motif = new Motif(16, [2, 9], 0.35);
+      const hold = (notes, t) => { tones.releaseAll(t); notes.forEach((n) => tones.triggerAttack(n, t, 0.5)); held = notes; E.chord(notes, t); };
+      return {
+        mix: { Melodia: lead, Akordy: tones, Bas: boom, Werbel: { output: sBus }, "Hi-hat": { output: ticks }, Impuls: click },
+        nodes: [bSat, bF, boom, sBus, sF, snare, sBody, hPan, hF, tick, blip, ticks, clickF, click, tF, tRev, tones, lF, lead], tun: [boom],
+        step(t, s, bar) {
+          const six = Tone.Time("16n").toSeconds(), phrase = bar % 16, drop = phrase === 15;
+          // Akord co 2 takty: dwa tony stoją; czasem w połowie przeskakują o stopień, jak w nagraniu.
+          if (s === 0 && bar % 2 === 0) {
+            const part = (bar / 2) % 4;
+            chordDeg = windChord(part) ?? prog[part];
+            hold([E.n(chordDeg, -1), E.n(chordDeg + 4, -1)], t);
+          } else if (s === 8 && chance(0.25 + E.busy() * 0.2)) hold([held[0], E.n(chordDeg + (chance(0.5) ? 2 : 5), -1)], t);
+          if (s === 0) Tone.Draw.schedule(() => vis.beat(), t);
+          if (!drop) {
+            const pat = BOOM[bar % 4], hit = pat.find(([at]) => at === s) || (EXTRA.includes(s) && chance(E.busy() * 0.5) ? [s, 0] : null);
+            if (hit) boom.triggerAttackRelease(E.n(chordDeg + hit[1], -3), six * 3, t, s === 0 ? 1 : 0.8);
+            if (s === 8) { snare.triggerAttackRelease(0.13, t, 0.9); sBody.triggerAttackRelease("D3", 0.08, t, 0.7); }
+            if (s === 14 && bar % 4 === 3 && chance(0.6)) snare.triggerAttackRelease(0.1, t, 0.4);
+            // Trzaski: pojedyncze albo seria w trzydziestodwójkach / trioli, za każdym razem w innym miejscu stereo.
+            if (chance(0.22 + E.busy() * 0.35)) {
+              const n = chance(0.12) ? (chance(0.5) ? 2 : 3) : 1, gap = six / n;
+              for (let k = 0; k < n; k++) {
+                const at = t + k * gap;
+                hPan.pan.setValueAtTime(Math.random() * 1.6 - 0.8, at);
+                if (chance(0.7)) tick.triggerAttackRelease(0.01, at, 0.4 + Math.random() * 0.5);
+                else blip.triggerAttackRelease(1500 + Math.random() * 3000, 0.006, at, 0.6);
+              }
+            }
+          }
+          // Melodia ósemkami: jeden pomiar wiatru na ósemkę, fraza na dwa takty, jak w innych gatunkach.
+          if (s % 2 === 0) {
+            const i = (bar % 2) * 8 + (s >> 1), mel = windMelody(), d = mel ? (mel[i] != null ? 4 + mel[i] : null) : motif.at(i);
+            if (d != null) {
+              const n = E.n(d, 0);
+              lead.triggerAttackRelease(n, six * 1.5, t, 0.45 + Math.min(windChange(i) / 12, 1) * 0.3);
+              E.note(n, t); if (mel) E.mel(i, t, n);
+            }
+          }
+          if (s === 0 && bar % 4 === 3) motif.mutate(0.5);
+        },
+        // Każdy błysk pulsara to ćwierćnuta: suchy klik na środku, mocniej na raz.
+        pulse(t) { click.triggerAttackRelease("A4", 0.02, t, 0.7); },
+      };
+    },
+  },
+
   // B0823+26 (od 5.12.2026): 113,1 błysku na minutę, każdy błysk to ćwierćnuta i stopa. Kierunek autora: Four Tet („Watersynth”,
   // przykład z rolki), bez kopiowania utworu. Ciepła elektronika z żywych brzmień: pętla marimby w długości trzech ćwierćnut na tle
   // czterech (wzór co takt przesuwa się względem stopy i wraca po trzech taktach), melodia z wiatru na wietnamskiej cytrze Dan Tranh,
