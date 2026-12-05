@@ -902,7 +902,7 @@ const GENRES = {
       const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
       // Gitara jak u Gilmoura w „Shine On” (autor, 5.12.2026): kompresor, lekki przester (boost), phaser, chorus, długie echo i pogłos;
       // wibrato włączane na długich nutach, a część długich nut wchodzi bendem (podciągnięciem struny o cały ton).
-      const gtr = vol(sampler({ E3: "gt-gitara-E3", G3: "gt-gitara-G3", B3: "gt-gitara-B3", "C#4": "gt-gitara-Cs4", E4: "gt-gitara-E4", G4: "gt-gitara-G4", B4: "gt-gitara-B4", C5: "gt-gitara-C5", D5: "gt-gitara-D5", F5: "gt-gitara-F5", "G#5": "gt-gitara-Gs5", "A#5": "gt-gitara-As5" }, 1.2), -23); // −12 → −20 dB (autor: głośniejsza od innych pulsarów; z ważeniem A była o 9 dB wyżej), −23 po dodaniu przesteru
+      const gtr = vol(sampler({ E3: "gt-gitara-E3", G3: "gt-gitara-G3", B3: "gt-gitara-B3", "C#4": "gt-gitara-Cs4", E4: "gt-gitara-E4", G4: "gt-gitara-G4", B4: "gt-gitara-B4", C5: "gt-gitara-C5", D5: "gt-gitara-D5", F5: "gt-gitara-F5", "G#5": "gt-gitara-Gs5", "A#5": "gt-gitara-As5" }, 1.2), -21); // −12 → −20 dB (autor: głośniejsza od innych pulsarów; z ważeniem A była o 9 dB wyżej), −23 po dodaniu przesteru
       const comp = new Tone.Compressor({ threshold: -26, ratio: 4, attack: 0.004, release: 0.25 });
       const drive = new Tone.Distortion({ distortion: 0.22, wet: 0.4, oversample: "2x" });
       const phaser = new Tone.Phaser({ frequency: 0.3, octaves: 3, baseFrequency: 450, Q: 4, wet: 0.45 });
@@ -921,6 +921,11 @@ const GENRES = {
         const base = src.playbackRate.value, low = base * 2 ** (-2 / 12);
         src.playbackRate.setValueAtTime(low, t); src.playbackRate.setValueAtTime(low, t + 0.07); src.playbackRate.linearRampToValueAtTime(base, t + 0.33);
       };
+      // Melodia: miękki syntezator (dwa rozstrojone trójkąty, poślizg, łagodny filtr, delikatne wibrato), z echem i pogłosem.
+      const leadVib = new Tone.Vibrato({ frequency: 4.6, depth: 0.04 });
+      leadVib.connect(B.side(B.lim)); leadVib.connect(B.side(B.delay)); leadVib.connect(B.rev);
+      const leadF = new Tone.Filter({ type: "lowpass", frequency: 2000, rolloff: -12 }).connect(leadVib);
+      const lead = vol(new Tone.Synth({ portamento: 0.06, oscillator: { type: "fattriangle", count: 2, spread: 10 }, envelope: { attack: 0.05, decay: 0.4, sustain: 0.65, release: 0.9 } }), -31).connect(leadF); // cicho, pod gitarą (autor)
       // Pad: ciemne, rozstrojone piły za niskim filtrem, który wolno oddycha; wolne wejście i długie wybrzmienie, bez organowego brzmienia.
       const padF = new Tone.Filter({ type: "lowpass", frequency: 520, rolloff: -24, Q: 0.6 });
       const padLfo = new Tone.LFO(0.045, 300, 820).connect(padF.frequency).start();
@@ -946,8 +951,8 @@ const GENRES = {
       const PENTA = [0, 2, 3, 4, 6];
       const snapTo = (deg, set) => { const ok = (x) => set.some((c) => ((x - c) % 7 + 7) % 7 === 0); for (let k = 0; k < 4; k++) { if (ok(deg - k)) return deg - k; if (ok(deg + k)) return deg + k; } return deg; };
       return {
-        mix: { Melodia: gtr, Tło: pad, Bas: bass, Stopa: kick, Werbel: snare, Perkusjonalia: toms, Talerz: ride },
-        nodes: [gtr, comp, drive, phaser, chorus, vib, echo, echoVol, padF, padLfo, padDry, pad, bF, bass, kick, snare, toms, ride, rideRev], tun: [bass],
+        mix: { Melodia: lead, Solo: gtr, Tło: pad, Bas: bass, Stopa: kick, Werbel: snare, Perkusjonalia: toms, Talerz: ride },
+        nodes: [lead, leadF, leadVib, gtr, comp, drive, phaser, chorus, vib, echo, echoVol, padF, padLfo, padDry, pad, bF, bass, kick, snare, toms, ride, rideRev], tun: [bass],
         step(t, s, bar) {
           const q = Tone.Time("4n").toSeconds(), busy = E.busy();
           // Akord co 4 takty: stary wybrzmiewa 7 s, nowy wchodzi przez 4 s, więc przechodzą jeden w drugi.
@@ -978,9 +983,12 @@ const GENRES = {
           // zejście po pentatonice. Pytanie i odpowiedź: fraza z pierwszej połowy wiatru kończy się na kwincie akordu (otwarcie),
           // z drugiej na podstawie (zamknięcie), w tym samym rytmie. Druga para fraz to kulminacja: szczyt wyżej, każdy z bendem.
           if (s === 0 && bar % 4 === 0) {
-            const ph = Math.floor(bar / 4) % 4, answer = ph % 2 === 1, peakUp = ph >= 2 ? 2 : 0;
+            const ph = Math.floor(bar / 4) % 4, answer = ph % 2 === 1, peakUp = ph === 3 ? 2 : 0;
             const mel = windMelody(), base = mel || Array.from({ length: 16 }, (_, k) => motif.at(k));
-            const idx = []; for (let k = answer ? 8 : 0; k < (answer ? 16 : 8); k++) if (base[k] != null) idx.push(k);
+            // Każda fraza bierze swój kawałek wiatru (4 kroki z 16, jak akordy), a gdy w nim nie ma nut, połowę (autor: przez 10 minut
+            // gitara grała te same nuty, bo szczyt był zawsze najwyższą nutą całej połowy).
+            let idx = []; for (let k = ph * 4; k < ph * 4 + 4; k++) if (base[k] != null) idx.push(k);
+            if (!idx.length) for (let k = answer ? 8 : 0; k < (answer ? 16 : 8); k++) if (base[k] != null) idx.push(k);
             if (idx.length) {
               // Drabina pentatoniki: kolejne stopnie skali, które należą do pentatoniki molowej.
               const ladder = []; for (let x = -3; x <= 12; x++) if (PENTA.includes(((x % 7) + 7) % 7)) ladder.push(x);
@@ -990,14 +998,17 @@ const GENRES = {
               const peak = Math.min(Math.max(at(4 + base[peakI]) + peakUp, start + 2), ladder.length - 1);
               const landSet = answer ? [chordDeg] : [chordDeg + 4];
               // Rytm frazy z gęstości wiatru (w ćwierćnutach: początek, rola, długość); odpowiedź ma rytm pytania.
-              if (!answer) shape = E.busy() < 0.08 ? 0 : (base[idx[idx.length - 1]] >= base[startI] ? 1 : 2);
+              // Kształt z przebiegu kawałka wiatru: szczyt na początku = opadający, koniec wyżej niż start = wznoszący, inaczej łuk.
+              if (!answer) shape = E.busy() < 0.08 ? 0 : peakI === startI && idx.length > 1 ? 3 : base[idx[idx.length - 1]] >= base[startI] ? (ph === 0 ? 1 : 4) : 2;
               const SHAPES = [
                 [[0, "P", 3], [3, "d", 1], [4, "L", 12]],
                 [[0, "S", 1.5], [1.5, "u", 0.5], [2, "P", 2], [4, "d", 0.5], [4.5, "d", 0.5], [5, "d", 1], [6, "L", 10]],
                 [[0, "S", 1], [1, "u", 1], [2, "P", 1.5], [3.5, "d", 0.5], [4, "P", 2], [6, "L", 10]],
+                [[0, "P", 1], [1, "d", 0.5], [1.5, "d", 0.5], [2, "d", 1], [3, "P", 2], [5, "d", 1], [6, "L", 10]],
+                [[0, "S", 2], [2, "u", 2], [4, "P", 2], [6, "L", 10]],
               ];
               const ch = base.map((x, k) => (x == null ? null : windChange(k))).filter((x) => x != null).sort((x, y) => x - y);
-              const bendFrom = ph >= 2 ? -1 : ch.length ? ch[Math.floor(ch.length / 2)] : Infinity;
+              const bendFrom = ph === 3 ? -1 : ch.length ? ch[Math.floor(ch.length / 2)] : Infinity;
               let pos = peak;
               vib.depth.cancelScheduledValues(t); vib.depth.setValueAtTime(0, t);
               for (const [off, role, len] of SHAPES[shape]) {
@@ -1016,8 +1027,19 @@ const GENRES = {
                 }
                 vib.depth.setValueAtTime(0, tn);
                 if (longN) { vib.depth.setValueAtTime(0, tn + Math.min(0.6, dur * 0.4)); vib.depth.linearRampToValueAtTime(0.1, tn + Math.min(2, dur * 0.8)); }
-                E.note(n, tn); if (mel && from != null) E.mel(from, tn, n);
+                // Gitara to solo nad danymi: nut w panelu nie zapala, robi to Melodia (syntezator) poniżej.
               }
+            }
+          }
+          // Melodia z wiatru dokładnie jak w panelu (autor: gitara „dograna” nie idzie po nutach, będzie niezrozumiała): miękki
+          // syntezator jak u Ricka Wrighta, cicho, ćwierćnutami, nuta trwa do następnej, z poślizgiem między nutami.
+          if (s % 4 === 0) {
+            const i = (bar % 4) * 4 + (s >> 2), mel = windMelody(), seq = mel || Array.from({ length: 16 }, (_, k) => motif.at(k)), d = seq[i];
+            if (d != null) {
+              let gap = 1; while (gap < 16 && seq[(i + gap) % 16] == null) gap++;
+              const n = E.n(4 + d, 0);
+              lead.triggerAttackRelease(n, Math.min(gap * q * 0.95, 3), t, 0.5 + Math.min(windChange(i) / 12, 1) * 0.3);
+              E.note(n, t); if (mel) E.mel(i, t, n);
             }
           }
           if (s === 0 && bar % 4 === 3) motif.mutate(0.4);
