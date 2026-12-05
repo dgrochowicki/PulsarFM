@@ -62,3 +62,13 @@ Szkice kierunków (poza usuniętymi Liniami pola) są już stylami w przełączn
 ## Rekomendacja
 
 1 albo 2, ewentualnie połączenie: **grzbiety podczas słuchania, słoje jako podsumowanie sesji**. Grzbiety mają najsilniejszą historię i tożsamość, słoje dają coś, czego nie ma nikt: obraz własnej nocy do zachowania.
+
+## Inspiracje od autora (rolki z Instagrama, 5.12.2026)
+
+Nagrania ekranu w `docs/research/odsluch/examples/` (materiały autora, nie commitować). Autor: „szczególnie fajny jest Liquid”.
+
+- **Liquid Acid Visuals** (Steven McFarlane, faworyt autora): gęsta, płynna farba w nasyconych, kwaśnych kolorach (czerwień, pomarańcz, turkus, fiolet), duże plamy z drobnymi kropelkami, jak olej na wodzie pod lampą. Najbliżej naszego Marmuru, ale odważniej: więcej kolorów naraz, ostre granice plam, bąble. Pomysł: wariant Marmuru „Liquid” z tym samym shaderem, paleta pulsara rozszerzona do 5–6 kolorów, ostre progi zamiast miękkich przejść, kropelki (komórki Voronoi) dochodzące z gęstością wiatru, bit rozpycha plamy.
+- **Parallax** (mnaumanndesign): miękkie, świecące grzbiety jedne za drugimi w zieleni i żółci, jak góry we mgle. Bliskie naszym Grzbietom, ale z głębią (paralaksa: bliższe szybsze i jaśniejsze).
+- **Marble Race** (mnaumanndesign): koncentryczne pomarańczowe pierścienie na czerni i kulki, które po nich wędrują. Pomysł: pierścienie to rytm pulsara, kulki to nuty melodii.
+- **Spirala Fibonacciego** (mnaumanndesign): kropki ułożone w spiralę (kąt złoty) na jasnym tle, wolno się obracają. Pomysł: każdy błysk dokłada kropkę, kolor z danych.
+- **ARKESTRA** (rhythmic.visions): czarno-białe, lustrzane, organiczne faktury jak skan tkanki, z ciemnym tunelem w środku. Mroczne, bez koloru.

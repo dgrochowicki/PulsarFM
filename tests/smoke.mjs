@@ -71,7 +71,7 @@ const rms = () => page.evaluate(async () => {
 });
 
 let failed = false;
-for (const id of ["B0329", "B1919", "J2144", "B0626", "B0727", "Vela", "Crab", "J0437", "B2255", "Ter5", "B1706", "B1508", "B0031", "Geminga"]) {
+for (const id of ["B0329", "B1919", "J2144", "B0626", "B0727", "Vela", "Crab", "J0437", "B2255", "Ter5", "B1706", "B1508", "B0031", "B0823"]) {
   await page.evaluate((id) => selectPulsar(PULSARS.find((p) => p.id === id)), id);
   await page.waitForTimeout(4000);
   const r = await rms();

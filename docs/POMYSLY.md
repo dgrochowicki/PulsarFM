@@ -136,6 +136,22 @@ Autor: dodajemy w wolnej chwili, lista otwarta. Zasada: tempo z samych błysków
 
 „Z pamięci” znaczy: sprawdzić okres, położenie i odległość w ATNF przed budowaniem (19.11.2026 katalog nie odpowiadał).
 
+## Przykłady muzyki od autora (rolki z Instagrama, 5.12.2026)
+
+Nagrania w `docs/research/odsluch/examples/` (nie commitować). Tempo zmierzone z nagrań (przybliżone, może być o połowę albo dwa razy za wysokie); okresy pulsarów z ATNF 2.6.1 (zapytanie z 5.12.2026).
+
+| Przykład | Tempo | Pomysł | Pulsar |
+|---|---|---|---|
+| Four Tet – „Watersynth” | ok. 120 | ciepła elektronika z żywych brzmień, pętle w poprzek taktu | **zrobione 5.12.2026**: Folktronica na B0823+26 (0,530661 s, 113,1/min) |
+| tinbas, Cirkle – „Time in Motion” | ok. 144 albo 72 | do rozpoznania | pulsar ok. 0,42 s; z ATNF B0919+06 (0,430632 s, 139,3/min) |
+| Hans Zimmer – „S.T.A.Y.” (Interstellar) | bez bitu | organy, wolne narastanie | B1237+25 (1,382449 s, 43,4/min) albo B0834+06 (1,273775 s, 47,1/min); organy ma już Chorał, trzeba rozróżnić |
+| rhythmic.visions („ARKESTRA”) | ok. 88 | utwór nieznany | – |
+| Steven McFarlane („Liquid Acid Visuals”) | ok. 100 | utwór nieznany | – |
+
+Potwierdzone w ATNF 2.6.1 przy okazji: B2020+28 0,343402 s (174,7/min, kandydat na orkiestrowy breakcore jak Venetian Snares „Hajnal”), B1933+16 0,358745 s, B2016+28 0,557953 s, B0450+55 0,340729 s (176,1/min).
+
+Speedcore i breakcore na Gemindze (4–5.12.2026, pięć wersji) autor odrzucił: „to się nie nadaje jako utwór muzyczny … tam musi być wyrafinowana całość”. Silnik z reguł nie udźwignie gatunków, które stoją na produkcji; lepiej trzymać się muzyki cierpliwej, z powtarzalnym, rozwijającym się motywem.
+
 ## Presety Zebralette 3 jako próbki (rozmowa 20.11.2026)
 
 Autor ma 50 presetów Zebralette 3 (Alessandro Cardinale, „Morpheus”, pliki `.h2p`, lokalnie w `docs/research/`, nie commitować). Barwa oscylatora jest w nieopisanym formacie u-he, więc nie da się ich odtworzyć w Tone.js. Plan: nagrać kilka nut z wybranych presetów w DAW (Zebralette 3 jest darmowy) i podpiąć jak próbki VCSL. Kandydaci: pianina elektryczne (Almost DX EP, Atypical EP, Zebra Wurly) do R&B na B1859+03, pady (Evolving, Soundscape, Drones) zamiast padu w J0437, Peaceful Sonar i Martian Message. Przed publikacją sprawdzić licencję paczki. Autor: „potem”; pomóc krok po kroku z nagraniem.

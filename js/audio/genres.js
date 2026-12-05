@@ -810,7 +810,86 @@ const GENRES = {
     },
   },
 
-  // Geminga (od 4.12.2026): 253 błyski na minutę, każdy błysk to ćwierćnuta (tempoFloor 160, bez dzielenia).
+  // B0823+26 (od 5.12.2026): 113,1 błysku na minutę, każdy błysk to ćwierćnuta i stopa. Kierunek autora: Four Tet („Watersynth”,
+  // przykład z rolki), bez kopiowania utworu. Ciepła elektronika z żywych brzmień: pętla marimby w długości trzech ćwierćnut na tle
+  // czterech (wzór co takt przesuwa się względem stopy i wraca po trzech taktach), melodia z wiatru na wietnamskiej cytrze Dan Tranh,
+  // miękki bas na „i”, shaker szesnastkami ze swingiem, cabasa na „i”, werbel na 2 i 4, ciche ciepłe tło. Utwór się rozwija:
+  // w 32 taktach warstwy wchodzą po kolei (najpierw marimba, shaker i stopa, potem bas i werbel, potem melodia),
+  // a w ostatnich dwóch zostają marimba i melodia. Wszystkie próbki z VCSL (CC0).
+  folk: {
+    label: "Folktronica", melShift: 0, pulseRole: "Stopa", thin: true, scales: ["mixo", "dorian"],
+    make(B) {
+      // Stopa: krótka, okrągła membrana i pod nią bęben ramowy z próbki (żywa faktura).
+      const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.035, octaves: 4, envelope: { attack: 0.001, decay: 0.28, sustain: 0, release: 0.05 } }), -6).connect(B.lim);
+      const frame = vol(sampler({ C2: "folk-beben" }, 0.1), -16).connect(B.lim);
+      const snare = vol(sampler({ C3: "folk-werbel-1", D3: "folk-werbel-2" }, 0.08), -12);
+      snare.connect(B.lim); snare.connect(B.rev);
+      const shaker = vol(sampler({ C3: "folk-shaker-1", D3: "folk-shaker-2" }, 0.04), -15).connect(B.lim);
+      const cabasa = vol(sampler({ C3: "folk-cabasa-1", D3: "folk-cabasa-2" }, 0.04), -18).connect(B.lim);
+      // Marimba: pętla z dźwięków akordu, z echem w tempie.
+      const marimba = vol(sampler({ G3: "folk-marimba-G3", B3: "folk-marimba-B3", F4: "folk-marimba-F4", C5: "folk-marimba-C5", G5: "folk-marimba-G5", B5: "folk-marimba-B5" }, 0.6), -17);
+      marimba.connect(B.lim); marimba.connect(new Tone.Gain(0.35).connect(B.delay));
+      // Melodia: cytra, nuty wybrzmiewają, lekko w pogłosie i w echu.
+      const zither = vol(sampler({ B2: "folk-cytra-B2", "C#3": "folk-cytra-Cs3", "D#3": "folk-cytra-Ds3", "F#3": "folk-cytra-Fs3", "G#3": "folk-cytra-Gs3", B3: "folk-cytra-B3",
+        "C#4": "folk-cytra-Cs4", "D#4": "folk-cytra-Ds4", "F#4": "folk-cytra-Fs4", "G#4": "folk-cytra-Gs4", B4: "folk-cytra-B4", "C#5": "folk-cytra-Cs5", "D#5": "folk-cytra-Ds5",
+        "F#5": "folk-cytra-Fs5", "G#5": "folk-cytra-Gs5", B5: "folk-cytra-B5" }, 1.2), -7);
+      const zSide = B.side(B.lim);
+      zither.connect(zSide); zither.connect(new Tone.Gain(0.3).connect(B.rev)); zither.connect(new Tone.Gain(0.2).connect(B.delay));
+      // Bas: okrągły sinus z odrobiną drugiej harmonicznej.
+      const bass = vol(new Tone.Synth({ oscillator: { type: "custom", partials: [1, 0.25] }, envelope: { attack: 0.01, decay: 0.25, sustain: 0.5, release: 0.12 } }), -13).connect(B.lim);
+      // Tło: ciepły, cichy akord.
+      const padF = new Tone.Filter({ frequency: 900, type: "lowpass" }).connect(B.rev);
+      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsine", count: 3, spread: 20 }, envelope: { attack: 1.5, decay: 1, sustain: 0.7, release: 3 } }), -25).connect(padF);
+      const motif = new Motif(16, [0, 9], 0.4);
+      // Pętla marimby: 12 szesnastek (trzy ćwierćnuty), uderzenia i który dźwięk akordu (stopnie od podstawy).
+      const LOOP = [[0, 0], [2, 4], [3, 7], [6, 4], [8, 9], [10, 7]];
+      const BASS = [[2, 0], [6, 0], [10, 4], [14, 0]]; // na „i”, pozycja i stopień od podstawy akordu
+      const prog = [0, 3, 5, 4];
+      let chordDeg = prog[0], kickOn = true, beat = 0;
+      const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
+      return {
+        mix: { Melodia: zither, Akordy: marimba, "Tło": pad, Bas: bass, Stopa: kick, "Bęben": frame, Werbel: snare, Shaker: shaker, Perkusjonalia: cabasa },
+        nodes: [kick, frame, snare, shaker, cabasa, marimba, zither, zSide, bass, padF, pad], tun: [bass, pad],
+        step(t, s, bar) {
+          const part32 = bar % 32, x = Tone.Time("16n").toSeconds();
+          const full = part32 >= 4, mel = part32 >= 8, breath = part32 >= 30;
+          kickOn = !breath;
+          if (s === 0 && bar % 4 === 0) {
+            const part = (bar / 4) % 4;
+            chordDeg = windChord(part) ?? prog[part];
+            const notes = chordDegs(chordDeg, 3).map((d) => E.n(d, -1));
+            pad.releaseAll(t); pad.triggerAttack(notes, t + 0.02, 0.5); E.chord(notes, t);
+            padF.frequency.rampTo(map(E.bright(), 0, 1, 600, 1600), 3, t);
+          }
+          if (s === 0 && kickOn) Tone.Draw.schedule(() => vis.beat(), t);
+          // Pętla marimby liczona od początku utworu, więc trzy ćwierćnuty idą w poprzek taktu.
+          const k = (bar * 16 + s) % 12, lp = LOOP.find(([at]) => at === k);
+          if (lp) fire(marimba, E.n(chordDeg + lp[1], 0), t, k === 0 ? 0.75 : 0.55 + Math.random() * 0.1);
+          // Shaker szesnastkami ze swingiem, mocniej na „i”; cabasa na „i” od 5. taktu.
+          const sw = s % 2 ? x * 0.22 : 0;
+          if (!breath) fire(shaker, s % 4 === 2 ? "C3" : "D3", t + sw, s % 4 === 2 ? 0.75 : 0.4 + E.busy() * 0.2);
+          if (full && !breath && s % 4 === 2) fire(cabasa, (s >> 2) % 2 ? "D3" : "C3", t, 0.6);
+          if (full && !breath && (s === 4 || s === 12)) fire(snare, s === 12 ? "D3" : "C3", t, 0.75);
+          if (full && !breath && E.busy() > 0.45 && s === 15) fire(snare, "C3", t + sw, 0.25);
+          if (full) { const b = BASS.find(([at]) => at === s); if (b) bass.triggerAttackRelease(E.n(chordDeg + b[1], -2), x * 2.5, t, 0.85); }
+          // Melodia od 9. taktu: nuta z wiatru na ćwierćnutę, fraza na 4 takty.
+          if (mel && s % 4 === 0) {
+            const i = (bar % 4) * 4 + (s >> 2), wm = windMelody(), d = wm ? wm[i] : motif.at(i);
+            if (d != null) {
+              const n = E.n(d, 0);
+              fire(zither, n, t, 0.55 + Math.min(windChange(i) / 12, 1) * 0.35);
+              E.note(n, t); if (wm) E.mel(i, t, n);
+            }
+          }
+          if (s === 0 && bar % 4 === 3) motif.mutate(0.5);
+        },
+        // Każdy błysk to stopa (1:1), pod nią bęben ramowy, mocniej na raz.
+        pulse(t) { if (kickOn) { kick.triggerAttack(E.n(0, -3), t, 0.85); fire(frame, "C2", t, beat % 4 === 0 ? 0.7 : 0.45); } beat++; },
+      };
+    },
+  },
+
+  // Nieużywany od 5.12.2026 (autor: speedcore „nie nadaje się jako utwór”, Geminga zdjęta z mapy). Geminga (od 4.12.2026): 253 błyski na minutę, każdy błysk to ćwierćnuta (tempoFloor 160, bez dzielenia).
   // Czwarta wersja (5.12.2026): speedcore, wzór autora Liza 'N' Eliaz „Voyager” (bez kopiowania). Z pomiaru nagrania autora:
   // stopa na każdej ćwierćnucie jest zarazem basem (klik, zjazd wysokości ze 150 do 50–60 Hz, prawie nie cichnie do następnej),
   // a klimat robią dwie przesterowane niskie syntezy (autor: „rum rum… rum rum…” co dwie ćwierćnuty i wyżej
