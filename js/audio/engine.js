@@ -2,7 +2,10 @@
 // domyślnie tylko 0,1 s naprzód: gdy przeglądarka stanie na dłużej, nuty wypadają albo przychodzą za późno. 0,5 s naprzód (próba: przy 400 ms zatrzymania przeglądarki 2 z 87 szesnastek za późno, przy 0,1 s co trzecia):
 // Play reaguje o tyle później, obraz zostaje zgrany (Tone.Draw liczy według czasu dźwięku). Większego bufora (latencyHint
 // „playback”) nie da się ustawić: wymaga nowego kontekstu, a w Tone 14 Transport, Draw i Destination zostają przy pierwszym.
-if (window.Tone) Tone.context.lookAhead = 0.5;
+// Do porównania w Safari (5.12.2026, autor: od dziś nuty w panelu zapalają się za późno na wszystkich pulsarach): adres z ?la=0.1
+// wraca do domyślnego planowania Tone, żeby sprawdzić ze słuchu, czy to przez 0,5 s.
+const LOOKAHEAD = Number(new URLSearchParams(location.search).get("la")) || 0.5;
+if (window.Tone) Tone.context.lookAhead = LOOKAHEAD;
 // ---------- Dźwięk: skale, motywy, melodia z wiatru, wspólne E ----------
 // ---------- Dźwięk ----------
 // Muzyka nie pochodzi z nagrań ani z modelu AI. To reguły kompozycji: każdy pulsar ma swój gatunek
