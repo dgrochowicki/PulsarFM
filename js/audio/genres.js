@@ -940,7 +940,7 @@ const GENRES = {
       const rideRev = new Tone.Gain(0.2).connect(B.rev); // talerz prawie bez pogłosu (autor: za dużo echa)
       ride.connect(B.lim); ride.connect(rideRev);
       const prog = [0, 5, 3, 4];
-      let chordDeg = 0, beat = 0;
+      let chordDeg = 0, beat = 0, shape = 1;
       const motif = new Motif(16, [2, 9], 0.35);
       // Najbliższy stopień, który należy do zbioru (stopnie liczone modulo 7); przy remisie w dół.
       const PENTA = [0, 2, 3, 4, 6];
@@ -971,38 +971,53 @@ const GENRES = {
               if (bar % 4 === 3 && s >= 12 && s % 2 === 0) fire(toms, s < 14 ? "G3" : "C3", t, 0.6 + (s - 12) * 0.08);
             }
           }
-          // Melodia ćwierćnutami: jeden pomiar wiatru na ćwierćnutę, fraza na 4 takty. Długość nuty to odstęp do następnej:
-          // obok siebie krótko, przed pauzą długo i z wibratem. Autor: w muzyce gitarowej ta sama fraza nie powtarza się tak długo,
-          // więc gitara rozwija temat z wiatru jak gitarzysta (nuty dalej z danych, zmienia się sposób grania), w cyklu 4 fraz (około 44 s):
-          // 1) temat; 2) temat z przejściami: w pauzie przed nutą krótka nuta sąsiednia, która do niej prowadzi;
-          // 3) temat od końca; 4) temat o tercję wyżej, kulminacja, więcej bendów.
-          if (s % 4 === 0) {
-            const i = (bar % 4) * 4 + (s >> 2), mel = windMelody(), ph = Math.floor(bar / 4) % 4;
-            const base = mel || Array.from({ length: 16 }, (_, k) => motif.at(k));
-            const src = (k) => (ph === 2 ? 15 - k : k); // skąd w temacie pochodzi krok (do podświetlenia nut)
-            const seq = base.map((_, k) => { const d = base[src(k)]; return d == null ? null : ph === 3 ? d + 2 : d; });
-            let d = seq[i], pass = false;
-            // Bend z wiatru (autor): dostaje go długa nuta tam, gdzie wiatr zmienił się mocniej niż przy połowie nut frazy
-            // (w kulminacji: niż przy jednej czwartej).
-            const ch = base.map((x, k) => (x == null ? null : windChange(k))).filter((x) => x != null).sort((x, y) => x - y);
-            const bendFrom = ch.length ? ch[Math.floor(ch.length * (ph === 3 ? 0.25 : 0.5))] : Infinity;
-            if (d == null && ph === 1 && i < 15 && seq[i + 1] != null && seq.slice(0, i).some((x) => x != null)) {
-              const prev = seq.slice(0, i).reverse().find((x) => x != null);
-              d = seq[i + 1] + (prev > seq[i + 1] ? 1 : -1); pass = true;
-            }
-            if (d != null) {
-              let gap = 1;
-              while (!pass && gap < 16 && seq[(i + gap) % 16] == null) gap++;
-              // Gilmour gra z pentatoniki molowej (1, b3, 4, 5, b7), a długie nuty kładzie na dźwiękach akordu: kierunek melodii
-              // zostaje z wiatru, ale nuta przesuwa się do najbliższego takiego dźwięku (autor, 5.12.2026: melodia była chaotyczna).
-              const long = gap >= 2, dur = long ? Math.min(gap * q, 8) : q * 0.7;
-              const n = E.n(snapTo(4 + d, long ? [chordDeg, chordDeg + 2, chordDeg + 4] : PENTA), 0);
-              const v = (pass ? 0.4 : 0.55) + Math.min(windChange(src(i)) / 12, 1) * 0.3;
-              // Najpierw start, potem bend, na końcu puszczenie: triggerRelease od razu zdejmuje źródło z _activeSources.
-              if (gtr.loaded) { gtr.triggerAttack(n, t, v); if (long && !pass && windChange(src(i)) >= bendFrom) bend(n, t); gtr.triggerRelease(n, t + dur); }
+          // Melodia (autor, 5.12.2026, wersja 1 na próbę: „wiatr daje szkielet, gitarzysta resztę”). Nuty prosto z wiatru brzmiały
+          // jak odczyt danych, nie jak gitarzysta. Teraz cała fraza (4 takty) planuje się na jej początku: gra 2 takty, ostatnia nuta
+          // trzyma się przez 2 takty ciszy z wibratem. Z wiatru: nuta startowa (pierwsza nuta), szczyt (najwyższa), ich miejsca do
+          // podświetlenia i bend na szczycie (gdy wiatr zmienił się tam mocno). Reszta to frazowanie: podejście, bend na szczyt,
+          // zejście po pentatonice. Pytanie i odpowiedź: fraza z pierwszej połowy wiatru kończy się na kwincie akordu (otwarcie),
+          // z drugiej na podstawie (zamknięcie), w tym samym rytmie. Druga para fraz to kulminacja: szczyt wyżej, każdy z bendem.
+          if (s === 0 && bar % 4 === 0) {
+            const ph = Math.floor(bar / 4) % 4, answer = ph % 2 === 1, peakUp = ph >= 2 ? 2 : 0;
+            const mel = windMelody(), base = mel || Array.from({ length: 16 }, (_, k) => motif.at(k));
+            const idx = []; for (let k = answer ? 8 : 0; k < (answer ? 16 : 8); k++) if (base[k] != null) idx.push(k);
+            if (idx.length) {
+              // Drabina pentatoniki: kolejne stopnie skali, które należą do pentatoniki molowej.
+              const ladder = []; for (let x = -3; x <= 12; x++) if (PENTA.includes(((x % 7) + 7) % 7)) ladder.push(x);
+              const at = (deg) => { let k = 0; while (k < ladder.length - 1 && ladder[k + 1] <= deg) k++; return k; };
+              const startI = idx[0], peakI = idx.reduce((m, k) => (base[k] > base[m] ? k : m), idx[0]);
+              const start = at(4 + base[startI]);
+              const peak = Math.min(Math.max(at(4 + base[peakI]) + peakUp, start + 2), ladder.length - 1);
+              const landSet = answer ? [chordDeg] : [chordDeg + 4];
+              // Rytm frazy z gęstości wiatru (w ćwierćnutach: początek, rola, długość); odpowiedź ma rytm pytania.
+              if (!answer) shape = E.busy() < 0.08 ? 0 : (base[idx[idx.length - 1]] >= base[startI] ? 1 : 2);
+              const SHAPES = [
+                [[0, "P", 3], [3, "d", 1], [4, "L", 12]],
+                [[0, "S", 1.5], [1.5, "u", 0.5], [2, "P", 2], [4, "d", 0.5], [4.5, "d", 0.5], [5, "d", 1], [6, "L", 10]],
+                [[0, "S", 1], [1, "u", 1], [2, "P", 1.5], [3.5, "d", 0.5], [4, "P", 2], [6, "L", 10]],
+              ];
+              const ch = base.map((x, k) => (x == null ? null : windChange(k))).filter((x) => x != null).sort((x, y) => x - y);
+              const bendFrom = ph >= 2 ? -1 : ch.length ? ch[Math.floor(ch.length / 2)] : Infinity;
+              let pos = peak;
               vib.depth.cancelScheduledValues(t); vib.depth.setValueAtTime(0, t);
-              if (long) { vib.depth.setValueAtTime(0, t + Math.min(0.6, dur * 0.4)); vib.depth.linearRampToValueAtTime(0.1, t + Math.min(2, dur * 0.8)); }
-              E.note(n, t); if (mel && !pass) E.mel(src(i), t, n);
+              for (const [off, role, len] of SHAPES[shape]) {
+                let deg, from = null;
+                if (role === "S") { pos = start; deg = ladder[pos]; from = startI; }
+                else if (role === "u") { pos = Math.round((start + peak) / 2); if (pos === start) pos = start + 1; deg = ladder[Math.min(pos, peak - 1)]; }
+                else if (role === "P") { pos = peak; deg = ladder[pos]; from = peakI; }
+                else if (role === "d") { pos = Math.max(pos - 1, 0); deg = ladder[pos]; }
+                else deg = snapTo(ladder[Math.max(pos - 1, 0)], landSet);
+                const tn = t + off * q, dur = Math.min(len * q, 8), n = E.n(deg, -1), longN = len >= 2; // rejestr jak w „Shine On”: szczyty około G4–D5
+                const v = 0.5 + Math.min(windChange(from ?? peakI) / 12, 1) * 0.3 + (role === "P" ? 0.08 : 0);
+                if (gtr.loaded) {
+                  gtr.triggerAttack(n, tn, v);
+                  if (role === "P" && windChange(peakI) >= bendFrom) bend(n, tn);
+                  gtr.triggerRelease(n, tn + dur);
+                }
+                vib.depth.setValueAtTime(0, tn);
+                if (longN) { vib.depth.setValueAtTime(0, tn + Math.min(0.6, dur * 0.4)); vib.depth.linearRampToValueAtTime(0.1, tn + Math.min(2, dur * 0.8)); }
+                E.note(n, tn); if (mel && from != null) E.mel(from, tn, n);
+              }
             }
           }
           if (s === 0 && bar % 4 === 3) motif.mutate(0.4);
