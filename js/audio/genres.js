@@ -829,32 +829,40 @@ const GENRES = {
       // Terkot: suche uderzenia w rant werbla (próbka rimshotu), w szesnastkach i szybkich seriach, każde w innym miejscu stereo.
       const rPan = new Tone.Panner(0).connect(B.lim);
       const rim = vol(sampler({ C3: "th-rim" }, 0.1), -13).connect(rPan);
-      // Organy: wybrzmienie jak z rejestrów (sinusy na alikwotach), lekkie vibrato; narastają przez 4 takty i wracają cicho z nowym akordem.
-      const oF = new Tone.Filter({ type: "lowpass", frequency: 800, rolloff: -12 });
+      // Tło narastające (autor, v2: „mniej organowe, kościelne, ale sam zamysł fajny”): rozstrojone piły zamiast alikwotów organów,
+      // bez vibrato, filtr z lekkim rezonansem otwiera się razem z narastaniem; akord rozłożony szeroko i nisko (kwinta pod spodem, pryma, kwinta, nona).
+      const oF = new Tone.Filter({ type: "lowpass", frequency: 500, rolloff: -24, Q: 1.6 });
       oF.connect(B.lim); const oRev = new Tone.Gain(0.3).connect(B.rev); oF.connect(oRev);
-      const oVib = new Tone.Vibrato(5.5, 0.06).connect(oF);
-      const swell = new Tone.Volume(-18).connect(oVib);
-      const organ = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "custom", partials: [1, 0.8, 0.5, 0.45, 0, 0.3, 0, 0.25] }, envelope: { attack: 0.08, decay: 0.2, sustain: 0.9, release: 0.8 } }), -15).connect(swell);
+      const swell = new Tone.Volume(-60).connect(oF);
+      const organ = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 22 }, envelope: { attack: 0.08, decay: 0.2, sustain: 0.9, release: 0.1 } }), -21).connect(swell);
       // Melodia: krótkie wysokie uderzenia jednego klawisza syntezatora (kwadrat z szybko zamykanym filtrem), z echem w tempie.
       const stab = vol(new Tone.MonoSynth({ oscillator: { type: "square" }, filter: { type: "lowpass", Q: 2, rolloff: -24 }, envelope: { attack: 0.001, decay: 0.09, sustain: 0, release: 0.05 }, filterEnvelope: { attack: 0.001, decay: 0.07, sustain: 0, release: 0.05, baseFrequency: 900, octaves: 2.5 } }), -11);
       stab.connect(B.side(B.lim)); stab.connect(B.side(B.delay));
       const prog = [0, 5, 3, 4];
-      let chordDeg = 0;
+      let chordDeg = 0, padNext = 0, padEnd = 0, padPart = 0;
       const motif = new Motif(16, [2, 9], 0.35);
       const rimHit = (at, v) => { rPan.pan.setValueAtTime(Math.random() * 1.2 - 0.6, at); fire(rim, ["C3", "C3", "D3", "A#2"][Math.floor(Math.random() * 4)], at, v); };
       return {
         mix: { Melodia: stab, Akordy: organ, Stopa: { output: kBus }, Perkusjonalia: rim },
-        nodes: [kBus, kSat, kF, kHit, boom, rPan, rim, oF, oRev, oVib, swell, organ, stab], tun: [boom, organ, stab],
+        nodes: [kBus, kSat, kF, kHit, boom, rPan, rim, oF, oRev, swell, organ, stab], tun: [boom, organ, stab],
         step(t, s, bar) {
-          const six = Tone.Time("16n").toSeconds(), bar4 = Tone.Time("1m").toSeconds() * 4, drop = bar % 16 === 15;
-          // Organy: nowy akord co 4 takty, od cicha i ciemno do pełna i jasno (narastanie przez całą pętlę).
+          const six = Tone.Time("16n").toSeconds(), barS = Tone.Time("1m").toSeconds(), drop = bar % 16 === 15;
+          // Tło: akord z wiatru narasta od ciszy i ciemno do pełna i jasno, urywa się, a po nim takt ciszy. Zwykle 3 takty narastania,
+          // czasem 7; czasem cisza trwa 5 taktów zamiast jednego (autor: „trzymać czasem dłużej w ciszy, jak się urywa”).
           if (s === 0 && bar % 4 === 0) {
-            chordDeg = windChord((bar / 4) % 4) ?? prog[(bar / 4) % 4];
-            const notes = [E.n(chordDeg, -1), E.n(chordDeg + 2, -1), E.n(chordDeg + 4, -1), E.n(chordDeg + 7, -1)];
-            organ.releaseAll(t); notes.forEach((n) => organ.triggerAttack(n, t + 0.01, 0.6));
-            swell.volume.cancelScheduledValues(t); swell.volume.setValueAtTime(-18, t); swell.volume.linearRampToValueAtTime(0, t + bar4 * 0.95);
-            oF.frequency.cancelScheduledValues(t); oF.frequency.setValueAtTime(600, t); oF.frequency.exponentialRampToValueAtTime(3200, t + bar4 * 0.95);
-            E.chord(notes, t);
+            const part = padPart++ % 4, deg = windChord(part) ?? prog[part];
+            if (bar >= padEnd) chordDeg = deg; // bas zmienia akord razem z tłem; w ciszy po urwaniu idzie dalej sam
+            if (bar >= padNext) {
+              const len = chance(0.35) ? 8 : 4, rise = (len - 1) * barS, cut = t + rise;
+              padEnd = bar + len; padNext = padEnd + (chance(0.3) ? 4 : 0);
+              const notes = [E.n(chordDeg - 3, -1), E.n(chordDeg, -1), E.n(chordDeg + 4, -1), E.n(chordDeg + 8, -1)]; // autor: „lekko obniżyć”
+              organ.releaseAll(t); notes.forEach((n) => organ.triggerAttack(n, t + 0.01, 0.6));
+              const v = swell.volume, f = oF.frequency;
+              v.cancelScheduledValues(t); v.setValueAtTime(-30, t); v.linearRampToValueAtTime(0, cut); v.linearRampToValueAtTime(-60, cut + 0.05);
+              f.cancelScheduledValues(t); f.setValueAtTime(350, t); f.exponentialRampToValueAtTime(2600, cut);
+              organ.releaseAll(cut + 0.06);
+              E.chord(notes, t);
+            }
           }
           if (s === 0) Tone.Draw.schedule(() => vis.beat(), t);
           // Odbicie stopy: krótki, cichszy „boom” szesnastkę po raz, jak w przykładzie; po trójce od gęstości wiatru.
