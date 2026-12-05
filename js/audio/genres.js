@@ -817,14 +817,17 @@ const GENRES = {
   // „trrrrrryrrrry…”, drgające ok. 17 razy na sekundę). Pomysł autora: na „trrrr” wolna melodia, ale w rytmie, a ściany z naszych nut.
   // Stąd: stopa na każdym błysku, strojona do podstawy akordu; Bas „rum rum” co dwa błyski; Melodia to „trrrr”: nuta z wiatru
   // co dwa błyski, pocięta na szesnastki (16,9 na sekundę); Tło: przesterowany akord z wiatru, przysiada pod stopą.
-  // Co 16 taktów dwa bez stopy (melodia i tło zostają), w drugim werbel szesnastkami coraz głośniej, na jednej wysokości.
+  // Co 16 taktów dwa bez stopy (melodia i akordy zostają), w drugim werbel szesnastkami coraz głośniej, na jednej wysokości.
   breakcore: {
-    label: "Speedcore", level: -4, melShift: 0, pulseRole: "Stopa", thin: true, tempoFloor: 160, scales: ["aeolian", "phrygian"],
+    label: "Speedcore", level: -7, melShift: 0, pulseRole: "Stopa", thin: true, tempoFloor: 160, scales: ["phrygian", "phrygian"],
     make(B) {
       // Stopa jak przesterowana 909: membrana ze zjazdem wysokości, mocny przester, bez puszczania (sam atak, jak w Ambiencie).
       const kF = new Tone.Filter({ frequency: 14000, type: "lowpass" }).connect(B.lim);
-      const kDist = new Tone.Distortion({ distortion: 0.85, oversample: "2x" }).connect(kF);
-      const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.045, octaves: 2.2, envelope: { attack: 0.001, decay: 0.4, sustain: 0, release: 0.01 } }), -15).connect(kDist);
+      const kDist = new Tone.Distortion({ distortion: 0.95, oversample: "2x" }).connect(kF);
+      const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.03, octaves: 3, envelope: { attack: 0.001, decay: 0.4, sustain: 0, release: 0.01 } }), -12).connect(kDist);
+      // Klik na początku stopy z prawdziwej próbki (stopa z Liquidu przez filtr górny): twardy atak (autor, 5.12.2026: „bit za miękki”).
+      const clickHP = new Tone.Filter({ frequency: 900, type: "highpass" }).connect(B.lim);
+      const click = vol(sampler({ C2: "dnb-stopa" }, 0.05), -6).connect(clickHP);
       // Przysiadanie pod stopą dla basu, melodii i tła.
       const pump = new Tone.Gain(1).connect(B.lim);
       const duck = (t) => { pump.gain.cancelScheduledValues(t); pump.gain.setValueAtTime(0.35, t); pump.gain.linearRampToValueAtTime(1, t + 0.15); };
@@ -835,15 +838,22 @@ const GENRES = {
         envelope: { attack: 0.004, decay: 0.08, sustain: 0.6, release: 0.03 }, filterEnvelope: { attack: 0.002, decay: 0.08, sustain: 0.3, release: 0.05, baseFrequency: 180, octaves: 2.5 } }), -20).connect(bDist);
       // Melodia „trrrr”: wyżej, piła i prostokąt przez przester, każda szesnastka to nowe uderzenie tej samej nuty.
       const mOut = new Tone.Filter({ frequency: 9000, type: "lowpass", rolloff: -12 });
-      mOut.connect(B.side(pump)); mOut.connect(new Tone.Gain(0.2).connect(B.rev));
+      const mVol = new Tone.Volume(5).connect(B.side(pump)); // głośność za przesterem: przed nim zmienia tylko brud
+      mOut.connect(mVol); mOut.connect(new Tone.Gain(0.2).connect(B.rev));
       const mDist = new Tone.Distortion(0.65).connect(mOut);
       const lead = vol(new Tone.MonoSynth({ oscillator: { type: "fatsawtooth", count: 2, spread: 14 }, filter: { type: "lowpass", Q: 1, rolloff: -12 },
-        envelope: { attack: 0.002, decay: 0.045, sustain: 0.25, release: 0.02 }, filterEnvelope: { attack: 0.001, decay: 0.05, sustain: 0.3, release: 0.03, baseFrequency: 600, octaves: 3.2 } }), -18).connect(mDist);
-      // Tło: ściana z akordu z wiatru, gruba piła przez przester i ciemny filtr.
-      const wOut = new Tone.Filter({ frequency: 1800, type: "lowpass", rolloff: -12 });
-      wOut.connect(pump); wOut.connect(new Tone.Gain(0.3).connect(B.rev));
-      const wDist = new Tone.Distortion(0.5).connect(wOut);
-      const wall = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 25 }, envelope: { attack: 0.3, decay: 0.5, sustain: 0.8, release: 1.2 } }), -29).connect(wDist);
+        envelope: { attack: 0.002, decay: 0.045, sustain: 0.25, release: 0.02 }, filterEnvelope: { attack: 0.001, decay: 0.05, sustain: 0.3, release: 0.03, baseFrequency: 600, octaves: 3.2 } }), -8).connect(mDist);
+      // Akordy „wrrry wry wrrrr wry wry” (autor, 5.12.2026; wcześniej ciągła ściana „laaa la la”, za bardzo z przodu): krótkie
+      // uderzenia akordu nisko, przez mocny przester, każde drga szybko (tremolo 17 Hz, „rrr”), a filtr otwiera się i zamyka („y”).
+      const wOut = new Tone.Filter({ frequency: 2400, type: "lowpass", rolloff: -12 });
+      const wVol = new Tone.Volume(-2).connect(pump);
+      wOut.connect(wVol); wOut.connect(new Tone.Gain(0.25).connect(B.rev));
+      const wDist = new Tone.Distortion(0.9).connect(wOut);
+      const trem = new Tone.Tremolo({ frequency: 16.9, depth: 0.75, spread: 0 }).connect(wDist).start();
+      const wall = vol(new Tone.PolySynth(Tone.MonoSynth, { oscillator: { type: "fatsawtooth", count: 2, spread: 20 }, filter: { type: "lowpass", Q: 4, rolloff: -24 },
+        envelope: { attack: 0.005, decay: 0.2, sustain: 0.7, release: 0.06 }, filterEnvelope: { attack: 0.03, decay: 0.18, sustain: 0.35, release: 0.08, baseFrequency: 160, octaves: 3.5 } }), -29).connect(trem);
+      // Wzór na 2 takty (32 szesnastki): wrrry (długie) wry (krótkie) wrrrr (długie) wry wry; pozycja i długość w szesnastkach.
+      const WRY = [[0, 6], [7, 2], [12, 7], [22, 2], [26, 3]];
       // Perkusja nad stopą z próbek: hi-hat na „i”, werbel w narastaniu.
       const hat = vol(sampler({ C3: "dnb-hat-1", D3: "dnb-hat-2" }, 0.03), -20).connect(B.lim);
       const ohat = vol(sampler({ C3: "dnb-ohat" }, 0.06), -21).connect(B.lim);
@@ -857,19 +867,20 @@ const GENRES = {
       const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
       const kickNote = () => { let f = Tone.Frequency(E.n(chordDeg, -2)).toFrequency(); while (f > 70) f /= 2; while (f < 40) f *= 2; return f; };
       return {
-        mix: { Melodia: lead, "Tło": wall, Bas: bass, Stopa: kick, Werbel: snare, "Hi-hat": hat, "Otwarty hi-hat": ohat },
-        nodes: [kF, kDist, kick, pump, bOut, bDist, bass, mOut, mDist, lead, wOut, wDist, wall, hat, ohat, snare], tun: [lead, bass, wall],
+        mix: { Melodia: lead, Akordy: wall, Bas: bass, Stopa: kick, Werbel: snare, "Hi-hat": hat, "Otwarty hi-hat": ohat },
+        nodes: [kF, kDist, kick, clickHP, click, trem, mVol, wVol, pump, bOut, bDist, bass, mOut, mDist, lead, wOut, wDist, wall, hat, ohat, snare], tun: [lead, bass, wall],
         step(t, s, bar) {
           const phrase = bar % 16, x = sx();
           kickOn = phrase < 14;
           if (s === 0 && bar % 2 === 0) {
             const part = (bar / 2) % 4;
             chordDeg = windChord(part) ?? prog[part];
-            const notes = chordDegs(chordDeg, 3).map((d) => E.n(d, -1));
-            wall.releaseAll(t); wall.triggerAttack(notes, t + 0.01, 0.7); E.chord(notes, t);
-            wOut.frequency.rampTo(map(E.bright(), 0, 1, 2000, 5000), 2, t);
+            E.chord(chordDegs(chordDeg, 3).map((d) => E.n(d, -2)), t);
+            wOut.frequency.rampTo(map(E.bright(), 0, 1, 1600, 3600), 2, t);
           }
           if (s === 0 && kickOn) Tone.Draw.schedule(() => vis.beat(), t);
+          const w = WRY.find(([at]) => at === (bar % 2) * 16 + s);
+          if (w) wall.triggerAttackRelease(chordDegs(chordDeg, 3).map((d) => E.n(d, -2)), w[1] * x * 0.95, t, w[1] > 3 ? 0.9 : 0.7);
           // Bas „rum rum” co dwa błyski; w taktach bez stopy też, żeby rytm został.
           if (RUM.includes(s % 8)) bass.triggerAttackRelease(E.n(chordDeg + (s % 8 === 3 && E.busy() > 0.4 ? 4 : 0), -2), x * 0.9, t, 0.9);
           // Melodia: nuta z wiatru co dwa błyski, pocięta na szesnastki. Pauza w melodii: ta sama nuta dalej, ciszej.
@@ -888,7 +899,7 @@ const GENRES = {
           if (s === 0 && bar % 8 === 7) motif.mutate(0.5);
         },
         // Każdy błysk Gemingi to stopa (1:1), strojona do podstawy akordu; poza dwoma taktami bez stopy.
-        pulse(t) { if (kickOn) { kick.triggerAttack(kickNote(), t, 1); duck(t); } },
+        pulse(t) { if (kickOn) { kick.triggerAttack(kickNote(), t, 1); if (click.loaded) click.triggerAttack("C2", t, 0.9); duck(t); } },
       };
     },
   },
