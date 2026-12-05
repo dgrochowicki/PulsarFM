@@ -816,7 +816,7 @@ const GENRES = {
   // nie ma), tło jak organy narastające przez pętlę 4 taktów, krótkie wysokie uderzenia syntezatora (jeden klawisz).
   // Błysk pulsara to stopa, zawsze równo: próbka stopy dla ataku i głęboki strojony „boom” pod nią.
   glitch: {
-    label: "Glitch", level: -6, melShift: 2, pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
+    label: "Glitch", level: -6, pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
     make(B) {
       const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
       // Stopa: próbka (atak, „uderzenie”) i sinus zjeżdżający w dół na tonice akordu (masa), razem przez nasycenie.
@@ -838,21 +838,22 @@ const GENRES = {
       // Melodia (autor, 5.12.2026: kierunki 1 i 2 zamiast czystego klawisza): krótkie wysokie uderzenie syntezatora z cyfrowym brudem
       // (bitcrusher, przy każdej nucie inna dawka: im mocniej zmienił się wiatr, tym brudniej) i z zacięciami: nuta czasem
       // powtarza się 2–4 razy w trzydziestodwójkach, coraz ciszej i o półton niżej, jak zacinający się bufor. Echo w tempie.
-      // Barwa (autor: kwadrat z zamykanym filtrem „brzmi jak coś drewnianego”, ma być elektronicznie, ze zgrzytem): FM z piłą jako
-      // modulatorem, przy każdej nucie inny indeks modulacji (zgrzyt rośnie ze zmianą wiatru), przesterowanie, nuta trwa dłużej.
-      const stab = vol(new Tone.FMSynth({ harmonicity: 2, modulationIndex: 10, oscillator: { type: "square" }, modulation: { type: "sawtooth" }, envelope: { attack: 0.002, decay: 0.16, sustain: 0.35, release: 0.07 }, modulationEnvelope: { attack: 0.002, decay: 0.12, sustain: 0.6, release: 0.07 } }), -17);
-      const sDist = new Tone.Distortion({ distortion: 0.55, wet: 0.6 }), sLp = new Tone.Filter({ type: "lowpass", frequency: 2800, rolloff: -24 }); // autor: „za piszczące, wysokie”
-      stab.connect(sDist); sDist.connect(sLp);
+      // Barwa (autor, 5.12.2026: „zrób to jak w Minimal techno, ale z tymi trzaskami”): ten sam instrument co melodia techno
+      // (alikwoty jak organy, krótka nuta, filtr z jasności wiatru, tylko przez echo), za nim brud i zacięcia jak wyżej.
+      // Wcześniej: kwadrat z zamykanym filtrem („drewniany”), FM z piłą („piszczące”).
+      const stab = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "custom", partials: [1, 0.7, 0.5, 0.25, 0.15, 0.1] }, envelope: { attack: 0.004, decay: 0.18, sustain: 0.15, release: 0.1 } }), -19);
+      const sLp = new Tone.Filter(3500, "lowpass");
+      stab.connect(sLp);
       const crushX = new Tone.CrossFade(0), crush = new Tone.BitCrusher(3);
       sLp.connect(crushX.a); sLp.connect(crush); crush.connect(crushX.b);
-      crushX.connect(B.side(B.lim)); crushX.connect(B.side(B.delay));
+      crushX.connect(B.side(B.delay));
       const prog = [0, 5, 3, 4];
       let chordDeg = 0, padNext = 0, padEnd = 0, padPart = 0;
-      const motif = new Motif(16, [2, 9], 0.35);
+      const motif = new Motif(16, [0, 7], 0.4);
       const rimHit = (at, v) => { rPan.pan.setValueAtTime(Math.random() * 1.2 - 0.6, at); fire(rim, ["C3", "C3", "D3", "A#2"][Math.floor(Math.random() * 4)], at, v); };
       return {
         mix: { Melodia: stab, Akordy: organ, Stopa: { output: kBus }, Perkusjonalia: rim },
-        nodes: [kBus, kSat, kF, kHit, boom, rPan, rim, oF, oRev, swell, organ, stab, sDist, sLp, crushX, crush], tun: [boom, organ, stab],
+        nodes: [kBus, kSat, kF, kHit, boom, rPan, rim, oF, oRev, swell, organ, stab, sLp, crushX, crush], tun: [boom, organ, stab],
         step(t, s, bar) {
           const six = Tone.Time("16n").toSeconds(), barS = Tone.Time("1m").toSeconds(), drop = bar % 16 === 15;
           // Tło: akord z wiatru narasta od ciszy i ciemno do pełna i jasno, urywa się, a po nim takt ciszy. Zwykle 3 takty narastania,
@@ -885,12 +886,11 @@ const GENRES = {
           }
           // Melodia ósemkami: jeden pomiar wiatru na ósemkę, fraza na dwa takty; krótkie, wysokie uderzenia.
           if (s % 2 === 0) {
-            const i = (bar % 2) * 8 + (s >> 1), mel = windMelody(), d = mel ? (mel[i] != null ? 4 + mel[i] : null) : motif.at(i);
+            const i = (bar % 2) * 8 + (s >> 1), mel = windMelody(), d = mel ? mel[i] : motif.at(i);
             if (d != null) {
-              const n = E.n(d, 0), ch = Math.min(windChange(i) / 12, 1), v = 0.6 + ch * 0.3;
+              const n = E.n(d, -1), ch = Math.min(windChange(i) / 12, 1), v = 0.5 + ch * 0.4;
               crushX.fade.setValueAtTime(Math.min(0.9, Math.random() * 0.5 + ch * 0.5), t);
-              stab.modulationIndex.setValueAtTime(5 + ch * 16 + Math.random() * 6, t);
-              stab.harmonicity.setValueAtTime([1, 2, 1.5, 0.5][Math.floor(Math.random() * 4)], t);
+              sLp.frequency.setValueAtTime(3500 * (0.6 + E.bright() * 0.8), t);
               stab.triggerAttackRelease(n, 0.12, t, v);
               if (chance(0.15 + E.busy() * 0.15 + ch * 0.2)) { // zacięcie
                 const reps = 1 + Math.floor(Math.random() * 3);
