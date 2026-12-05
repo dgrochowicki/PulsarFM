@@ -889,6 +889,93 @@ const GENRES = {
     },
   },
 
+  // B2224+65, pulsar Mgławicy Gitara (od 5.12.2026): 87,9 błysku na minutę, każdy błysk to ćwierćnuta, bez mnożenia. Space rock,
+  // kierunek autora: Pink Floyd, „Shine On You Crazy Diamond” (cechy stylu, bez kopiowania utworu). Gitara elektryczna (FreePats,
+  // Fender, czysta, CC0) gra melodię z wiatru ćwierćnutami; pomysł autora: nuty blisko siebie są krótkie, a przed pauzą ostatnia
+  // ciągnie się do następnej (do 8 s), z wibratem, które narasta po chwili. Pod spodem mroczny pad, który zmienia akord wolno
+  // co 4 takty (około 11 s), z długim przenikaniem; bas długimi nutami. Błysk to cichy talerz (ride). Perkusja zależy od gęstości
+  // wiatru: przy rzadkim sam talerz, pad i gitara (jak długi wstęp), przy średnim stopa na raz i werbel z pogłosem na 3,
+  // przy gęstym dochodzą tomy na końcu frazy.
+  space: {
+    label: "Space rock", melShift: 4, pulseRole: "Talerz", thin: true, scales: ["aeolian", "phrygian"],
+    make(B) {
+      const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
+      // Gitara: lekki chorus, wibrato włączane na długich nutach, echo na kropkowaną ósemkę i duży pogłos.
+      const gtr = vol(sampler({ E3: "gt-gitara-E3", G3: "gt-gitara-G3", B3: "gt-gitara-B3", "C#4": "gt-gitara-Cs4", E4: "gt-gitara-E4", G4: "gt-gitara-G4", B4: "gt-gitara-B4", C5: "gt-gitara-C5", D5: "gt-gitara-D5", F5: "gt-gitara-F5", "G#5": "gt-gitara-Gs5", "A#5": "gt-gitara-As5" }, 1.2), -12);
+      const vib = new Tone.Vibrato({ frequency: 5.2, depth: 0 });
+      const chorus = new Tone.Chorus({ frequency: 0.7, delayTime: 3, depth: 0.35, wet: 0.35 }).start();
+      const echo = new Tone.FeedbackDelay({ delayTime: "8n.", feedback: 0.42, wet: 1 });
+      const echoVol = new Tone.Gain(0.28);
+      gtr.connect(chorus); chorus.connect(vib);
+      vib.connect(B.side(B.lim)); vib.connect(echoVol); echoVol.connect(echo); echo.connect(B.side(B.rev)); vib.connect(B.rev);
+      // Pad: ciemne, rozstrojone piły za niskim filtrem, który wolno oddycha; wolne wejście i długie wybrzmienie, bez organowego brzmienia.
+      const padF = new Tone.Filter({ type: "lowpass", frequency: 520, rolloff: -24, Q: 0.6 });
+      const padLfo = new Tone.LFO(0.045, 300, 820).connect(padF.frequency).start();
+      const padDry = new Tone.Gain(0.55).connect(B.lim);
+      padF.connect(padDry); padF.connect(B.rev);
+      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 22 }, envelope: { attack: 4, decay: 1, sustain: 0.85, release: 7 } }), -25).connect(padF);
+      // Bas: długie, okrągłe nuty.
+      const bF = new Tone.Filter({ type: "lowpass", frequency: 240, rolloff: -24 }).connect(B.lim);
+      const bass = vol(new Tone.Synth({ oscillator: { type: "custom", partials: [1, 0.4, 0.15, 0.05] }, envelope: { attack: 0.08, decay: 0.8, sustain: 0.75, release: 1.5 } }), -20).connect(bF);
+      // Perkusja: miękka stopa, stary werbel w dużym pogłosie, tomy, talerz na błysku.
+      const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.05, octaves: 4, oscillator: { type: "sine" }, envelope: { attack: 0.002, decay: 0.5, sustain: 0, release: 0.2 } }), -10).connect(B.lim);
+      const snare = vol(sampler({ C3: "th-werbel-1", D3: "th-werbel-2" }, 0.4), -19);
+      snare.connect(B.lim); snare.connect(B.rev);
+      const toms = vol(sampler({ C3: "gt-tom-2", G3: "gt-tom-1" }, 0.4), -17);
+      toms.connect(B.side(B.lim)); toms.connect(B.rev);
+      const ride = vol(sampler({ C3: "gt-ride-1", D3: "gt-ride-2" }, 1), -27);
+      ride.connect(B.lim); ride.connect(B.rev);
+      const prog = [0, 5, 3, 4];
+      let chordDeg = 0, beat = 0;
+      const motif = new Motif(16, [2, 9], 0.35);
+      return {
+        mix: { Melodia: gtr, Tło: pad, Bas: bass, Stopa: kick, Werbel: snare, Perkusjonalia: toms, Talerz: ride },
+        nodes: [gtr, vib, chorus, echo, echoVol, padF, padLfo, padDry, pad, bF, bass, kick, snare, toms, ride], tun: [bass],
+        step(t, s, bar) {
+          const q = Tone.Time("4n").toSeconds(), busy = E.busy();
+          // Akord co 4 takty: stary wybrzmiewa 7 s, nowy wchodzi przez 4 s, więc przechodzą jeden w drugi.
+          if (s === 0 && bar % 4 === 0) {
+            const part = (bar / 4) % 4;
+            chordDeg = windChord(part) ?? prog[part];
+            const notes = [E.n(chordDeg, -2), E.n(chordDeg + 4, -2), E.n(chordDeg + 2, -1), E.n(chordDeg + 4, -1)];
+            pad.releaseAll(t); pad.triggerAttack(notes, t + 0.05, 0.6);
+            E.chord(notes, t);
+          }
+          if (s === 0 && bar % 2 === 0) bass.triggerAttackRelease(E.n(chordDeg, -3), q * 8 * 0.95, t, 0.85);
+          if (s === 0) Tone.Draw.schedule(() => vis.beat(), t);
+          // Perkusja według gęstości wiatru; ostatni takt frazy bez niej.
+          if (bar % 16 !== 15 && !E.dark()) {
+            if (busy > 0.15) {
+              if (s === 0) kick.triggerAttackRelease("C1", 0.4, t, 0.9);
+              if (s === 8) fire(snare, "A2", t, 0.8);
+            }
+            if (busy > 0.3) {
+              if (s === 10 && bar % 2 === 1) kick.triggerAttackRelease("C1", 0.4, t, 0.6);
+              if (bar % 4 === 3 && s >= 12 && s % 2 === 0) fire(toms, s < 14 ? "G3" : "C3", t, 0.6 + (s - 12) * 0.08);
+            }
+          }
+          // Melodia ćwierćnutami: jeden pomiar wiatru na ćwierćnutę, fraza na 4 takty. Długość nuty to odstęp do następnej:
+          // obok siebie krótko, przed pauzą długo i z wibratem.
+          if (s % 4 === 0) {
+            const i = (bar % 4) * 4 + (s >> 2), mel = windMelody(), seq = mel || Array.from({ length: 16 }, (_, k) => motif.at(k)), d = seq[i];
+            if (d != null) {
+              let gap = 1;
+              while (gap < 16 && seq[(i + gap) % 16] == null) gap++;
+              const n = E.n(4 + d, 0), long = gap >= 2, dur = long ? Math.min(gap * q, 8) : q * 0.7;
+              if (gtr.loaded) gtr.triggerAttackRelease(n, dur, t, 0.55 + Math.min(windChange(i) / 12, 1) * 0.3);
+              vib.depth.cancelScheduledValues(t); vib.depth.setValueAtTime(0, t);
+              if (long) { vib.depth.setValueAtTime(0, t + Math.min(0.6, dur * 0.4)); vib.depth.linearRampToValueAtTime(0.1, t + Math.min(2, dur * 0.8)); }
+              E.note(n, t); if (mel) E.mel(i, t, n);
+            }
+          }
+          if (s === 0 && bar % 4 === 3) motif.mutate(0.4);
+        },
+        // Każdy błysk pulsara to ćwierćnuta: cichy talerz, mocniej na raz.
+        pulse(t) { fire(ride, beat++ % 4 === 0 ? "D3" : "C3", t, 0.45 + Math.random() * 0.15); },
+      };
+    },
+  },
+
   // Nieużywany od 5.12.2026 (autor: speedcore „nie nadaje się jako utwór”, Geminga zdjęta z mapy). Geminga (od 4.12.2026): 253 błyski na minutę, każdy błysk to ćwierćnuta (tempoFloor 160, bez dzielenia).
   // Czwarta wersja (5.12.2026): speedcore, wzór autora Liza 'N' Eliaz „Voyager” (bez kopiowania). Z pomiaru nagrania autora:
   // stopa na każdej ćwierćnucie jest zarazem basem (klik, zjazd wysokości ze 150 do 50–60 Hz, prawie nie cichnie do następnej),
