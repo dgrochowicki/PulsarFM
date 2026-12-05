@@ -810,103 +810,71 @@ const GENRES = {
     },
   },
 
-  // Nieużywany od 5.12.2026 (autor: „nie słychać melodii… odpuszczamy ten glitch, zdejmij go, nie ma sensu kombinować … zrobimy coś prostszego”).
-  // B1946+35 (od 5.12.2026, przykład autora z rolki 17-14-18): 83,6 błysku na minutę, każdy błysk to ćwierćnuta, bez mnożenia.
-  // Druga wersja po odsłuchu autora („to nie to”: bit pocięty i płytki, nudne ciągnące się tło, prawie nic poza bitem). Z przykładu:
-  // mocne, ciężkie uderzenie z krótkim odbiciem, terkot jak uderzenia w rant werbla (szesnastki i szybkie serie, zwykłego werbla
-  // nie ma), tło jak organy narastające przez pętlę 4 taktów, krótkie wysokie uderzenia syntezatora (jeden klawisz).
-  // Błysk pulsara to stopa, zawsze równo: próbka stopy dla ataku i głęboki strojony „boom” pod nią.
-  glitch: {
-    label: "Glitch", level: -6, pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
+  // B0820+02 (od 5.12.2026, przykład autora z rolki 20-00-16, autor: „mega to jest”): 69,4 błysku na minutę, każdy błysk to ćwierćnuta,
+  // bez mnożenia (tempoFloor 60). Z opisu autora i analizy nagrania (ok. 70 BPM, prawie nic powyżej 2 kHz): czyste, piękne pianino
+  // z melodią, w tle bardzo niskie pady, krótka mocna stopa, niski przytłumiony werbel, hi-hat jak cykanie iskry w Veli.
+  // Prosto, mało warstw, każda wyraźna (autor po Glitchu: „zrobimy coś prostszego”). Próbki z VCSL (CC0).
+  piano: {
+    label: "Dark piano", level: -2, melShift: 4, pulseRole: "Hi-hat", thin: true, tempoFloor: 60, scales: ["aeolian", "phrygian"],
     make(B) {
       const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
-      // Stopa (autor, 5.12.2026: w przykładzie bit jest „jakby ktoś uderzał w skrzynię albo podłogę, mega mocny”, a nasz syntetyczny):
-      // niski cajón z nagrania (drewniana skrzynia) obniżony o kwartę, pod nim cichszy strojony sinus na tonice akordu (bas w uderzeniu),
-      // ciche kliknięcie stopy dla ataku; wszystko razem przez nasycenie.
-      const kBus = new Tone.Volume(0);
-      const kSat = new Tone.Distortion({ distortion: 0.4, wet: 0.5 }).connect(B.lim);
-      const kF = new Tone.Filter({ type: "lowpass", frequency: 4000, rolloff: -12 }).connect(kSat);
-      kBus.connect(kF);
-      const kHit = vol(sampler({ C3: "dnb-stopa" }, 0.2), -16).connect(kBus);
-      const box = vol(sampler({ C2: "dt-cajon-bas" }, 0.4), 0).connect(kBus);
-      const boom = vol(new Tone.MembraneSynth({ pitchDecay: 0.06, octaves: 3, oscillator: { type: "sine" }, envelope: { attack: 0.001, decay: 0.45, sustain: 0, release: 0.1 } }), -9).connect(kBus);
-      // Terkot: suche uderzenia w rant werbla (próbka rimshotu), w szesnastkach i szybkich seriach, każde w innym miejscu stereo.
-      const rPan = new Tone.Panner(0).connect(B.lim);
-      const rim = vol(sampler({ C3: "th-rim" }, 0.1), -13).connect(rPan);
-      // Tło narastające (autor, v2: „mniej organowe, kościelne, ale sam zamysł fajny”): rozstrojone piły zamiast alikwotów organów,
-      // bez vibrato, filtr z lekkim rezonansem otwiera się razem z narastaniem; akord rozłożony szeroko i nisko (kwinta pod spodem, pryma, kwinta, nona).
-      const oF = new Tone.Filter({ type: "lowpass", frequency: 500, rolloff: -24, Q: 1.6 });
-      oF.connect(B.lim); const oRev = new Tone.Gain(0.3).connect(B.rev); oF.connect(oRev);
-      const swell = new Tone.Volume(-60).connect(oF);
-      const organ = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 22 }, envelope: { attack: 0.08, decay: 0.2, sustain: 0.9, release: 0.1 } }), -21).connect(swell);
-      // Melodia (autor, 5.12.2026: kierunki 1 i 2 zamiast czystego klawisza): krótkie wysokie uderzenie syntezatora z cyfrowym brudem
-      // (bitcrusher, przy każdej nucie inna dawka: im mocniej zmienił się wiatr, tym brudniej) i z zacięciami: nuta czasem
-      // powtarza się 2–4 razy w trzydziestodwójkach, coraz ciszej i o półton niżej, jak zacinający się bufor. Echo w tempie.
-      // Barwa (autor, 5.12.2026: „zrób to jak w Minimal techno, ale z tymi trzaskami”): ten sam instrument co melodia techno
-      // (alikwoty jak organy, krótka nuta, filtr z jasności wiatru, tylko przez echo), za nim brud i zacięcia jak wyżej.
-      // Wcześniej: kwadrat z zamykanym filtrem („drewniany”), FM z piłą („piszczące”).
-      const stab = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "custom", partials: [1, 0.7, 0.5, 0.25, 0.15, 0.1] }, envelope: { attack: 0.004, decay: 0.18, sustain: 0.15, release: 0.1 } }), -19);
-      const sLp = new Tone.Filter(3500, "lowpass");
-      stab.connect(sLp);
-      const crushX = new Tone.CrossFade(0), crush = new Tone.BitCrusher(3);
-      sLp.connect(crushX.a); sLp.connect(crush); crush.connect(crushX.b);
-      crushX.connect(B.side(B.delay));
+      // Stopa: krótka i mocna: bęben (Bass Drum 1, najmocniejsze uderzenie) i pod nim krótki sinus dla masy.
+      const kick = vol(sampler({ C2: "pn-stopa" }, 0.2), -3).connect(B.lim);
+      const sub = vol(new Tone.MembraneSynth({ pitchDecay: 0.03, octaves: 3, oscillator: { type: "sine" }, envelope: { attack: 0.001, decay: 0.28, sustain: 0, release: 0.05 } }), -12).connect(B.lim);
+      // Werbel: Snare Drum, Modern 2 bez strun, obniżony i przyciemniony: niski, przytłumiony.
+      const snF = new Tone.Filter({ type: "lowpass", frequency: 2200, rolloff: -12 });
+      snF.connect(B.lim); const snRev = new Tone.Gain(0.25).connect(B.rev); snF.connect(snRev);
+      const snare = vol(sampler({ C3: "pn-werbel-1", D3: "pn-werbel-2" }, 0.2), -7).connect(snF);
+      // Hi-hat: cykanie jak iskra w Veli (krótki szum przez bitcrusher), ciszej i niżej, na przemian lewo i prawo.
+      const hPan = new Tone.Panner(0).connect(B.lim);
+      const hF = new Tone.Filter({ frequency: 7000, type: "bandpass", Q: 1.5 }).connect(hPan);
+      const hCrush = new Tone.BitCrusher(4).connect(hF);
+      const hat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.0003, decay: 0.006, sustain: 0 } }), -14).connect(hCrush);
+      // Tło: bardzo niskie, ciemne pady (rozstrojone trójkąty, wolne wejście i wybrzmienie), przyciemnione, z pogłosem.
+      const pF = new Tone.Filter({ type: "lowpass", frequency: 450, rolloff: -24 });
+      pF.connect(B.lim); const pRev = new Tone.Gain(0.5).connect(B.rev); pF.connect(pRev);
+      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fattriangle", count: 3, spread: 14 }, envelope: { attack: 2.5, decay: 1, sustain: 0.85, release: 4 } }), -16).connect(pF);
+      // Melodia: fortepian Steinway B, cicha dynamika, czysto, z pogłosem; przy zmianie akordu cicho dwa niskie dźwięki lewą ręką.
+      const piano = vol(sampler({ C3: "pn-fortepian-C3", D3: "pn-fortepian-D3", E3: "pn-fortepian-E3", "F#3": "pn-fortepian-Fs3", "G#3": "pn-fortepian-Gs3", "A#3": "pn-fortepian-As3", C4: "pn-fortepian-C4", D4: "pn-fortepian-D4", E4: "pn-fortepian-E4", "F#4": "pn-fortepian-Fs4", "G#4": "pn-fortepian-Gs4", "A#4": "pn-fortepian-As4", C5: "pn-fortepian-C5", D5: "pn-fortepian-D5", E5: "pn-fortepian-E5", "F#5": "pn-fortepian-Fs5", "G#5": "pn-fortepian-Gs5", "A#5": "pn-fortepian-As5", C6: "pn-fortepian-C6" }, 1.5), -10);
+      piano.connect(B.side(B.lim)); const piRev = new Tone.Gain(0.45).connect(B.rev); piano.connect(piRev);
       const prog = [0, 5, 3, 4];
-      let chordDeg = 0, padNext = 0, padEnd = 0, padPart = 0;
-      const motif = new Motif(16, [0, 7], 0.4);
-      const rimHit = (at, v) => { rPan.pan.setValueAtTime(Math.random() * 1.2 - 0.6, at); fire(rim, ["C3", "C3", "D3", "A#2"][Math.floor(Math.random() * 4)], at, v); };
+      let chordDeg = 0, side = 1;
+      const motif = new Motif(16, [2, 9], 0.35);
       return {
-        mix: { Melodia: stab, Akordy: organ, Stopa: { output: kBus }, Perkusjonalia: rim },
-        nodes: [kBus, kSat, kF, kHit, box, boom, rPan, rim, oF, oRev, swell, organ, stab, sLp, crushX, crush], tun: [boom, organ, stab],
+        mix: { Melodia: piano, "Tło": pad, Stopa: { output: kick }, Werbel: snare, "Hi-hat": hat },
+        nodes: [kick, sub, snF, snRev, snare, hPan, hF, hCrush, hat, pF, pRev, pad, piano, piRev], tun: [sub, pad],
         step(t, s, bar) {
-          const six = Tone.Time("16n").toSeconds(), barS = Tone.Time("1m").toSeconds(), drop = bar % 16 === 15;
-          // Tło: akord z wiatru narasta od ciszy i ciemno do pełna i jasno, urywa się, a po nim takt ciszy. Zwykle 3 takty narastania,
-          // czasem 7; czasem cisza trwa 5 taktów zamiast jednego (autor: „trzymać czasem dłużej w ciszy, jak się urywa”).
-          if (s === 0 && bar % 4 === 0) {
-            const part = padPart++ % 4, deg = windChord(part) ?? prog[part];
-            if (bar >= padEnd) chordDeg = deg; // bas zmienia akord razem z tłem; w ciszy po urwaniu idzie dalej sam
-            if (bar >= padNext) {
-              const len = chance(0.35) ? 8 : 4, rise = (len - 1) * barS, cut = t + rise;
-              padEnd = bar + len; padNext = padEnd + (chance(0.3) ? 4 : 0);
-              const notes = [E.n(chordDeg - 3, -1), E.n(chordDeg, -1), E.n(chordDeg + 4, -1), E.n(chordDeg + 8, -1)]; // autor: „lekko obniżyć”
-              organ.releaseAll(t); notes.forEach((n) => organ.triggerAttack(n, t + 0.01, 0.6));
-              const v = swell.volume, f = oF.frequency;
-              v.cancelScheduledValues(t); v.setValueAtTime(-30, t); v.linearRampToValueAtTime(0, cut); v.linearRampToValueAtTime(-60, cut + 0.05);
-              f.cancelScheduledValues(t); f.setValueAtTime(350, t); f.exponentialRampToValueAtTime(2600, cut);
-              organ.releaseAll(cut + 0.06);
-              E.chord(notes, t);
-            }
+          const drop = bar % 16 === 15;
+          // Akord co 2 takty (około 7 s): pady nisko, fortepian cicho dwa dźwięki w basie.
+          if (s === 0 && bar % 2 === 0) {
+            const part = (bar / 2) % 4;
+            chordDeg = windChord(part) ?? prog[part];
+            const low = [E.n(chordDeg, -2), E.n(chordDeg + 4, -2), E.n(chordDeg + 2, -1)];
+            pad.releaseAll(t); pad.triggerAttack(low, t, 0.6);
+            fire(piano, E.n(chordDeg, -1), t, 0.3); fire(piano, E.n(chordDeg + 4, -1), t + 0.02, 0.25);
+            E.chord(low, t);
           }
           if (s === 0) Tone.Draw.schedule(() => vis.beat(), t);
-          // Odbicie stopy: krótki, cichszy „boom” szesnastkę po raz, jak w przykładzie; po trójce od gęstości wiatru.
-          if (s === 1 || (s === 9 && chance(0.3 + E.busy() * 0.4))) boom.triggerAttackRelease(E.n(chordDeg, -3), six * 2, t, 0.6);
           if (!drop) {
-            // Terkot: mocniej na 2 i 4 (zamiast werbla), szesnastki gęstnieją z wiatrem, czasem seria trzydziestodwójek albo trioli.
-            if (s === 4 || s === 12) rimHit(t, 0.95);
-            else if (chance(0.3 + E.busy() * 0.45)) {
-              const n = chance(0.15) ? (chance(0.5) ? 2 : 3) : 1;
-              for (let k = 0; k < n; k++) rimHit(t + k * six / n, (0.35 + Math.random() * 0.3) * (k ? 0.8 : 1));
-            }
+            // Stopa krótko i mocno na raz, czasem na „i” po dwójce; werbel na 3, jak w wolnym bicie z przykładu.
+            if (s === 0 || (s === 10 && chance(0.4 + E.busy() * 0.3))) { fire(kick, "C2", t, s === 0 ? 1 : 0.75); sub.triggerAttackRelease(E.n(chordDeg, -3), 0.25, t, s === 0 ? 1 : 0.7); }
+            if (s === 8) fire(snare, bar % 2 ? "D3" : "C3", t, 0.9);
+            // Cykanie między błyskami: szesnastki od gęstości wiatru.
+            if (s % 4 !== 0 && chance(0.08 + E.busy() * 0.25)) { side = -side; hPan.pan.setValueAtTime(side * 0.4, t); hat.triggerAttackRelease(0.004, t, 0.35 + Math.random() * 0.2); }
           }
-          // Melodia ósemkami: jeden pomiar wiatru na ósemkę, fraza na dwa takty; krótkie, wysokie uderzenia.
+          // Melodia ósemkami: jeden pomiar wiatru na ósemkę, fraza na dwa takty.
           if (s % 2 === 0) {
-            const i = (bar % 2) * 8 + (s >> 1), mel = windMelody(), d = mel ? mel[i] : motif.at(i);
+            const i = (bar % 2) * 8 + (s >> 1), mel = windMelody(), d = mel ? (mel[i] != null ? 4 + mel[i] : null) : motif.at(i);
             if (d != null) {
-              const n = E.n(d, -1), ch = Math.min(windChange(i) / 12, 1), v = 0.5 + ch * 0.4;
-              crushX.fade.setValueAtTime(Math.min(0.9, Math.random() * 0.5 + ch * 0.5), t);
-              sLp.frequency.setValueAtTime(3500 * (0.6 + E.bright() * 0.8), t);
-              stab.triggerAttackRelease(n, 0.12, t, v);
-              if (chance(0.15 + E.busy() * 0.15 + ch * 0.2)) { // zacięcie
-                const reps = 1 + Math.floor(Math.random() * 3);
-                for (let k = 1; k <= reps; k++) stab.triggerAttackRelease(Tone.Frequency(n).transpose(-k).toNote(), 0.05, t + k * six / 2, v * Math.pow(0.7, k));
-              }
+              const n = E.n(d, 0);
+              fire(piano, n, t, 0.45 + Math.min(windChange(i) / 12, 1) * 0.3);
               E.note(n, t); if (mel) E.mel(i, t, n);
             }
           }
           if (s === 0 && bar % 4 === 3) motif.mutate(0.5);
         },
-        // Każdy błysk pulsara to stopa: uderzenie w skrzynię (cajón), pod nim strojony „boom” na tonice, zawsze równo.
-        pulse(t) { fire(box, "G1", t, 1); fire(kHit, "C3", t, 0.8); boom.triggerAttackRelease(E.n(chordDeg, -3), 0.4, t, 1); },
+        // Każdy błysk pulsara to ćwierćnuta: cyknięcie, na przemian lewo i prawo.
+        pulse(t) { side = -side; hPan.pan.setValueAtTime(side * 0.5, t); hat.triggerAttackRelease(0.005, t, 0.8 + Math.random() * 0.15); },
       };
     },
   },

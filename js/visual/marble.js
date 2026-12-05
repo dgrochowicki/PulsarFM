@@ -10,7 +10,7 @@ const MARBLE_PAL = {
   vela: ["#010607", "#063a3a", "#18c0b0", "#e8fff8"], crab: ["#050608", "#1e3a1a", "#9cc040", "#ffb060"],
   glass: ["#020812", "#0b3060", "#4aa8e8", "#e6f6ff"], orbit: ["#060805", "#283010", "#a0a838", "#fff6b0"],
   breakcore: ["#040306", "#1e1230", "#d8d0e8", "#ff2a5c"], folk: ["#08060c", "#3a2450", "#b878c8", "#ffd2a0"],
-  glitch: ["#030304", "#16181c", "#7c8894", "#e8fbff"],
+  piano: ["#030407", "#141a2a", "#5a6a8a", "#f0e8d8"],
   terzan: ["#04020c", "#2a0a48", "#9a2ad8", "#ff9ae0"], dub: ["#020a04", "#0c3a14", "#3aa048", "#e8f0a0"],
 };
 const MARBLE_FRAG = `precision highp float;
