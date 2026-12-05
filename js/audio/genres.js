@@ -901,9 +901,9 @@ const GENRES = {
     make(B) {
       const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
       // Gitara: lekki chorus, wibrato włączane na długich nutach, echo na kropkowaną ósemkę i duży pogłos.
-      const gtr = vol(sampler({ E3: "gt-gitara-E3", G3: "gt-gitara-G3", B3: "gt-gitara-B3", "C#4": "gt-gitara-Cs4", E4: "gt-gitara-E4", G4: "gt-gitara-G4", B4: "gt-gitara-B4", C5: "gt-gitara-C5", D5: "gt-gitara-D5", F5: "gt-gitara-F5", "G#5": "gt-gitara-Gs5", "A#5": "gt-gitara-As5" }, 1.2), -12);
+      const gtr = vol(sampler({ E3: "gt-gitara-E3", G3: "gt-gitara-G3", B3: "gt-gitara-B3", "C#4": "gt-gitara-Cs4", E4: "gt-gitara-E4", G4: "gt-gitara-G4", B4: "gt-gitara-B4", C5: "gt-gitara-C5", D5: "gt-gitara-D5", F5: "gt-gitara-F5", "G#5": "gt-gitara-Gs5", "A#5": "gt-gitara-As5" }, 1.2), -20); // −12 → −20 dB (autor: głośniejsza od innych pulsarów; z ważeniem A była o 9 dB wyżej)
       const vib = new Tone.Vibrato({ frequency: 5.2, depth: 0 });
-      const chorus = new Tone.Chorus({ frequency: 0.7, delayTime: 3, depth: 0.35, wet: 0.35 }).start();
+      const chorus = new Tone.Chorus({ frequency: 0.8, delayTime: 3.5, depth: 0.65, wet: 0.6 }).start(); // więcej chorusa (autor)
       const echo = new Tone.FeedbackDelay({ delayTime: "8n.", feedback: 0.42, wet: 1 });
       const echoVol = new Tone.Gain(0.28);
       gtr.connect(chorus); chorus.connect(vib);
@@ -913,7 +913,7 @@ const GENRES = {
       const padLfo = new Tone.LFO(0.045, 300, 820).connect(padF.frequency).start();
       const padDry = new Tone.Gain(0.55).connect(B.lim);
       padF.connect(padDry); padF.connect(B.rev);
-      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 22 }, envelope: { attack: 4, decay: 1, sustain: 0.85, release: 7 } }), -25).connect(padF);
+      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 22 }, envelope: { attack: 4, decay: 1, sustain: 0.85, release: 7 } }), -28).connect(padF); // pady ciszej (autor)
       // Bas: długie, okrągłe nuty.
       const bF = new Tone.Filter({ type: "lowpass", frequency: 240, rolloff: -24 }).connect(B.lim);
       const bass = vol(new Tone.Synth({ oscillator: { type: "custom", partials: [1, 0.4, 0.15, 0.05] }, envelope: { attack: 0.08, decay: 0.8, sustain: 0.75, release: 1.5 } }), -20).connect(bF);
@@ -924,13 +924,14 @@ const GENRES = {
       const toms = vol(sampler({ C3: "gt-tom-2", G3: "gt-tom-1" }, 0.4), -17);
       toms.connect(B.side(B.lim)); toms.connect(B.rev);
       const ride = vol(sampler({ C3: "gt-ride-1", D3: "gt-ride-2" }, 1), -27);
-      ride.connect(B.lim); ride.connect(B.rev);
+      const rideRev = new Tone.Gain(0.2).connect(B.rev); // talerz prawie bez pogłosu (autor: za dużo echa)
+      ride.connect(B.lim); ride.connect(rideRev);
       const prog = [0, 5, 3, 4];
       let chordDeg = 0, beat = 0;
       const motif = new Motif(16, [2, 9], 0.35);
       return {
         mix: { Melodia: gtr, Tło: pad, Bas: bass, Stopa: kick, Werbel: snare, Perkusjonalia: toms, Talerz: ride },
-        nodes: [gtr, vib, chorus, echo, echoVol, padF, padLfo, padDry, pad, bF, bass, kick, snare, toms, ride], tun: [bass],
+        nodes: [gtr, vib, chorus, echo, echoVol, padF, padLfo, padDry, pad, bF, bass, kick, snare, toms, ride, rideRev], tun: [bass],
         step(t, s, bar) {
           const q = Tone.Time("4n").toSeconds(), busy = E.busy();
           // Akord co 4 takty: stary wybrzmiewa 7 s, nowy wchodzi przez 4 s, więc przechodzą jeden w drugi.
