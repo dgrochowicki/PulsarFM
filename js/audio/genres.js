@@ -942,6 +942,9 @@ const GENRES = {
       const prog = [0, 5, 3, 4];
       let chordDeg = 0, beat = 0;
       const motif = new Motif(16, [2, 9], 0.35);
+      // Najbliższy stopień, który należy do zbioru (stopnie liczone modulo 7); przy remisie w dół.
+      const PENTA = [0, 2, 3, 4, 6];
+      const snapTo = (deg, set) => { const ok = (x) => set.some((c) => ((x - c) % 7 + 7) % 7 === 0); for (let k = 0; k < 4; k++) { if (ok(deg - k)) return deg - k; if (ok(deg + k)) return deg + k; } return deg; };
       return {
         mix: { Melodia: gtr, Tło: pad, Bas: bass, Stopa: kick, Werbel: snare, Perkusjonalia: toms, Talerz: ride },
         nodes: [gtr, comp, drive, phaser, chorus, vib, echo, echoVol, padF, padLfo, padDry, pad, bF, bass, kick, snare, toms, ride, rideRev], tun: [bass],
@@ -979,6 +982,10 @@ const GENRES = {
             const src = (k) => (ph === 2 ? 15 - k : k); // skąd w temacie pochodzi krok (do podświetlenia nut)
             const seq = base.map((_, k) => { const d = base[src(k)]; return d == null ? null : ph === 3 ? d + 2 : d; });
             let d = seq[i], pass = false;
+            // Bend z wiatru (autor): dostaje go długa nuta tam, gdzie wiatr zmienił się mocniej niż przy połowie nut frazy
+            // (w kulminacji: niż przy jednej czwartej).
+            const ch = base.map((x, k) => (x == null ? null : windChange(k))).filter((x) => x != null).sort((x, y) => x - y);
+            const bendFrom = ch.length ? ch[Math.floor(ch.length * (ph === 3 ? 0.25 : 0.5))] : Infinity;
             if (d == null && ph === 1 && i < 15 && seq[i + 1] != null && seq.slice(0, i).some((x) => x != null)) {
               const prev = seq.slice(0, i).reverse().find((x) => x != null);
               d = seq[i + 1] + (prev > seq[i + 1] ? 1 : -1); pass = true;
@@ -986,10 +993,13 @@ const GENRES = {
             if (d != null) {
               let gap = 1;
               while (!pass && gap < 16 && seq[(i + gap) % 16] == null) gap++;
-              const n = E.n(4 + d, 0), long = gap >= 2, dur = long ? Math.min(gap * q, 8) : q * 0.7;
+              // Gilmour gra z pentatoniki molowej (1, b3, 4, 5, b7), a długie nuty kładzie na dźwiękach akordu: kierunek melodii
+              // zostaje z wiatru, ale nuta przesuwa się do najbliższego takiego dźwięku (autor, 5.12.2026: melodia była chaotyczna).
+              const long = gap >= 2, dur = long ? Math.min(gap * q, 8) : q * 0.7;
+              const n = E.n(snapTo(4 + d, long ? [chordDeg, chordDeg + 2, chordDeg + 4] : PENTA), 0);
               const v = (pass ? 0.4 : 0.55) + Math.min(windChange(src(i)) / 12, 1) * 0.3;
               // Najpierw start, potem bend, na końcu puszczenie: triggerRelease od razu zdejmuje źródło z _activeSources.
-              if (gtr.loaded) { gtr.triggerAttack(n, t, v); if (long && chance(ph === 3 ? 0.8 : 0.4)) bend(n, t); gtr.triggerRelease(n, t + dur); }
+              if (gtr.loaded) { gtr.triggerAttack(n, t, v); if (long && !pass && windChange(src(i)) >= bendFrom) bend(n, t); gtr.triggerRelease(n, t + dur); }
               vib.depth.cancelScheduledValues(t); vib.depth.setValueAtTime(0, t);
               if (long) { vib.depth.setValueAtTime(0, t + Math.min(0.6, dur * 0.4)); vib.depth.linearRampToValueAtTime(0.1, t + Math.min(2, dur * 0.8)); }
               E.note(n, t); if (mel && !pass) E.mel(src(i), t, n);
