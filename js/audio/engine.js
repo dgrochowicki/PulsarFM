@@ -16,7 +16,6 @@ if (window.Tone) Tone.context.lookAhead = LOOKAHEAD;
 const SCALES = {
   lydian: [0, 2, 4, 6, 7, 9, 11], major: [0, 2, 4, 5, 7, 9, 11], dorian: [0, 2, 3, 5, 7, 9, 10],
   aeolian: [0, 2, 3, 5, 7, 8, 10], phrygian: [0, 1, 3, 5, 7, 8, 10], mixo: [0, 2, 4, 5, 7, 9, 10],
-  harmonic: [0, 2, 3, 5, 7, 8, 11], // moll harmoniczna: Dark piano (przykład autora: akordy z dużą tercją na dominancie i obniżoną szóstą)
 };
 const midiOf = (root, scale, deg) => {
   const n = scale.length, o = Math.floor(deg / n), i = ((deg % n) + n) % n;
