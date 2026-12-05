@@ -810,98 +810,85 @@ const GENRES = {
     },
   },
 
-  // Geminga (od 4.12.2026): 253 błyski na minutę, każdy błysk to ćwierćnuta (tempoFloor 160, bez dzielenia), na błysku hi-hat.
-  // Trzecia wersja (5.12.2026), kierunek autora: Iglooghost („Bug Thief”), bez kopiowania. Po v1 i v2 (breakcore z breakiem
-  // z próbek) autor: perkusja gubi rytm i zagłusza wszystko, werbel sztuczny, piła źle, melodia za wysoko. Teraz: pęd daje hi-hat
-  // na każdym błysku, a szkielet jest w półtempie (werbel raz na takt), więc ucho nadąża. Trzy takty stałe, czwarty to glitch:
-  // werble hi-hatu w trzydziestkach dwójkach, jąkająca się stopa, nagła cisza na ostatnią szesnastkę. Perkusja sucha i cicha,
-  // bas 808 z poślizgiem, jasne krótkie akordy pompujące pod stopą, melodia z wiatru w środku skali, brzmienie FM z „ćwierknięciem”
-  // w dół na początku nuty. Co 16 taktów dwa takty bez bębnów (zostaje hi-hat błysków).
+  // Geminga (od 4.12.2026): 253 błyski na minutę, każdy błysk to ćwierćnuta (tempoFloor 160, bez dzielenia).
+  // Czwarta wersja (5.12.2026): speedcore, wzór autora Liza 'N' Eliaz „Voyager” (bez kopiowania). Z pomiaru nagrania autora:
+  // stopa na każdej ćwierćnucie jest zarazem basem (klik, zjazd wysokości ze 150 do 50–60 Hz, prawie nie cichnie do następnej),
+  // a klimat robią dwie przesterowane niskie syntezy (autor: „rum rum… rum rum…” co dwie ćwierćnuty i wyżej
+  // „trrrrrryrrrry…”, drgające ok. 17 razy na sekundę). Pomysł autora: na „trrrr” wolna melodia, ale w rytmie, a ściany z naszych nut.
+  // Stąd: stopa na każdym błysku, strojona do podstawy akordu; Bas „rum rum” co dwa błyski; Melodia to „trrrr”: nuta z wiatru
+  // co dwa błyski, pocięta na szesnastki (16,9 na sekundę); Tło: przesterowany akord z wiatru, przysiada pod stopą.
+  // Co 16 taktów dwa bez stopy (melodia i tło zostają), w drugim werbel szesnastkami coraz głośniej, na jednej wysokości.
   breakcore: {
-    label: "Breakcore", level: 0, melShift: 0, pulseRole: "Hi-hat", thin: true, tempoFloor: 160, scales: ["dorian", "aeolian"],
+    label: "Speedcore", level: -4, melShift: 0, pulseRole: "Stopa", thin: true, tempoFloor: 160, scales: ["aeolian", "phrygian"],
     make(B) {
-      // Perkusja sucha, bez przesteru. Stopa krótka i czysta, werbel z próbki plus krótki klask z szumu dla jasności.
-      const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.03, octaves: 5, envelope: { attack: 0.001, decay: 0.16, sustain: 0, release: 0.05 } }), -14).connect(B.lim);
-      const snare = vol(sampler({ D3: "dnb-werbel-2" }, 0.05), -17).connect(B.lim);
-      const clF = new Tone.Filter({ frequency: 2400, type: "bandpass", Q: 0.9 });
-      clF.connect(B.lim); clF.connect(B.rev);
-      const clap = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.07, sustain: 0 } }), -22).connect(clF);
+      // Stopa jak przesterowana 909: membrana ze zjazdem wysokości, mocny przester, bez puszczania (sam atak, jak w Ambiencie).
+      const kF = new Tone.Filter({ frequency: 14000, type: "lowpass" }).connect(B.lim);
+      const kDist = new Tone.Distortion({ distortion: 0.85, oversample: "2x" }).connect(kF);
+      const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.045, octaves: 2.2, envelope: { attack: 0.001, decay: 0.4, sustain: 0, release: 0.01 } }), -15).connect(kDist);
+      // Przysiadanie pod stopą dla basu, melodii i tła.
+      const pump = new Tone.Gain(1).connect(B.lim);
+      const duck = (t) => { pump.gain.cancelScheduledValues(t); pump.gain.setValueAtTime(0.35, t); pump.gain.linearRampToValueAtTime(1, t + 0.15); };
+      // Bas „rum rum”: gruba piła przez filtr i przester, nisko.
+      const bOut = new Tone.Filter({ frequency: 2500, type: "lowpass", rolloff: -12 }).connect(pump);
+      const bDist = new Tone.Distortion(0.8).connect(bOut);
+      const bass = vol(new Tone.MonoSynth({ oscillator: { type: "fatsawtooth", count: 3, spread: 30 }, filter: { type: "lowpass", Q: 2, rolloff: -24 },
+        envelope: { attack: 0.004, decay: 0.08, sustain: 0.6, release: 0.03 }, filterEnvelope: { attack: 0.002, decay: 0.08, sustain: 0.3, release: 0.05, baseFrequency: 180, octaves: 2.5 } }), -20).connect(bDist);
+      // Melodia „trrrr”: wyżej, piła i prostokąt przez przester, każda szesnastka to nowe uderzenie tej samej nuty.
+      const mOut = new Tone.Filter({ frequency: 9000, type: "lowpass", rolloff: -12 });
+      mOut.connect(B.side(pump)); mOut.connect(new Tone.Gain(0.2).connect(B.rev));
+      const mDist = new Tone.Distortion(0.65).connect(mOut);
+      const lead = vol(new Tone.MonoSynth({ oscillator: { type: "fatsawtooth", count: 2, spread: 14 }, filter: { type: "lowpass", Q: 1, rolloff: -12 },
+        envelope: { attack: 0.002, decay: 0.045, sustain: 0.25, release: 0.02 }, filterEnvelope: { attack: 0.001, decay: 0.05, sustain: 0.3, release: 0.03, baseFrequency: 600, octaves: 3.2 } }), -18).connect(mDist);
+      // Tło: ściana z akordu z wiatru, gruba piła przez przester i ciemny filtr.
+      const wOut = new Tone.Filter({ frequency: 1800, type: "lowpass", rolloff: -12 });
+      wOut.connect(pump); wOut.connect(new Tone.Gain(0.3).connect(B.rev));
+      const wDist = new Tone.Distortion(0.5).connect(wOut);
+      const wall = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 25 }, envelope: { attack: 0.3, decay: 0.5, sustain: 0.8, release: 1.2 } }), -29).connect(wDist);
+      // Perkusja nad stopą z próbek: hi-hat na „i”, werbel w narastaniu.
       const hat = vol(sampler({ C3: "dnb-hat-1", D3: "dnb-hat-2" }, 0.03), -20).connect(B.lim);
-      // Bas 808: sinus z poślizgiem i lekkim nasyceniem, żeby był słyszalny na małych głośnikach.
-      const bSat = new Tone.Chebyshev(2).connect(B.lim);
-      bSat.wet.value = 0.25;
-      const bass = vol(new Tone.MonoSynth({ portamento: 0.06, oscillator: { type: "sine" }, envelope: { attack: 0.004, decay: 0.6, sustain: 0.6, release: 0.2 }, filterEnvelope: { baseFrequency: 2000, octaves: 0 } }), -18).connect(bSat);
-      // Akordy: jasne krótkie uderzenia z prostokątów, pompowane stopą.
-      const pump = new Tone.Gain(1);
-      pump.connect(B.lim); pump.connect(B.rev);
-      const chF = new Tone.Filter({ frequency: 3000, type: "lowpass", rolloff: -12 }).connect(pump);
-      const chords = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsquare", count: 2, spread: 16 }, envelope: { attack: 0.002, decay: 0.16, sustain: 0.1, release: 0.18 } }), -18).connect(chF);
-      // Melodia: FM, krótki atak, nuta zaczyna się o pół tonu wyżej i w 40 ms zjeżdża na swoje miejsce.
-      const lead = vol(new Tone.FMSynth({ harmonicity: 2, modulationIndex: 6, oscillator: { type: "sine" }, modulation: { type: "triangle" },
-        envelope: { attack: 0.004, decay: 0.25, sustain: 0.35, release: 0.2 }, modulationEnvelope: { attack: 0.002, decay: 0.12, sustain: 0.2, release: 0.2 } }), -10);
-      lead.connect(B.side(B.lim)); lead.connect(new Tone.Gain(0.3).connect(B.delay));
-      // Iskierki: krótkie wysokie piknięcia w takcie glitchu.
-      const blip = vol(new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.03 } }), -26).connect(B.side(B.delay));
+      const ohat = vol(sampler({ C3: "dnb-ohat" }, 0.06), -21).connect(B.lim);
+      const snare = vol(sampler({ C3: "dnb-werbel-1" }, 0.05), -20).connect(B.lim);
       const motif = new Motif(16, [0, 7], 0.4);
-      // Szkielet w półtempie (16 szesnastek na takt): stopa na raz i synkopy, werbel na trzy.
-      const KICK = [0, 6, 11], SNARE = [8], CHORDS = [0, 3, 6, 10, 13];
+      // „Rum rum”: dwie szesnastki po „i” pierwszego błysku, potem cisza do następnej pary (wzór na dwa błyski).
+      const RUM = [2, 3];
       const prog = [0, 5, 3, 4];
       const sx = () => Tone.Time("16n").toSeconds();
-      let chordDeg = prog[0], drums = true, glitch = false, flash = 0;
+      let chordDeg = prog[0], kickOn = true, held = null, curI = -1;
       const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
-      const chord = () => chordDegs(chordDeg, 3).map((x) => E.n(x, 0));
-      const duck = (t) => { pump.gain.cancelScheduledValues(t); pump.gain.setValueAtTime(0.3, t); pump.gain.linearRampToValueAtTime(1, t + 0.18); };
+      const kickNote = () => { let f = Tone.Frequency(E.n(chordDeg, -2)).toFrequency(); while (f > 70) f /= 2; while (f < 40) f *= 2; return f; };
       return {
-        mix: { Melodia: lead, Akordy: chords, Bas: bass, Stopa: kick, Werbel: snare, Klaps: clap, "Hi-hat": hat, Efekty: blip },
-        nodes: [kick, snare, clF, clap, hat, bSat, bass, pump, chF, chords, lead, blip], tun: [lead, bass, chords, blip],
+        mix: { Melodia: lead, "Tło": wall, Bas: bass, Stopa: kick, Werbel: snare, "Hi-hat": hat, "Otwarty hi-hat": ohat },
+        nodes: [kF, kDist, kick, pump, bOut, bDist, bass, mOut, mDist, lead, wOut, wDist, wall, hat, ohat, snare], tun: [lead, bass, wall],
         step(t, s, bar) {
-          const phrase = bar % 16;
-          drums = phrase < 14;
-          if (s === 0) {
-            if (bar % 2 === 0) {
-              const part = (bar / 2) % 4;
-              chordDeg = windChord(part) ?? prog[part];
-              E.chord(chord(), t);
-              chF.frequency.rampTo(map(E.bright(), 0, 1, 1800, 4500), 1, t);
-            }
-            // Glitch w czwartym takcie; przy gęstym wietrze albo Bz na południe także w drugim.
-            glitch = drums && (bar % 4 === 3 || ((E.busy() > 0.5 || cur.bz < -4) && bar % 4 === 1));
-            if (drums) Tone.Draw.schedule(() => vis.beat(), t);
+          const phrase = bar % 16, x = sx();
+          kickOn = phrase < 14;
+          if (s === 0 && bar % 2 === 0) {
+            const part = (bar / 2) % 4;
+            chordDeg = windChord(part) ?? prog[part];
+            const notes = chordDegs(chordDeg, 3).map((d) => E.n(d, -1));
+            wall.releaseAll(t); wall.triggerAttack(notes, t + 0.01, 0.7); E.chord(notes, t);
+            wOut.frequency.rampTo(map(E.bright(), 0, 1, 2000, 5000), 2, t);
           }
-          const x = sx();
-          if (drums) {
-            const stop = glitch && s === 15; // nagła cisza na ostatnią szesnastkę
-            if (!stop) {
-              if (KICK.includes(s)) { kick.triggerAttackRelease(E.n(0, -2), 0.1, t, 0.9); duck(t); }
-              if (glitch && s >= 12 && s < 15 && !KICK.includes(s)) { kick.triggerAttackRelease(E.n(0, -2), 0.06, t, 0.55); duck(t); } // jąkająca się stopa
-              if (SNARE.includes(s)) { fire(snare, "D3", t, 0.85); clap.triggerAttackRelease(0.06, t, 0.7); }
-              if (s === 14 && !glitch) fire(snare, "D3", t, 0.3); // cichy werbel przed raz
-              // Hi-hat między błyskami: ósemki ciszej; w glitchu trzydziestki dwójki na ostatnią ćwierćnutę, coraz głośniej.
-              if (s % 4 === 2) fire(hat, "D3", t, 0.35);
-              if (glitch && s >= 12 && s < 15) for (let k = 0; k < 2; k++) fire(hat, "C3", t + k * x / 2, 0.3 + (s - 12) * 0.12 + k * 0.06);
-              if (glitch && s % 2 === 1 && Math.random() < 0.35 + E.busy() * 0.3) blip.triggerAttackRelease(E.n(chordDegs(chordDeg, 3)[Math.floor(Math.random() * 3)], 2), 0.04, t, 0.6);
-              if (CHORDS.includes(s)) chords.triggerAttackRelease(chord(), x * 1.5, t, s === 0 ? 0.8 : 0.6);
-            }
-            // Bas 808 na stopie: podstawa akordu, na synkopach dźwięk z wiatru (tylko z akordu).
-            if (KICK.includes(s) && !stop) {
-              const w = windDegrees(0, 2), deg = chordDeg + (s === 0 || !w ? 0 : [0, 2, 4][w[(bar % 4) * 4 + (s >> 2)]]);
-              bass.triggerAttackRelease(E.n(deg, -2), s === 0 ? x * 5 : x * 4, t, 0.9);
-            }
-          } else if (s === 0 && phrase === 14) chords.triggerAttackRelease(chord(), x * 28, t, 0.45);
-          // Melodia co drugi błysk, fraza na 8 taktów: jeden pomiar wiatru na nutę.
-          if (s % 8 === 0) {
-            const i = (bar % 8) * 2 + (s >> 3), mel = windMelody(), d = mel ? mel[i] : motif.at(i);
-            if (d != null) {
-              const n = E.n(d, 0), v = 0.6 + Math.min(windChange(i) / 12, 1) * 0.3;
-              lead.detune.cancelScheduledValues(t); lead.detune.setValueAtTime(100, t); lead.detune.linearRampToValueAtTime(0, t + 0.04);
-              lead.triggerAttackRelease(n, x * 5, t, v);
-              E.note(n, t); if (mel) E.mel(i, t, n);
-            }
+          if (s === 0 && kickOn) Tone.Draw.schedule(() => vis.beat(), t);
+          // Bas „rum rum” co dwa błyski; w taktach bez stopy też, żeby rytm został.
+          if (RUM.includes(s % 8)) bass.triggerAttackRelease(E.n(chordDeg + (s % 8 === 3 && E.busy() > 0.4 ? 4 : 0), -2), x * 0.9, t, 0.9);
+          // Melodia: nuta z wiatru co dwa błyski, pocięta na szesnastki. Pauza w melodii: ta sama nuta dalej, ciszej.
+          const i = (bar % 8) * 2 + (s >> 3), mel = windMelody(), d = mel ? mel[i] : motif.at(i);
+          if (i !== curI) {
+            curI = i;
+            if (d != null) { held = E.n(d, -1); if (s % 8 === 0) { E.note(held, t); if (mel) E.mel(i, t, held); } }
           }
+          if (held) lead.triggerAttackRelease(held, x * 0.7, t, (d != null ? 0.75 : 0.45) * (s % 4 === 0 ? 1 : 0.8));
+          // Hi-hat na „i” każdego błysku, przy gęstym wietrze też szesnastki.
+          if (kickOn && s % 4 === 2) fire(ohat, "C3", t, 0.55);
+          if (kickOn && s % 2 === 1 && E.busy() > 0.4) fire(hat, s % 4 === 1 ? "C3" : "D3", t, 0.35);
+          // Narastanie przed nową frazą: werbel szesnastkami, coraz głośniej, na jednej wysokości.
+          if (phrase === 15) fire(snare, "C3", t, 0.25 + s * 0.045);
+          else if (phrase === 14 && s >= 8 && s % 2 === 0) fire(snare, "C3", t, 0.2 + (s - 8) * 0.02);
           if (s === 0 && bar % 8 === 7) motif.mutate(0.5);
         },
-        // Każdy błysk Gemingi to ćwierćnuta: hi-hat, mocniej na raz.
-        pulse(t) { fire(hat, flash % 2 ? "D3" : "C3", t, flash++ % 4 === 0 ? 0.8 : 0.55); },
+        // Każdy błysk Gemingi to stopa (1:1), strojona do podstawy akordu; poza dwoma taktami bez stopy.
+        pulse(t) { if (kickOn) { kick.triggerAttack(kickNote(), t, 1); duck(t); } },
       };
     },
   },
