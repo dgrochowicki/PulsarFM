@@ -819,13 +819,16 @@ const GENRES = {
     label: "Glitch", level: -6, pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
     make(B) {
       const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
-      // Stopa: próbka (atak, „uderzenie”) i sinus zjeżdżający w dół na tonice akordu (masa), razem przez nasycenie.
+      // Stopa (autor, 5.12.2026: w przykładzie bit jest „jakby ktoś uderzał w skrzynię albo podłogę, mega mocny”, a nasz syntetyczny):
+      // niski cajón z nagrania (drewniana skrzynia) obniżony o kwartę, pod nim cichszy strojony sinus na tonice akordu (bas w uderzeniu),
+      // ciche kliknięcie stopy dla ataku; wszystko razem przez nasycenie.
       const kBus = new Tone.Volume(0);
       const kSat = new Tone.Distortion({ distortion: 0.4, wet: 0.5 }).connect(B.lim);
       const kF = new Tone.Filter({ type: "lowpass", frequency: 4000, rolloff: -12 }).connect(kSat);
       kBus.connect(kF);
-      const kHit = vol(sampler({ C3: "dnb-stopa" }, 0.2), -6).connect(kBus);
-      const boom = vol(new Tone.MembraneSynth({ pitchDecay: 0.09, octaves: 4, oscillator: { type: "sine" }, envelope: { attack: 0.001, decay: 0.55, sustain: 0, release: 0.1 } }), -4).connect(kBus);
+      const kHit = vol(sampler({ C3: "dnb-stopa" }, 0.2), -16).connect(kBus);
+      const box = vol(sampler({ C2: "dt-cajon-bas" }, 0.4), 0).connect(kBus);
+      const boom = vol(new Tone.MembraneSynth({ pitchDecay: 0.06, octaves: 3, oscillator: { type: "sine" }, envelope: { attack: 0.001, decay: 0.45, sustain: 0, release: 0.1 } }), -9).connect(kBus);
       // Terkot: suche uderzenia w rant werbla (próbka rimshotu), w szesnastkach i szybkich seriach, każde w innym miejscu stereo.
       const rPan = new Tone.Panner(0).connect(B.lim);
       const rim = vol(sampler({ C3: "th-rim" }, 0.1), -13).connect(rPan);
@@ -853,7 +856,7 @@ const GENRES = {
       const rimHit = (at, v) => { rPan.pan.setValueAtTime(Math.random() * 1.2 - 0.6, at); fire(rim, ["C3", "C3", "D3", "A#2"][Math.floor(Math.random() * 4)], at, v); };
       return {
         mix: { Melodia: stab, Akordy: organ, Stopa: { output: kBus }, Perkusjonalia: rim },
-        nodes: [kBus, kSat, kF, kHit, boom, rPan, rim, oF, oRev, swell, organ, stab, sLp, crushX, crush], tun: [boom, organ, stab],
+        nodes: [kBus, kSat, kF, kHit, box, boom, rPan, rim, oF, oRev, swell, organ, stab, sLp, crushX, crush], tun: [boom, organ, stab],
         step(t, s, bar) {
           const six = Tone.Time("16n").toSeconds(), barS = Tone.Time("1m").toSeconds(), drop = bar % 16 === 15;
           // Tło: akord z wiatru narasta od ciszy i ciemno do pełna i jasno, urywa się, a po nim takt ciszy. Zwykle 3 takty narastania,
@@ -901,8 +904,8 @@ const GENRES = {
           }
           if (s === 0 && bar % 4 === 3) motif.mutate(0.5);
         },
-        // Każdy błysk pulsara to stopa: próbka dla ataku i strojony „boom” na tonice, zawsze równo.
-        pulse(t) { fire(kHit, "C3", t, 1); boom.triggerAttackRelease(E.n(chordDeg, -3), 0.5, t, 1); },
+        // Każdy błysk pulsara to stopa: uderzenie w skrzynię (cajón), pod nim strojony „boom” na tonice, zawsze równo.
+        pulse(t) { fire(box, "G1", t, 1); fire(kHit, "C3", t, 0.8); boom.triggerAttackRelease(E.n(chordDeg, -3), 0.4, t, 1); },
       };
     },
   },
