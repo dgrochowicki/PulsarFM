@@ -818,9 +818,12 @@ const GENRES = {
     label: "Dark piano", level: -2, melShift: 4, pulseRole: "Hi-hat", thin: true, tempoFloor: 60, scales: ["aeolian", "phrygian"],
     make(B) {
       const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
-      // Stopa: krótka i mocna: bęben (Bass Drum 1, najmocniejsze uderzenie) i pod nim krótki sinus dla masy.
-      const kick = vol(sampler({ C2: "pn-stopa" }, 0.2), -3).connect(B.lim);
-      const sub = vol(new Tone.MembraneSynth({ pitchDecay: 0.03, octaves: 3, oscillator: { type: "sine" }, envelope: { attack: 0.001, decay: 0.28, sustain: 0, release: 0.05 } }), -12).connect(B.lim);
+      // Stopa: krótka i mocna: bęben (Bass Drum 1, najmocniejsze uderzenie) na raz, dla ataku.
+      const kick = vol(sampler({ C2: "pn-stopa" }, 0.2), -5).connect(B.lim);
+      // Bas 808 (v2, autor: „charakter utworu nie oddaje przykładu”; w przykładzie co chwilę wraca długie, niskie „buuum”, które opada):
+      // sinus z opadającą wysokością i długim wybrzmieniem na tonice akordu, w poprzek taktu, lekko nasycony; nowe uderzenie ucina poprzednie.
+      const bSat = new Tone.Chebyshev(2).connect(B.lim); bSat.wet.value = 0.25;
+      const b808 = vol(new Tone.MembraneSynth({ pitchDecay: 0.11, octaves: 1.6, oscillator: { type: "sine" }, envelope: { attack: 0.002, decay: 1.5, sustain: 0, release: 0.2 } }), -4).connect(bSat);
       // Werbel: Snare Drum, Modern 2 bez strun, obniżony i przyciemniony: niski, przytłumiony.
       const snF = new Tone.Filter({ type: "lowpass", frequency: 2200, rolloff: -12 });
       snF.connect(B.lim); const snRev = new Tone.Gain(0.25).connect(B.rev); snF.connect(snRev);
@@ -833,16 +836,19 @@ const GENRES = {
       // Tło: bardzo niskie, ciemne pady (rozstrojone trójkąty, wolne wejście i wybrzmienie), przyciemnione, z pogłosem.
       const pF = new Tone.Filter({ type: "lowpass", frequency: 450, rolloff: -24 });
       pF.connect(B.lim); const pRev = new Tone.Gain(0.5).connect(B.rev); pF.connect(pRev);
-      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fattriangle", count: 3, spread: 14 }, envelope: { attack: 2.5, decay: 1, sustain: 0.85, release: 4 } }), -16).connect(pF);
-      // Melodia: fortepian Steinway B, cicha dynamika, czysto, z pogłosem; przy zmianie akordu cicho dwa niskie dźwięki lewą ręką.
-      const piano = vol(sampler({ C3: "pn-fortepian-C3", D3: "pn-fortepian-D3", E3: "pn-fortepian-E3", "F#3": "pn-fortepian-Fs3", "G#3": "pn-fortepian-Gs3", "A#3": "pn-fortepian-As3", C4: "pn-fortepian-C4", D4: "pn-fortepian-D4", E4: "pn-fortepian-E4", "F#4": "pn-fortepian-Fs4", "G#4": "pn-fortepian-Gs4", "A#4": "pn-fortepian-As4", C5: "pn-fortepian-C5", D5: "pn-fortepian-D5", E5: "pn-fortepian-E5", "F#5": "pn-fortepian-Fs5", "G#5": "pn-fortepian-Gs5", "A#5": "pn-fortepian-As5", C6: "pn-fortepian-C6" }, 1.5), -10);
+      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fattriangle", count: 3, spread: 14 }, envelope: { attack: 2.5, decay: 1, sustain: 0.85, release: 4 } }), -19).connect(pF);
+      // Melodia: fortepian Steinway B, cicha dynamika, czysto, z pogłosem; rzadko i długo (v2: ćwierćnutami, dźwięk wybrzmiewa),
+      // przy zmianie akordu cicho dwa niskie dźwięki lewą ręką.
+      const piano = vol(sampler({ C3: "pn-fortepian-C3", D3: "pn-fortepian-D3", E3: "pn-fortepian-E3", "F#3": "pn-fortepian-Fs3", "G#3": "pn-fortepian-Gs3", "A#3": "pn-fortepian-As3", C4: "pn-fortepian-C4", D4: "pn-fortepian-D4", E4: "pn-fortepian-E4", "F#4": "pn-fortepian-Fs4", "G#4": "pn-fortepian-Gs4", "A#4": "pn-fortepian-As4", C5: "pn-fortepian-C5", D5: "pn-fortepian-D5", E5: "pn-fortepian-E5", "F#5": "pn-fortepian-Fs5", "G#5": "pn-fortepian-Gs5", "A#5": "pn-fortepian-As5", C6: "pn-fortepian-C6" }, 3), -9);
       piano.connect(B.side(B.lim)); const piRev = new Tone.Gain(0.45).connect(B.rev); piano.connect(piRev);
       const prog = [0, 5, 3, 4];
+      // Bas na takt (szesnastki: pozycja, stopień względem akordu), na zmianę; gęstość wiatru dokłada jedno uderzenie.
+      const BOOM = [[[0, 0], [7, 0], [10, 0]], [[0, 0], [3, 0], [10, 4], [14, 0]]];
       let chordDeg = 0, side = 1;
       const motif = new Motif(16, [2, 9], 0.35);
       return {
-        mix: { Melodia: piano, "Tło": pad, Stopa: { output: kick }, Werbel: snare, "Hi-hat": hat },
-        nodes: [kick, sub, snF, snRev, snare, hPan, hF, hCrush, hat, pF, pRev, pad, piano, piRev], tun: [sub, pad],
+        mix: { Melodia: piano, "Tło": pad, Bas: b808, Stopa: { output: kick }, Werbel: snare, "Hi-hat": hat },
+        nodes: [kick, bSat, b808, snF, snRev, snare, hPan, hF, hCrush, hat, pF, pRev, pad, piano, piRev], tun: [b808, pad],
         step(t, s, bar) {
           const drop = bar % 16 === 15;
           // Akord co 2 takty (około 7 s): pady nisko, fortepian cicho dwa dźwięki w basie.
@@ -856,14 +862,16 @@ const GENRES = {
           }
           if (s === 0) Tone.Draw.schedule(() => vis.beat(), t);
           if (!drop) {
-            // Stopa krótko i mocno na raz, czasem na „i” po dwójce; werbel na 3, jak w wolnym bicie z przykładu.
-            if (s === 0 || (s === 10 && chance(0.4 + E.busy() * 0.3))) { fire(kick, "C2", t, s === 0 ? 1 : 0.75); sub.triggerAttackRelease(E.n(chordDeg, -3), 0.25, t, s === 0 ? 1 : 0.7); }
+            // Stopa krótko i mocno na raz; bas 808 w poprzek taktu; werbel na 3, jak w wolnym bicie z przykładu.
+            if (s === 0) fire(kick, "C2", t, 1);
+            const hit = BOOM[bar % 2].find(([at]) => at === s) || (s === 13 && chance(E.busy() * 0.5) ? [s, 0] : null);
+            if (hit) b808.triggerAttackRelease(E.n(chordDeg + hit[1], -3), 1.2, t, s === 0 ? 1 : 0.85);
             if (s === 8) fire(snare, bar % 2 ? "D3" : "C3", t, 0.9);
             // Cykanie między błyskami: szesnastki od gęstości wiatru.
             if (s % 4 !== 0 && chance(0.08 + E.busy() * 0.25)) { side = -side; hPan.pan.setValueAtTime(side * 0.4, t); hat.triggerAttackRelease(0.004, t, 0.35 + Math.random() * 0.2); }
           }
-          // Melodia ósemkami: jeden pomiar wiatru na ósemkę, fraza na dwa takty.
-          if (s % 2 === 0) {
+          // Melodia rzadko: ćwierćnutami (co drugi pomiar wiatru z frazy na dwa takty), dźwięk wybrzmiewa.
+          if (s % 4 === 0) {
             const i = (bar % 2) * 8 + (s >> 1), mel = windMelody(), d = mel ? (mel[i] != null ? 4 + mel[i] : null) : motif.at(i);
             if (d != null) {
               const n = E.n(d, 0);
