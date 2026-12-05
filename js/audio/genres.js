@@ -841,7 +841,7 @@ const GENRES = {
       // Barwa (autor: kwadrat z zamykanym filtrem „brzmi jak coś drewnianego”, ma być elektronicznie, ze zgrzytem): FM z piłą jako
       // modulatorem, przy każdej nucie inny indeks modulacji (zgrzyt rośnie ze zmianą wiatru), przesterowanie, nuta trwa dłużej.
       const stab = vol(new Tone.FMSynth({ harmonicity: 2, modulationIndex: 10, oscillator: { type: "square" }, modulation: { type: "sawtooth" }, envelope: { attack: 0.002, decay: 0.16, sustain: 0.35, release: 0.07 }, modulationEnvelope: { attack: 0.002, decay: 0.12, sustain: 0.6, release: 0.07 } }), -17);
-      const sDist = new Tone.Distortion({ distortion: 0.55, wet: 0.6 }), sLp = new Tone.Filter({ type: "lowpass", frequency: 5200, rolloff: -12 });
+      const sDist = new Tone.Distortion({ distortion: 0.55, wet: 0.6 }), sLp = new Tone.Filter({ type: "lowpass", frequency: 2800, rolloff: -24 }); // autor: „za piszczące, wysokie”
       stab.connect(sDist); sDist.connect(sLp);
       const crushX = new Tone.CrossFade(0), crush = new Tone.BitCrusher(3);
       sLp.connect(crushX.a); sLp.connect(crush); crush.connect(crushX.b);
@@ -887,10 +887,10 @@ const GENRES = {
           if (s % 2 === 0) {
             const i = (bar % 2) * 8 + (s >> 1), mel = windMelody(), d = mel ? (mel[i] != null ? 4 + mel[i] : null) : motif.at(i);
             if (d != null) {
-              const n = E.n(d, 1), ch = Math.min(windChange(i) / 12, 1), v = 0.6 + ch * 0.3;
+              const n = E.n(d, 0), ch = Math.min(windChange(i) / 12, 1), v = 0.6 + ch * 0.3;
               crushX.fade.setValueAtTime(Math.min(0.9, Math.random() * 0.5 + ch * 0.5), t);
               stab.modulationIndex.setValueAtTime(5 + ch * 16 + Math.random() * 6, t);
-              stab.harmonicity.setValueAtTime([1, 2, 1.5, 3.01][Math.floor(Math.random() * 4)], t);
+              stab.harmonicity.setValueAtTime([1, 2, 1.5, 0.5][Math.floor(Math.random() * 4)], t);
               stab.triggerAttackRelease(n, 0.12, t, v);
               if (chance(0.15 + E.busy() * 0.15 + ch * 0.2)) { // zacięcie
                 const reps = 1 + Math.floor(Math.random() * 3);
