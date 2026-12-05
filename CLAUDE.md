@@ -18,6 +18,7 @@ Osobny projekt od Aurora Now (`dgrochowicki/Aurora`, prognoza zorzy). Ten sam au
 - Hosting: GitHub Pages z gałęzi `main` (plik `.nojekyll` jest w repo).
 - Podgląd jako artefakt w Claude blokuje sieć, lokalizację i czujniki. Dlatego aplikacja ma wbudowany zapis prawdziwych pomiarów NOAA z 18.10.2026 (`const SNAP` w `data/snap.js`) i tryb „Burza” z danymi umownymi (tylko pod `?dev`). **Prawdziwe testy z siecią robić lokalnie lub na GitHub Pages.**
 - iPhone: przy włączonym przełączniku wyciszenia Safari wycisza Web Audio.
+- **Safari po wielu godzinach (i uśpieniu) potrafi się rozstroić** (5.12.2026, dwa razy): raz cisza mimo Play (inne karty grały), raz nuty w panelu zapalały się za późno na wszystkich pulsarach (także z `?la=0.1`). Za każdym razem pomógł dopiero restart Safari (Cmd+Q), nie przeładowanie strony. Przy takim zgłoszeniu najpierw zapytać o restart Safari. Pod `?dev` linia „Forma: …” pokazuje spóźnienie nut i opóźnienie wyjścia: **odczytać ją przed restartem**, żeby poznać mechanizm (pomysł: strona sama przesuwa podświetlenie o zmierzone przesunięcie). Przy ciszy strona mówi „The browser's sound is stuck…” (`checkClock()` w `js/ui.js`).
 - Test dymny: `tests/smoke.mjs` (Playwright), opis niżej.
 - Filmy na YouTube: `node tools/render.mjs --psr B0329 --min 10` renderuje bez okna i bez głośników (dźwięk offline, obraz klatka po klatce) do `renders/`; opis w `docs/ARCHITEKTURA.md`.
 
