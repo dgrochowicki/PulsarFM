@@ -810,6 +810,7 @@ const GENRES = {
     },
   },
 
+  // Nieużywany od 5.12.2026 (autor: „nie słychać melodii… odpuszczamy ten glitch, zdejmij go, nie ma sensu kombinować … zrobimy coś prostszego”).
   // B1946+35 (od 5.12.2026, przykład autora z rolki 17-14-18): 83,6 błysku na minutę, każdy błysk to ćwierćnuta, bez mnożenia.
   // Druga wersja po odsłuchu autora („to nie to”: bit pocięty i płytki, nudne ciągnące się tło, prawie nic poza bitem). Z przykładu:
   // mocne, ciężkie uderzenie z krótkim odbiciem, terkot jak uderzenia w rant werbla (szesnastki i szybkie serie, zwykłego werbla
