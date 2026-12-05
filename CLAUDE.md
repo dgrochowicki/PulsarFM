@@ -174,6 +174,8 @@ Na razie muzyka ważniejsza od obrazu. Autorowi podoba się brzmienie gatunków 
 
 ## Test dymny
 
+**Test dymny liczy się w chmurze, nie na komputerze autora** (5.12.2026, autor: „teraz to mega się pracuje, jak nie ma tych testów”): GitHub Actions (`.github/workflows/smoke.yml`) uruchamia go po każdym wysłaniu gałęzi `techno`; wynik bez logowania z API GitHuba (`/repos/dgrochowicki/PulsarFM/actions/runs?branch=techno`, pełny wynik w adnotacjach przebiegu). Na `main` wypuszczać dopiero po zielonym teście. Lokalnie najwyżej krótki, celowany skrypt (wyciszony Chromium, `nice -n 19`). Polecenia niżej tylko do uruchomienia ręcznego.
+
 ```bash
 npm i -D playwright && npx playwright install chromium
 node tests/smoke.mjs
