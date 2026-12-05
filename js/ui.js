@@ -411,7 +411,15 @@ canvas.addEventListener("touchend", (e) => {
 showStyle();
 $("flare").onclick = () => triggerFlare(mode === "storm" ? 4 : 3);
 $("thinBtn").onclick = () => { FORM.force = !FORM.force; FORM.thinNext = 0; $("thinBtn").classList.toggle("on", FORM.force); };
-setInterval(() => { if (devMode) $("formInfo").textContent = `Forma: ${formState()} · gęstość ${Math.round(densRatio() * 100)}% mediany`; }, 1000);
+function syncInfo() {
+  if (!window.Tone) return "";
+  const raw = Tone.getContext().rawContext, ms = (v) => (v == null || isNaN(v) ? "–" : Math.round(v * 1000));
+  const late = SYNC.late.length ? SYNC.late.reduce((a, b) => a + b, 0) / SYNC.late.length : null;
+  let out = null;
+  try { const ts = raw.getOutputTimestamp && raw.getOutputTimestamp(); if (ts && ts.contextTime) out = raw.currentTime - ts.contextTime; } catch (e) {}
+  return ` · nuty spóźnione ${ms(late)} ms · wyjście ${ms(out)} ms (base ${ms(raw.baseLatency)}, output ${ms(raw.outputLatency)}) · ${raw.sampleRate} Hz · plan ${Tone.context.lookAhead}`;
+}
+setInterval(() => { if (devMode) $("formInfo").textContent = `Forma: ${formState()} · gęstość ${Math.round(densRatio() * 100)}% mediany` + syncInfo(); }, 1000);
 $("toggleSliders").onclick = () => { $("sliders").classList.toggle("open"); syncSliders(); };
 canvas.addEventListener("click", (e) => {
   if (performance.now() - swiped < 500) return; // to było przesunięcie
