@@ -838,9 +838,13 @@ const GENRES = {
       // Melodia (autor, 5.12.2026: kierunki 1 i 2 zamiast czystego klawisza): krótkie wysokie uderzenie syntezatora z cyfrowym brudem
       // (bitcrusher, przy każdej nucie inna dawka: im mocniej zmienił się wiatr, tym brudniej) i z zacięciami: nuta czasem
       // powtarza się 2–4 razy w trzydziestodwójkach, coraz ciszej i o półton niżej, jak zacinający się bufor. Echo w tempie.
-      const stab = vol(new Tone.MonoSynth({ oscillator: { type: "square" }, filter: { type: "lowpass", Q: 2, rolloff: -24 }, envelope: { attack: 0.001, decay: 0.09, sustain: 0, release: 0.05 }, filterEnvelope: { attack: 0.001, decay: 0.07, sustain: 0, release: 0.05, baseFrequency: 900, octaves: 2.5 } }), -11);
+      // Barwa (autor: kwadrat z zamykanym filtrem „brzmi jak coś drewnianego”, ma być elektronicznie, ze zgrzytem): FM z piłą jako
+      // modulatorem, przy każdej nucie inny indeks modulacji (zgrzyt rośnie ze zmianą wiatru), przesterowanie, nuta trwa dłużej.
+      const stab = vol(new Tone.FMSynth({ harmonicity: 2, modulationIndex: 10, oscillator: { type: "square" }, modulation: { type: "sawtooth" }, envelope: { attack: 0.002, decay: 0.16, sustain: 0.35, release: 0.07 }, modulationEnvelope: { attack: 0.002, decay: 0.12, sustain: 0.6, release: 0.07 } }), -17);
+      const sDist = new Tone.Distortion({ distortion: 0.55, wet: 0.6 }), sLp = new Tone.Filter({ type: "lowpass", frequency: 5200, rolloff: -12 });
+      stab.connect(sDist); sDist.connect(sLp);
       const crushX = new Tone.CrossFade(0), crush = new Tone.BitCrusher(3);
-      stab.connect(crushX.a); stab.connect(crush); crush.connect(crushX.b);
+      sLp.connect(crushX.a); sLp.connect(crush); crush.connect(crushX.b);
       crushX.connect(B.side(B.lim)); crushX.connect(B.side(B.delay));
       const prog = [0, 5, 3, 4];
       let chordDeg = 0, padNext = 0, padEnd = 0, padPart = 0;
@@ -848,7 +852,7 @@ const GENRES = {
       const rimHit = (at, v) => { rPan.pan.setValueAtTime(Math.random() * 1.2 - 0.6, at); fire(rim, ["C3", "C3", "D3", "A#2"][Math.floor(Math.random() * 4)], at, v); };
       return {
         mix: { Melodia: stab, Akordy: organ, Stopa: { output: kBus }, Perkusjonalia: rim },
-        nodes: [kBus, kSat, kF, kHit, boom, rPan, rim, oF, oRev, swell, organ, stab, crushX, crush], tun: [boom, organ, stab],
+        nodes: [kBus, kSat, kF, kHit, boom, rPan, rim, oF, oRev, swell, organ, stab, sDist, sLp, crushX, crush], tun: [boom, organ, stab],
         step(t, s, bar) {
           const six = Tone.Time("16n").toSeconds(), barS = Tone.Time("1m").toSeconds(), drop = bar % 16 === 15;
           // Tło: akord z wiatru narasta od ciszy i ciemno do pełna i jasno, urywa się, a po nim takt ciszy. Zwykle 3 takty narastania,
@@ -885,7 +889,9 @@ const GENRES = {
             if (d != null) {
               const n = E.n(d, 1), ch = Math.min(windChange(i) / 12, 1), v = 0.6 + ch * 0.3;
               crushX.fade.setValueAtTime(Math.min(0.9, Math.random() * 0.5 + ch * 0.5), t);
-              stab.triggerAttackRelease(n, 0.08, t, v);
+              stab.modulationIndex.setValueAtTime(5 + ch * 16 + Math.random() * 6, t);
+              stab.harmonicity.setValueAtTime([1, 2, 1.5, 3.01][Math.floor(Math.random() * 4)], t);
+              stab.triggerAttackRelease(n, 0.12, t, v);
               if (chance(0.15 + E.busy() * 0.15 + ch * 0.2)) { // zacięcie
                 const reps = 1 + Math.floor(Math.random() * 3);
                 for (let k = 1; k <= reps; k++) stab.triggerAttackRelease(Tone.Frequency(n).transpose(-k).toNote(), 0.05, t + k * six / 2, v * Math.pow(0.7, k));
