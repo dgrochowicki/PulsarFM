@@ -969,18 +969,30 @@ const GENRES = {
             }
           }
           // Melodia ćwierćnutami: jeden pomiar wiatru na ćwierćnutę, fraza na 4 takty. Długość nuty to odstęp do następnej:
-          // obok siebie krótko, przed pauzą długo i z wibratem.
+          // obok siebie krótko, przed pauzą długo i z wibratem. Autor: w muzyce gitarowej ta sama fraza nie powtarza się tak długo,
+          // więc gitara rozwija temat z wiatru jak gitarzysta (nuty dalej z danych, zmienia się sposób grania), w cyklu 4 fraz (około 44 s):
+          // 1) temat; 2) temat z przejściami: w pauzie przed nutą krótka nuta sąsiednia, która do niej prowadzi;
+          // 3) temat od końca; 4) temat o tercję wyżej, kulminacja, więcej bendów.
           if (s % 4 === 0) {
-            const i = (bar % 4) * 4 + (s >> 2), mel = windMelody(), seq = mel || Array.from({ length: 16 }, (_, k) => motif.at(k)), d = seq[i];
+            const i = (bar % 4) * 4 + (s >> 2), mel = windMelody(), ph = Math.floor(bar / 4) % 4;
+            const base = mel || Array.from({ length: 16 }, (_, k) => motif.at(k));
+            const src = (k) => (ph === 2 ? 15 - k : k); // skąd w temacie pochodzi krok (do podświetlenia nut)
+            const seq = base.map((_, k) => { const d = base[src(k)]; return d == null ? null : ph === 3 ? d + 2 : d; });
+            let d = seq[i], pass = false;
+            if (d == null && ph === 1 && i < 15 && seq[i + 1] != null && seq.slice(0, i).some((x) => x != null)) {
+              const prev = seq.slice(0, i).reverse().find((x) => x != null);
+              d = seq[i + 1] + (prev > seq[i + 1] ? 1 : -1); pass = true;
+            }
             if (d != null) {
               let gap = 1;
-              while (gap < 16 && seq[(i + gap) % 16] == null) gap++;
+              while (!pass && gap < 16 && seq[(i + gap) % 16] == null) gap++;
               const n = E.n(4 + d, 0), long = gap >= 2, dur = long ? Math.min(gap * q, 8) : q * 0.7;
+              const v = (pass ? 0.4 : 0.55) + Math.min(windChange(src(i)) / 12, 1) * 0.3;
               // Najpierw start, potem bend, na końcu puszczenie: triggerRelease od razu zdejmuje źródło z _activeSources.
-              if (gtr.loaded) { gtr.triggerAttack(n, t, 0.55 + Math.min(windChange(i) / 12, 1) * 0.3); if (long && chance(0.5)) bend(n, t); gtr.triggerRelease(n, t + dur); }
+              if (gtr.loaded) { gtr.triggerAttack(n, t, v); if (long && chance(ph === 3 ? 0.8 : 0.4)) bend(n, t); gtr.triggerRelease(n, t + dur); }
               vib.depth.cancelScheduledValues(t); vib.depth.setValueAtTime(0, t);
               if (long) { vib.depth.setValueAtTime(0, t + Math.min(0.6, dur * 0.4)); vib.depth.linearRampToValueAtTime(0.1, t + Math.min(2, dur * 0.8)); }
-              E.note(n, t); if (mel) E.mel(i, t, n);
+              E.note(n, t); if (mel && !pass) E.mel(src(i), t, n);
             }
           }
           if (s === 0 && bar % 4 === 3) motif.mutate(0.4);
