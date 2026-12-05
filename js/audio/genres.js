@@ -900,14 +900,27 @@ const GENRES = {
     label: "Space rock", melShift: 4, pulseRole: "Talerz", thin: true, scales: ["aeolian", "phrygian"],
     make(B) {
       const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
-      // Gitara: lekki chorus, wibrato włączane na długich nutach, echo na kropkowaną ósemkę i duży pogłos.
-      const gtr = vol(sampler({ E3: "gt-gitara-E3", G3: "gt-gitara-G3", B3: "gt-gitara-B3", "C#4": "gt-gitara-Cs4", E4: "gt-gitara-E4", G4: "gt-gitara-G4", B4: "gt-gitara-B4", C5: "gt-gitara-C5", D5: "gt-gitara-D5", F5: "gt-gitara-F5", "G#5": "gt-gitara-Gs5", "A#5": "gt-gitara-As5" }, 1.2), -20); // −12 → −20 dB (autor: głośniejsza od innych pulsarów; z ważeniem A była o 9 dB wyżej)
+      // Gitara jak u Gilmoura w „Shine On” (autor, 5.12.2026): kompresor, lekki przester (boost), phaser, chorus, długie echo i pogłos;
+      // wibrato włączane na długich nutach, a część długich nut wchodzi bendem (podciągnięciem struny o cały ton).
+      const gtr = vol(sampler({ E3: "gt-gitara-E3", G3: "gt-gitara-G3", B3: "gt-gitara-B3", "C#4": "gt-gitara-Cs4", E4: "gt-gitara-E4", G4: "gt-gitara-G4", B4: "gt-gitara-B4", C5: "gt-gitara-C5", D5: "gt-gitara-D5", F5: "gt-gitara-F5", "G#5": "gt-gitara-Gs5", "A#5": "gt-gitara-As5" }, 1.2), -23); // −12 → −20 dB (autor: głośniejsza od innych pulsarów; z ważeniem A była o 9 dB wyżej), −23 po dodaniu przesteru
+      const comp = new Tone.Compressor({ threshold: -26, ratio: 4, attack: 0.004, release: 0.25 });
+      const drive = new Tone.Distortion({ distortion: 0.22, wet: 0.4, oversample: "2x" });
+      const phaser = new Tone.Phaser({ frequency: 0.3, octaves: 3, baseFrequency: 450, Q: 4, wet: 0.45 });
+      const chorus = new Tone.Chorus({ frequency: 0.8, delayTime: 3.5, depth: 0.6, wet: 0.45 }).start(); // więcej chorusa (autor)
       const vib = new Tone.Vibrato({ frequency: 5.2, depth: 0 });
-      const chorus = new Tone.Chorus({ frequency: 0.8, delayTime: 3.5, depth: 0.65, wet: 0.6 }).start(); // więcej chorusa (autor)
-      const echo = new Tone.FeedbackDelay({ delayTime: "8n.", feedback: 0.42, wet: 1 });
-      const echoVol = new Tone.Gain(0.28);
-      gtr.connect(chorus); chorus.connect(vib);
+      const echo = new Tone.FeedbackDelay({ delayTime: "4n", feedback: 0.5, wet: 1 });
+      const echoVol = new Tone.Gain(0.3);
+      gtr.chain(comp, drive, phaser, chorus, vib);
       vib.connect(B.side(B.lim)); vib.connect(echoVol); echoVol.connect(echo); echo.connect(B.side(B.rev)); vib.connect(B.rev);
+      // Bend: Sampler nie daje dostępu do nuty, ale trzyma źródła w _activeSources (Tone 14.8.49): ostatnie źródło tej nuty
+      // zaczyna o cały ton niżej i po chwili podjeżdża do właściwej wysokości.
+      const bend = (n, t) => {
+        const list = gtr._activeSources && gtr._activeSources.get(Tone.Frequency(n).toMidi());
+        const src = list && list[list.length - 1];
+        if (!src) return;
+        const base = src.playbackRate.value, low = base * 2 ** (-2 / 12);
+        src.playbackRate.setValueAtTime(low, t); src.playbackRate.setValueAtTime(low, t + 0.07); src.playbackRate.linearRampToValueAtTime(base, t + 0.33);
+      };
       // Pad: ciemne, rozstrojone piły za niskim filtrem, który wolno oddycha; wolne wejście i długie wybrzmienie, bez organowego brzmienia.
       const padF = new Tone.Filter({ type: "lowpass", frequency: 520, rolloff: -24, Q: 0.6 });
       const padLfo = new Tone.LFO(0.045, 300, 820).connect(padF.frequency).start();
@@ -931,7 +944,7 @@ const GENRES = {
       const motif = new Motif(16, [2, 9], 0.35);
       return {
         mix: { Melodia: gtr, Tło: pad, Bas: bass, Stopa: kick, Werbel: snare, Perkusjonalia: toms, Talerz: ride },
-        nodes: [gtr, vib, chorus, echo, echoVol, padF, padLfo, padDry, pad, bF, bass, kick, snare, toms, ride, rideRev], tun: [bass],
+        nodes: [gtr, comp, drive, phaser, chorus, vib, echo, echoVol, padF, padLfo, padDry, pad, bF, bass, kick, snare, toms, ride, rideRev], tun: [bass],
         step(t, s, bar) {
           const q = Tone.Time("4n").toSeconds(), busy = E.busy();
           // Akord co 4 takty: stary wybrzmiewa 7 s, nowy wchodzi przez 4 s, więc przechodzą jeden w drugi.
@@ -963,7 +976,8 @@ const GENRES = {
               let gap = 1;
               while (gap < 16 && seq[(i + gap) % 16] == null) gap++;
               const n = E.n(4 + d, 0), long = gap >= 2, dur = long ? Math.min(gap * q, 8) : q * 0.7;
-              if (gtr.loaded) gtr.triggerAttackRelease(n, dur, t, 0.55 + Math.min(windChange(i) / 12, 1) * 0.3);
+              // Najpierw start, potem bend, na końcu puszczenie: triggerRelease od razu zdejmuje źródło z _activeSources.
+              if (gtr.loaded) { gtr.triggerAttack(n, t, 0.55 + Math.min(windChange(i) / 12, 1) * 0.3); if (long && chance(0.5)) bend(n, t); gtr.triggerRelease(n, t + dur); }
               vib.depth.cancelScheduledValues(t); vib.depth.setValueAtTime(0, t);
               if (long) { vib.depth.setValueAtTime(0, t + Math.min(0.6, dur * 0.4)); vib.depth.linearRampToValueAtTime(0.1, t + Math.min(2, dur * 0.8)); }
               E.note(n, t); if (mel) E.mel(i, t, n);
