@@ -213,3 +213,9 @@ body:not(.dev) .dev-only { display: none !important; }
 
 /* Druga nazwa pulsara pod nagłówkiem karty (np. Terzan 5 / PSR J1748−2446ad). */
 .aka { margin: 2px 0 6px; font: 12px/1.4 "JetBrains Mono", ui-monospace, monospace; color: rgba(255, 255, 255, 0.55); }
+
+/* Komunikat, gdy przeglądarka zgubi dźwięk (checkClock w js/ui.js) */
+.anote { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 50; max-width: min(420px, calc(100vw - 48px));
+  padding: 10px 14px; border-radius: 12px; background: rgba(18,18,18,.92); color: rgba(255,255,255,.85);
+  font: 12px/16px "JetBrains Mono", ui-monospace, monospace; text-align: center; opacity: 0; pointer-events: none; transition: opacity .3s; }
+.anote.show { opacity: 1; }
