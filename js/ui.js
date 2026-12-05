@@ -322,33 +322,13 @@ $("play").onclick = async () => {
       stepCount = 0; schedulePulse(); A.master.volume.rampTo(G?.silent ? -80 : 0, 0.1); Tone.Transport.start("+0.1"); playing = true;
       if (M.kind === "tone") if (!G?.pulseBurst) A.starVol.volume.rampTo(M.f < 20 ? -28 : M.f < 100 ? -33 : M.f < 400 ? -32 : -40, 1.5);
     } else { stopAudio(); playing = false; }
-    if (playing) checkClock(); else audioNote("");
     $("play").innerHTML = playing ? ICONS.stop : ICONS.play;
     $("play").title = $("play").ariaLabel = playing ? "Pause" : "Play";
     $("play").classList.toggle("on", playing);
   } catch (e) {
     $("status").innerHTML = `<span class="err">${e.message}</span>`; $("status").classList.add("show");
-    audioNote(e.message);
   }
 };
-// Safari po uśpieniu komputera potrafi zgubić dźwięk ze stron (5.12.2026, autor: Play zmienił się na Stop, cisza, YouTube
-// w innej karcie grał; pomógł dopiero restart Safari). Zegar dźwięku wtedy zwykle stoi. Nowego kontekstu w Tone 14 nie
-// stworzymy (CLAUDE.md, Technika), więc tylko mówimy słuchaczowi, co zrobić, zamiast cicho grać ciszę.
-let noteTimer = null;
-function audioNote(msg) {
-  const el = $("audioNote"); clearTimeout(noteTimer);
-  el.textContent = msg; el.classList.toggle("show", !!msg);
-  if (msg) noteTimer = setTimeout(() => el.classList.remove("show"), 15000);
-}
-function checkClock() {
-  const raw = Tone.getContext().rawContext, t0 = raw.currentTime;
-  setTimeout(() => {
-    if (!playing) return;
-    if (raw.state === "running" && raw.currentTime - t0 > 0.5) { audioNote(""); return; }
-    raw.resume().catch(() => {});
-    audioNote("The browser's sound is stuck. Restart the browser (reloading the page may not help).");
-  }, 1500);
-}
 // iOS przerywa dźwięk (telefon, blokada) i sam go nie wznawia. Wznowienie po powrocie lub po dotknięciu ekranu.
 function resumeAudio() { if (playing && Tone.context.state !== "running") Tone.context.resume(); }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) resumeAudio(); });
@@ -411,15 +391,7 @@ canvas.addEventListener("touchend", (e) => {
 showStyle();
 $("flare").onclick = () => triggerFlare(mode === "storm" ? 4 : 3);
 $("thinBtn").onclick = () => { FORM.force = !FORM.force; FORM.thinNext = 0; $("thinBtn").classList.toggle("on", FORM.force); };
-function syncInfo() {
-  if (!window.Tone) return "";
-  const raw = Tone.getContext().rawContext, ms = (v) => (v == null || isNaN(v) ? "–" : Math.round(v * 1000));
-  const late = SYNC.late.length ? SYNC.late.reduce((a, b) => a + b, 0) / SYNC.late.length : null;
-  let out = null;
-  try { const ts = raw.getOutputTimestamp && raw.getOutputTimestamp(); if (ts && ts.contextTime) out = raw.currentTime - ts.contextTime; } catch (e) {}
-  return ` · nuty spóźnione ${ms(late)} ms · wyjście ${ms(out)} ms (base ${ms(raw.baseLatency)}, output ${ms(raw.outputLatency)}) · ${raw.sampleRate} Hz · plan ${Tone.context.lookAhead}`;
-}
-setInterval(() => { if (devMode) $("formInfo").textContent = `Forma: ${formState()} · gęstość ${Math.round(densRatio() * 100)}% mediany` + syncInfo(); }, 1000);
+setInterval(() => { if (devMode) $("formInfo").textContent = `Forma: ${formState()} · gęstość ${Math.round(densRatio() * 100)}% mediany`; }, 1000);
 $("toggleSliders").onclick = () => { $("sliders").classList.toggle("open"); syncSliders(); };
 canvas.addEventListener("click", (e) => {
   if (performance.now() - swiped < 500) return; // to było przesunięcie

@@ -296,18 +296,13 @@ function triggerFlare(level) {
 }
 
 // Po Stop wstrzymujemy cały kontekst dźwięku: samo wyciszenie zostawiało pogłos i oscylatory liczące w tle (około połowy rdzenia).
-// Dopiero po 15 s pauzy, nie od razu (5.12.2026, autor w Safari: po kilku szybkich Play/Pause nuty w panelu zapalały się za późno;
-// w Chromium bez opóźnienia, więc podejrzane jest wstrzymywanie i wznawianie kontekstu w Safari). Krótka pauza go nie dotyka.
 let suspendTimer = null, flushTail = false;
 function stopAudio() {
   clearTimeout(suspendTimer);
-  suspendTimer = setTimeout(() => { if (!playing) Tone.getContext().rawContext.suspend(); }, 15000);
+  suspendTimer = setTimeout(() => { if (!playing) Tone.getContext().rawContext.suspend(); }, 600);
   Tone.Transport.stop();
   if (G) G.inst.nodes.forEach((n) => n.releaseAll && n.releaseAll());
   A.shimmer.releaseAll();
-  // Wyciszenie od razu, nie po czasie planowania naprzód (lookAhead 0,5 s): inaczej muzyka grała jeszcze pół sekundy po Stop,
-  // a uśpienie kontekstu po 600 ms przerywało ściszanie w połowie.
-  const now = Tone.immediate();
-  A.starVol.volume.cancelScheduledValues(now); A.starVol.volume.rampTo(-80, 0.3, now);
-  A.master.volume.cancelScheduledValues(now); A.master.volume.rampTo(-80, 0.3, now);
+  A.starVol.volume.rampTo(-80, 0.3);
+  A.master.volume.rampTo(-80, 0.3);
 }

@@ -1,17 +1,3 @@
-// Radio, nie instrument (5.12.2026, autor: radio urywa się i szarpie, gdy komputer pracuje nad czym innym). Tone planuje nuty
-// domyślnie tylko 0,1 s naprzód: gdy przeglądarka stanie na dłużej, nuty wypadają albo przychodzą za późno. 0,5 s naprzód (próba: przy 400 ms zatrzymania przeglądarki 2 z 87 szesnastek za późno, przy 0,1 s co trzecia):
-// Play reaguje o tyle później, obraz zostaje zgrany (Tone.Draw liczy według czasu dźwięku). Większego bufora (latencyHint
-// „playback”) nie da się ustawić: wymaga nowego kontekstu, a w Tone 14 Transport, Draw i Destination zostają przy pierwszym.
-// Do porównania w Safari (5.12.2026, autor: od dziś nuty w panelu zapalają się za późno na wszystkich pulsarach): adres z ?la=0.1
-// wraca do domyślnego planowania Tone, żeby sprawdzić ze słuchu, czy to przez 0,5 s.
-// Pomiar synchronizacji nut z dźwiękiem pod ?dev (5.12.2026, Safari: nuty w panelu zapalają się za późno): o ile Draw spóźnia się
-// względem czasu dźwięku i ile przeglądarka podaje opóźnienia wyjścia.
-const SYNC = { late: [] };
-// Cofnięte do domyślnych 0,1 s tego samego dnia (autor: „play/stop działa z opóźnieniem … tak to nie może działać”): 0,5 s naprzód
-// opóźniało Play o pół sekundy. Urywanie było głównie wtedy, gdy na tym samym komputerze szły moje testy, a te liczą się teraz w chmurze.
-// ?la=0.5 włącza dłuższe planowanie do porównania.
-const LOOKAHEAD = Number(new URLSearchParams(location.search).get("la")) || 0.1;
-if (window.Tone) Tone.context.lookAhead = LOOKAHEAD;
 // ---------- Dźwięk: skale, motywy, melodia z wiatru, wspólne E ----------
 // ---------- Dźwięk ----------
 // Muzyka nie pochodzi z nagrań ani z modelu AI. To reguły kompozycji: każdy pulsar ma swój gatunek
@@ -84,7 +70,7 @@ const E = {
   note(n, t) { Tone.Draw.schedule(() => vis.note(n), t); },
   // Krok i (0–15) melodii z wiatru właśnie zabrzmiał: zapala się w panelu danych (autor, 26.11.2026).
   // n to nuta, która naprawdę zabrzmiała (nazwa albo Hz): panel pokazuje jej nazwę.
-  mel(i, t, n) { const name = n == null ? null : FLAT_NAMES[((Math.round(Tone.Frequency(n).toMidi()) % 12) + 12) % 12]; Tone.Draw.schedule(() => { SYNC.late.push(Tone.context.currentTime - t); if (SYNC.late.length > 16) SYNC.late.shift(); UI.mel(i, name); vis.mel(); }, t); },
+  mel(i, t, n) { const name = n == null ? null : FLAT_NAMES[((Math.round(Tone.Frequency(n).toMidi()) % 12) + 12) % 12]; Tone.Draw.schedule(() => { UI.mel(i, name); vis.mel(); }, t); },
   chord(notes, t) {
     if (A && E.glow() > 0) {
       A.shimmer.releaseAll(t);
