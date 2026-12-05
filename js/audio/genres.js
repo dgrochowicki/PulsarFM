@@ -815,7 +815,7 @@ const GENRES = {
   // z melodią, w tle bardzo niskie pady, krótka mocna stopa, niski przytłumiony werbel, hi-hat jak cykanie iskry w Veli.
   // Prosto, mało warstw, każda wyraźna (autor po Glitchu: „zrobimy coś prostszego”). Próbki z VCSL (CC0).
   piano: {
-    label: "Dark piano", level: -2, melShift: 4, pulseRole: "Hi-hat", thin: true, tempoFloor: 60, scales: ["aeolian", "phrygian"],
+    label: "Dark piano", level: -4, melShift: 4, pulseRole: "Hi-hat", thin: true, tempoFloor: 60, scales: ["harmonic", "phrygian"],
     make(B) {
       const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
       // Stopa: krótka i mocna: bęben (Bass Drum 1, najmocniejsze uderzenie) na raz, dla ataku.
@@ -839,11 +839,12 @@ const GENRES = {
       const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fattriangle", count: 3, spread: 14 }, envelope: { attack: 2.5, decay: 1, sustain: 0.85, release: 4 } }), -19).connect(pF);
       // Melodia: fortepian Steinway B, cicha dynamika, czysto, z pogłosem; rzadko i długo (v2: ćwierćnutami, dźwięk wybrzmiewa),
       // przy zmianie akordu cicho dwa niskie dźwięki lewą ręką.
-      const piano = vol(sampler({ C3: "pn-fortepian-C3", D3: "pn-fortepian-D3", E3: "pn-fortepian-E3", "F#3": "pn-fortepian-Fs3", "G#3": "pn-fortepian-Gs3", "A#3": "pn-fortepian-As3", C4: "pn-fortepian-C4", D4: "pn-fortepian-D4", E4: "pn-fortepian-E4", "F#4": "pn-fortepian-Fs4", "G#4": "pn-fortepian-Gs4", "A#4": "pn-fortepian-As4", C5: "pn-fortepian-C5", D5: "pn-fortepian-D5", E5: "pn-fortepian-E5", "F#5": "pn-fortepian-Fs5", "G#5": "pn-fortepian-Gs5", "A#5": "pn-fortepian-As5", C6: "pn-fortepian-C6" }, 3), -9);
+      const piano = vol(sampler({ C3: "pn-fortepian-C3", D3: "pn-fortepian-D3", E3: "pn-fortepian-E3", "F#3": "pn-fortepian-Fs3", "G#3": "pn-fortepian-Gs3", "A#3": "pn-fortepian-As3", C4: "pn-fortepian-C4", D4: "pn-fortepian-D4", E4: "pn-fortepian-E4", "F#4": "pn-fortepian-Fs4", "G#4": "pn-fortepian-Gs4", "A#4": "pn-fortepian-As4", C5: "pn-fortepian-C5", D5: "pn-fortepian-D5", E5: "pn-fortepian-E5", "F#5": "pn-fortepian-Fs5", "G#5": "pn-fortepian-Gs5", "A#5": "pn-fortepian-As5", C6: "pn-fortepian-C6" }, 3), -14); // autor: pianino za głośno wobec innych pulsarów
       piano.connect(B.side(B.lim)); const piRev = new Tone.Gain(0.45).connect(B.rev); piano.connect(piRev);
       const prog = [0, 5, 3, 4];
       // Bas na takt (szesnastki: pozycja, stopień względem akordu), na zmianę; gęstość wiatru dokłada jedno uderzenie.
       const BOOM = [[[0, 0], [7, 0], [10, 0]], [[0, 0], [3, 0], [10, 4], [14, 0]]];
+      const ARP = [0, 4, 7, 9, 7, 4, 2, 4]; // stopnie nad toniką akordu
       let chordDeg = 0, side = 1;
       const motif = new Motif(16, [2, 9], 0.35);
       return {
@@ -857,7 +858,7 @@ const GENRES = {
             chordDeg = windChord(part) ?? prog[part];
             const low = [E.n(chordDeg, -2), E.n(chordDeg + 4, -2), E.n(chordDeg + 2, -1)];
             pad.releaseAll(t); pad.triggerAttack(low, t, 0.6);
-            fire(piano, E.n(chordDeg, -1), t, 0.3); fire(piano, E.n(chordDeg + 4, -1), t + 0.02, 0.25);
+            fire(piano, E.n(chordDeg, -2), t, 0.35); fire(piano, E.n(chordDeg + 4, -2), t + 0.02, 0.28);
             E.chord(low, t);
           }
           if (s === 0) Tone.Draw.schedule(() => vis.beat(), t);
@@ -870,12 +871,17 @@ const GENRES = {
             // Cykanie między błyskami: szesnastki od gęstości wiatru.
             if (s % 4 !== 0 && chance(0.08 + E.busy() * 0.25)) { side = -side; hPan.pan.setValueAtTime(side * 0.4, t); hat.triggerAttackRelease(0.004, t, 0.35 + Math.random() * 0.2); }
           }
-          // Melodia rzadko: ćwierćnutami (co drugi pomiar wiatru z frazy na dwa takty), dźwięk wybrzmiewa.
+          // Arpeggio (v3, z ponownego odsłuchu przykładu: pianino powtarza krótką figurę z dźwięków akordu, szesnastkami, cicho, nisko):
+          // ósemkami, w drugim takcie frazy szesnastkami; na wierzchu melodia z wiatru, wysoko, ćwierćnutami.
+          if (s % 2 === 0 || bar % 2 === 1) {
+            const k = bar % 2 === 1 ? s : s >> 1, fig = ARP[k % ARP.length];
+            fire(piano, E.n(chordDeg + fig, -1), t, (s % 4 === 0 ? 0.32 : 0.22) + Math.random() * 0.05);
+          }
           if (s % 4 === 0) {
             const i = (bar % 2) * 8 + (s >> 1), mel = windMelody(), d = mel ? (mel[i] != null ? 4 + mel[i] : null) : motif.at(i);
             if (d != null) {
               const n = E.n(d, 0);
-              fire(piano, n, t, 0.45 + Math.min(windChange(i) / 12, 1) * 0.3);
+              fire(piano, n, t, 0.5 + Math.min(windChange(i) / 12, 1) * 0.3);
               E.note(n, t); if (mel) E.mel(i, t, n);
             }
           }
