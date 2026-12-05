@@ -897,7 +897,7 @@ const GENRES = {
   // wiatru: przy rzadkim sam talerz, pad i gitara (jak długi wstęp), przy średnim stopa na raz i werbel z pogłosem na 3,
   // przy gęstym dochodzą tomy na końcu frazy.
   space: {
-    label: "Space rock", melShift: 4, pulseRole: "Talerz", thin: true, scales: ["aeolian", "phrygian"],
+    label: "Space rock", level: -2, melShift: 4, pulseRole: "Talerz", thin: true, scales: ["aeolian", "phrygian"],
     make(B) {
       const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
       // Gitara jak u Gilmoura w „Shine On” (autor, 5.12.2026): kompresor, lekki przester (boost), phaser, chorus, długie echo i pogłos;
@@ -924,8 +924,8 @@ const GENRES = {
       // Melodia: miękki syntezator (dwa rozstrojone trójkąty, poślizg, łagodny filtr, delikatne wibrato), z echem i pogłosem.
       const leadVib = new Tone.Vibrato({ frequency: 4.6, depth: 0.04 });
       leadVib.connect(B.side(B.lim)); leadVib.connect(B.side(B.delay)); leadVib.connect(B.rev);
-      const leadF = new Tone.Filter({ type: "lowpass", frequency: 2000, rolloff: -12 }).connect(leadVib);
-      const lead = vol(new Tone.Synth({ portamento: 0.06, oscillator: { type: "fattriangle", count: 2, spread: 10 }, envelope: { attack: 0.05, decay: 0.4, sustain: 0.65, release: 0.9 } }), -31).connect(leadF); // cicho, pod gitarą (autor)
+      const leadF = new Tone.Filter({ type: "lowpass", frequency: 3000, rolloff: -12 }).connect(leadVib);
+      const lead = vol(new Tone.Synth({ portamento: 0.06, oscillator: { type: "fattriangle", count: 2, spread: 10 }, envelope: { attack: 0.05, decay: 0.4, sustain: 0.65, release: 0.9 } }), -25).connect(leadF); // pod gitarą, ale słyszalna (autor: przy −31 „nie słyszę melodii”)
       // Pad: ciemne, rozstrojone piły za niskim filtrem, który wolno oddycha; wolne wejście i długie wybrzmienie, bez organowego brzmienia.
       const padF = new Tone.Filter({ type: "lowpass", frequency: 520, rolloff: -24, Q: 0.6 });
       const padLfo = new Tone.LFO(0.045, 300, 820).connect(padF.frequency).start();
