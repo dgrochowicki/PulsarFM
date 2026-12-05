@@ -303,6 +303,9 @@ function stopAudio() {
   Tone.Transport.stop();
   if (G) G.inst.nodes.forEach((n) => n.releaseAll && n.releaseAll());
   A.shimmer.releaseAll();
-  A.starVol.volume.rampTo(-80, 0.3);
-  A.master.volume.rampTo(-80, 0.3);
+  // Wyciszenie od razu, nie po czasie planowania naprzód (lookAhead 0,5 s): inaczej muzyka grała jeszcze pół sekundy po Stop,
+  // a uśpienie kontekstu po 600 ms przerywało ściszanie w połowie.
+  const now = Tone.immediate();
+  A.starVol.volume.cancelScheduledValues(now); A.starVol.volume.rampTo(-80, 0.3, now);
+  A.master.volume.cancelScheduledValues(now); A.master.volume.rampTo(-80, 0.3, now);
 }

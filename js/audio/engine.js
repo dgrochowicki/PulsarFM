@@ -1,3 +1,8 @@
+// Radio, nie instrument (5.12.2026, autor: radio urywa się i szarpie, gdy komputer pracuje nad czym innym). Tone planuje nuty
+// domyślnie tylko 0,1 s naprzód: gdy przeglądarka stanie na dłużej, nuty wypadają albo przychodzą za późno. 0,5 s naprzód (próba: przy 400 ms zatrzymania przeglądarki 2 z 87 szesnastek za późno, przy 0,1 s co trzecia):
+// Play reaguje o tyle później, obraz zostaje zgrany (Tone.Draw liczy według czasu dźwięku). Większego bufora (latencyHint
+// „playback”) nie da się ustawić: wymaga nowego kontekstu, a w Tone 14 Transport, Draw i Destination zostają przy pierwszym.
+if (window.Tone) Tone.context.lookAhead = 0.5;
 // ---------- Dźwięk: skale, motywy, melodia z wiatru, wspólne E ----------
 // ---------- Dźwięk ----------
 // Muzyka nie pochodzi z nagrań ani z modelu AI. To reguły kompozycji: każdy pulsar ma swój gatunek
