@@ -902,7 +902,7 @@ const GENRES = {
       const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
       // Gitara jak u Gilmoura w „Shine On” (autor, 5.12.2026): kompresor, lekki przester (boost), phaser, chorus, długie echo i pogłos;
       // wibrato włączane na długich nutach, a część długich nut wchodzi bendem (podciągnięciem struny o cały ton).
-      const gtr = vol(sampler({ E3: "gt-gitara-E3", G3: "gt-gitara-G3", B3: "gt-gitara-B3", "C#4": "gt-gitara-Cs4", E4: "gt-gitara-E4", G4: "gt-gitara-G4", B4: "gt-gitara-B4", C5: "gt-gitara-C5", D5: "gt-gitara-D5", F5: "gt-gitara-F5", "G#5": "gt-gitara-Gs5", "A#5": "gt-gitara-As5" }, 1.2), -21); // −12 → −20 dB (autor: głośniejsza od innych pulsarów; z ważeniem A była o 9 dB wyżej), −23 po dodaniu przesteru
+      const gtr = vol(sampler({ E3: "gt-gitara-E3", G3: "gt-gitara-G3", B3: "gt-gitara-B3", "C#4": "gt-gitara-Cs4", E4: "gt-gitara-E4", G4: "gt-gitara-G4", B4: "gt-gitara-B4", C5: "gt-gitara-C5", D5: "gt-gitara-D5", F5: "gt-gitara-F5", "G#5": "gt-gitara-Gs5", "A#5": "gt-gitara-As5" }, 1.2), -29); // −29: mocno ciszej, melodia na wierzchu (autor) // −12 → −20 dB (autor: głośniejsza od innych pulsarów; z ważeniem A była o 9 dB wyżej), −23 po dodaniu przesteru
       const comp = new Tone.Compressor({ threshold: -26, ratio: 4, attack: 0.004, release: 0.25 });
       const drive = new Tone.Distortion({ distortion: 0.22, wet: 0.4, oversample: "2x" });
       const phaser = new Tone.Phaser({ frequency: 0.3, octaves: 3, baseFrequency: 450, Q: 4, wet: 0.45 });
@@ -921,11 +921,17 @@ const GENRES = {
         const base = src.playbackRate.value, low = base * 2 ** (-2 / 12);
         src.playbackRate.setValueAtTime(low, t); src.playbackRate.setValueAtTime(low, t + 0.07); src.playbackRate.linearRampToValueAtTime(base, t + 0.33);
       };
-      // Melodia: miękki syntezator (dwa rozstrojone trójkąty, poślizg, łagodny filtr, delikatne wibrato), z echem i pogłosem.
-      const leadVib = new Tone.Vibrato({ frequency: 4.6, depth: 0.04 });
-      leadVib.connect(B.side(B.lim)); leadVib.connect(B.side(B.delay)); leadVib.connect(B.rev);
-      const leadF = new Tone.Filter({ type: "lowpass", frequency: 3000, rolloff: -12 }).connect(leadVib);
-      const lead = vol(new Tone.Synth({ portamento: 0.06, oscillator: { type: "fattriangle", count: 2, spread: 10 }, envelope: { attack: 0.05, decay: 0.4, sustain: 0.65, release: 0.9 } }), -25).connect(leadF); // pod gitarą, ale słyszalna (autor: przy −31 „nie słyszę melodii”)
+      // Melodia: Hammond z syntezy (autor, 5.12.2026: „spróbujmy Hammonda” zamiast miękkiego syntezatora). Suwaki 16′ 8′ 5⅓′ 4′
+      // (88 8 6 0…): ton grany oktawę niżej, alikwoty 1, 2, 3, 4 względem 16′. Krótkie kliknięcie klawisza, lekki przester lampowy
+      // i Leslie (obracający się głośnik: drżenie wysokości i głośności), który przy gęstym wietrze kręci się szybciej.
+      const lesTrem = new Tone.Tremolo({ frequency: 0.8, depth: 0.35, spread: 120 }).start();
+      const lesVib = new Tone.Vibrato({ frequency: 0.8, depth: 0.06 });
+      const organDrive = new Tone.Distortion({ distortion: 0.12, wet: 0.35 });
+      const organF = new Tone.Filter({ type: "lowpass", frequency: 4500, rolloff: -12 });
+      organF.chain(organDrive, lesVib, lesTrem);
+      lesTrem.connect(B.side(B.lim)); lesTrem.connect(B.rev);
+      const lead = vol(new Tone.Synth({ oscillator: { type: "custom", partials: [0.9, 1, 0.75, 0.45] }, envelope: { attack: 0.006, decay: 0.05, sustain: 1, release: 0.09 } }), -23).connect(organF);
+      const click = vol(new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.001, decay: 0.012, sustain: 0, release: 0.01 } }), -40).connect(organF);
       // Pad: ciemne, rozstrojone piły za niskim filtrem, który wolno oddycha; wolne wejście i długie wybrzmienie, bez organowego brzmienia.
       const padF = new Tone.Filter({ type: "lowpass", frequency: 520, rolloff: -24, Q: 0.6 });
       const padLfo = new Tone.LFO(0.045, 300, 820).connect(padF.frequency).start();
@@ -952,7 +958,7 @@ const GENRES = {
       const snapTo = (deg, set) => { const ok = (x) => set.some((c) => ((x - c) % 7 + 7) % 7 === 0); for (let k = 0; k < 4; k++) { if (ok(deg - k)) return deg - k; if (ok(deg + k)) return deg + k; } return deg; };
       return {
         mix: { Melodia: lead, Solo: gtr, Tło: pad, Bas: bass, Stopa: kick, Werbel: snare, Perkusjonalia: toms, Talerz: ride },
-        nodes: [lead, leadF, leadVib, gtr, comp, drive, phaser, chorus, vib, echo, echoVol, padF, padLfo, padDry, pad, bF, bass, kick, snare, toms, ride, rideRev], tun: [bass],
+        nodes: [lead, click, organF, organDrive, lesVib, lesTrem, gtr, comp, drive, phaser, chorus, vib, echo, echoVol, padF, padLfo, padDry, pad, bF, bass, kick, snare, toms, ride, rideRev], tun: [bass],
         step(t, s, bar) {
           const q = Tone.Time("4n").toSeconds(), busy = E.busy();
           // Akord co 4 takty: stary wybrzmiewa 7 s, nowy wchodzi przez 4 s, więc przechodzą jeden w drugi.
@@ -963,6 +969,8 @@ const GENRES = {
             pad.releaseAll(t); pad.triggerAttack(notes, t + 0.05, 0.6);
             E.chord(notes, t);
           }
+          // Leslie: przy gęstym wietrze szybki obrót (około 6 Hz), przy rzadkim wolny (0,8 Hz); zmiana trwa jak w prawdziwym głośniku.
+          if (s === 0) { const f = E.busy() > 0.3 ? 6 : 0.8; lesTrem.frequency.rampTo(f, 2.5, t); lesVib.frequency.rampTo(f, 2.5, t); }
           if (s === 0 && bar % 2 === 0) bass.triggerAttackRelease(E.n(chordDeg, -3), q * 8 * 0.95, t, 0.85);
           if (s === 0) Tone.Draw.schedule(() => vis.beat(), t);
           // Perkusja według gęstości wiatru; ostatni takt frazy bez niej.
@@ -1038,7 +1046,8 @@ const GENRES = {
             if (d != null) {
               let gap = 1; while (gap < 16 && seq[(i + gap) % 16] == null) gap++;
               const n = E.n(4 + d, 0);
-              lead.triggerAttackRelease(n, Math.min(gap * q * 0.95, 3), t, 0.5 + Math.min(windChange(i) / 12, 1) * 0.3);
+              lead.triggerAttackRelease(Tone.Frequency(n).transpose(-12), Math.min(gap * q * 0.95, 3), t, 0.6 + Math.min(windChange(i) / 12, 1) * 0.2);
+              click.triggerAttackRelease(0.01, t, 0.6);
               E.note(n, t); if (mel) E.mel(i, t, n);
             }
           }
