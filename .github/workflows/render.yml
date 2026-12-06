@@ -1,0 +1,60 @@
+# Film na YouTube liczony w chmurze, nie na komputerze autora (6.12.2026). Rusza po wysłaniu gałęzi techno ze zmienionym
+# zamówieniem tools/render.json albo ręcznie (Actions → Render → Run workflow, pola nadpisują zamówienie).
+# Gotowy film, opis i miniatura: paczka „film” w wyniku przebiegu (pobranie wymaga zalogowania na GitHubie).
+# Bez karty graficznej: obraz WebGL liczy procesor (SwiftShader), dźwięk do filmu koduje systemowy ffmpeg (Opus).
+name: Render
+on:
+  push:
+    branches: [techno]
+    paths: ["tools/render.json"]
+  workflow_dispatch:
+    inputs:
+      psr: { description: "Pulsar (np. B0329, Vela, B0626)", required: false }
+      min: { description: "Długość w minutach", required: false }
+      style: { description: "Styl obrazu (marble, aurora, strings…)", required: false }
+      fps: { description: "Klatki na sekundę", required: false }
+concurrency:
+  group: render-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright, Google Chrome i ffmpeg
+        run: |
+          npm i --no-save playwright
+          google-chrome --version || npx playwright install --with-deps chrome
+          ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libopus || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
+          ffmpeg -version | head -1
+      - name: Film
+        env:
+          IN_PSR: ${{ inputs.psr }}
+          IN_MIN: ${{ inputs.min }}
+          IN_STYLE: ${{ inputs.style }}
+          IN_FPS: ${{ inputs.fps }}
+        run: |
+          set +e
+          j() { node -e "console.log(require('./tools/render.json')['$1'])"; }
+          PSR=${IN_PSR:-$(j psr)}; MIN=${IN_MIN:-$(j min)}; STYLE=${IN_STYLE:-$(j style)}; FPS=${IN_FPS:-$(j fps)}
+          echo "::notice title=Zamówienie::$PSR, $MIN min, $STYLE, $FPS kl./s"
+          FFMPEG=$(which ffmpeg) node tools/render.mjs --psr "$PSR" --min "$MIN" --style "$STYLE" --fps "$FPS" 2>&1 | tee render.log
+          code=${PIPESTATUS[0]}
+          { echo '```'; cat render.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=Render::$(tail -c 3500 render.log | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g')"
+          ls -la renders/*/ 2>/dev/null
+          exit $code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: film
+          path: |
+            renders/*/*.webm
+            renders/*/opis.txt
+            renders/*/miniatura.jpg
+          retention-days: 14
+          compression-level: 0

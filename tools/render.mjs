@@ -20,7 +20,7 @@ import http from "http";
 import fs from "fs";
 import os from "os";
 import path from "path";
-import { spawn } from "child_process";
+import { spawn, spawnSync } from "child_process";
 import { fileURLToPath } from "url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -47,6 +47,9 @@ function findFfmpeg() {
   return hit;
 }
 const FF = findFfmpeg();
+// ffmpeg z koderem Opus (systemowy, np. w chmurze GitHuba): dźwięk do filmu wprost z WAV. ffmpeg z Playwrighta go nie ma,
+// wtedy Opus przez MediaRecorder w przeglądarce (trwa tyle, ile film).
+const FF_OPUS = /libopus/.test(spawnSync(FF, ["-hide_banner", "-encoders"], { encoding: "utf8" }).stdout || "");
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
 // Serwer plików aplikacji.
@@ -60,7 +63,7 @@ const srv = http.createServer((q, r) => {
 const PORT = srv.address().port;
 
 // --cpu: WebGL liczony na procesorze (SwiftShader): wolniej, ale bez błędów karty graficznej.
-const gpuArgs = process.argv.includes("--cpu") ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] : [];
+const gpuArgs = process.argv.includes("--cpu") || process.platform === "linux" ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] : [];
 const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--autoplay-policy=no-user-gesture-required", "--mute-audio", ...gpuArgs] });
 const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1 });
 page.on("pageerror", (e) => console.log("BŁĄD STRONY:", e.message));
@@ -232,8 +235,8 @@ fs.writeFileSync(base + ".wav", Buffer.concat([hdr, pcm]));
 log("dźwięk: zapisany", path.basename(base + ".wav"));
 if (AUDIO_ONLY) { await browser.close(); srv.close(); process.exit(0); }
 
-// ---------- 2. Opus przez MediaRecorder (w tle, równolegle z obrazem) ----------
-await page.evaluate(() => {
+// ---------- 2. Opus przez MediaRecorder (w tle, równolegle z obrazem), gdy ffmpeg nie ma kodera Opus ----------
+if (!FF_OPUS) await page.evaluate(() => {
   const buf = window.__buf, ac = new AudioContext({ sampleRate: 48000 });
   const b = ac.createBuffer(2, buf.length, 48000);
   b.copyToChannel(buf.getChannelData(0), 0); b.copyToChannel(buf.getChannelData(1), 1);
@@ -247,7 +250,7 @@ await page.evaluate(() => {
   ac.resume().then(() => { rec.start(1000); src.start(); });
 });
 
-log("opus: nagrywanie w tle");
+log(FF_OPUS ? "opus: ffmpeg przy sklejaniu" : "opus: nagrywanie w tle");
 // ---------- 3. Obraz klatka po klatce ----------
 const vidPath = base + ".video.webm";
 const ff = spawn(FF, ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "pipe:0",
@@ -321,11 +324,17 @@ const thumb = await page.evaluate(() => window.__thumb);
 if (thumb) fs.writeFileSync(path.join(DIR, "miniatura.jpg"), Buffer.from(thumb, "base64"));
 
 // ---------- 4. Sklejenie ----------
-const opusLen = await page.evaluate(() => window.__opusDone);
-const opus = await pull("__opus", opusLen);
-const audPath = base + ".audio.webm";
-fs.writeFileSync(audPath, opus);
-await new Promise((res) => spawn(FF, ["-hide_banner", "-loglevel", "error", "-y", "-i", vidPath, "-i", audPath, "-map", "0:v", "-map", "1:a", "-c", "copy", "-shortest", base + ".webm"], { stdio: "inherit" }).on("close", res));
-fs.rmSync(vidPath); fs.rmSync(audPath);
+const mux = (args) => new Promise((res) => spawn(FF, ["-hide_banner", "-loglevel", "error", "-y", ...args], { stdio: "inherit" }).on("close", res));
+if (FF_OPUS) {
+  await mux(["-i", vidPath, "-i", base + ".wav", "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "libopus", "-b:a", "256k", "-shortest", base + ".webm"]);
+  fs.rmSync(vidPath);
+} else {
+  const opusLen = await page.evaluate(() => window.__opusDone);
+  const opus = await pull("__opus", opusLen);
+  const audPath = base + ".audio.webm";
+  fs.writeFileSync(audPath, opus);
+  await mux(["-i", vidPath, "-i", audPath, "-map", "0:v", "-map", "1:a", "-c", "copy", "-shortest", base + ".webm"]);
+  fs.rmSync(vidPath); fs.rmSync(audPath);
+}
 log("gotowe:", DIR);
 await browser.close(); srv.close();
