@@ -301,13 +301,16 @@ const GENRES = {
       // Melodia (v3, autor: lead z pił „dominuje” i „tak sobie pasuje do techno”): krótki elektroniczny stab z prostokątów,
       // bez dołu (od 300 Hz), przez rezonujący filtr, który przy każdej nucie krótko się otwiera; dużo echa i pogłosu,
       // więc stoi w głębi za perkusją, jak w hipnotycznym techno, a nie z przodu. W głosie z By.
-      // v4 (autor: „bardziej elektroniczna i wyżej… może polifoniczna”, wzór: brzmienie z utworu Modeselektora): rave'owy akord
-      // z pięciu rozstrojonych pił, nuta z wiatru na górze, pod nią dwa dźwięki skali; oktawę wyżej, filtr otwiera się na każdy
-      // akord, chorus rozszerza, echo i pogłos.
+      // v4 (autor: „bardziej elektroniczna i wyżej… może polifoniczna”, wzór: brzmienie z seta Modeselektora, nagranie autora
+      // z 6.12.2026). Z pomiaru nagrania: gęsty, zgrzytliwy akord w średnicy (szczyty 250–750 Hz, środek ciężkości ok. 1 kHz),
+      // dźwięki tuż obok siebie (Fis, G, Gis: sekundy), trzymany prawie cały takt. Stąd: klaster z pięciu rozstrojonych pił,
+      // nuta z wiatru na górze i dwa sąsiednie stopnie skali pod nią (we frygijskiej to też półtony), lekki przester na zgrzyt,
+      // filtr otwiera się na każdy akord, chorus, echo i pogłos.
       const melF = new Tone.Filter({ type: "lowpass", frequency: 3000, Q: 2, rolloff: -24 });
       const melHp = new Tone.Filter({ type: "highpass", frequency: 400 }).connect(melF);
       const melCh = new Tone.Chorus({ frequency: 1.5, delayTime: 3.5, depth: 0.6, wet: 0.5 }).start();
-      melF.connect(melCh);
+      const melDrive = new Tone.Distortion({ distortion: 0.3, wet: 0.35 }).connect(melCh);
+      melF.connect(melDrive);
       const melOut = pumped(B.side(B.lim), 0.35);
       melCh.connect(melOut); melCh.connect(B.side(B.delay)); melCh.connect(B.rev);
       const melody = vol(new Tone.PolySynth(Tone.Synth, { maxPolyphony: 12, oscillator: { type: "fatsawtooth", count: 5, spread: 38 }, envelope: { attack: 0.003, decay: 0.28, sustain: 0.12, release: 0.35 } }), -16).connect(melHp);
@@ -344,7 +347,7 @@ const GENRES = {
       let chordDeg = 0, roll = ROLLS[0], seqN = 0;
       return {
         mix: { Melodia: melody, Arpeggio: seq, "Tło": pad, Szum: { output: noiseVol }, Bas: bass, "Bas niski": bassSub, Dudnienie: rumble, Stopa: kick, "Stopa 2": kick2, "Stopa średnica": knock, Klaps: clap, "Hi-hat": hat, "Otwarty hi-hat": ohat, Ride: ride },
-        nodes: [drumComp, drumDrive, kick, kick2, knock, clickF, click, rumF, rumEcho, rumDist, rumble, bassOut, bassDrive, bassF, bass, bassSub, seqOut, seqHp, seqDrive, seq, melF, melHp, melCh, melody, padF, padHp, padLfo, pad, noiseF, noiseVol, noise, hf, hat, ohF, ohat, rideF, rideF2, ride, cf, clap, ...pumps.map(([g]) => g)],
+        nodes: [drumComp, drumDrive, kick, kick2, knock, clickF, click, rumF, rumEcho, rumDist, rumble, bassOut, bassDrive, bassF, bass, bassSub, seqOut, seqHp, seqDrive, seq, melF, melHp, melCh, melDrive, melody, padF, padHp, padLfo, pad, noiseF, noiseVol, noise, hf, hat, ohF, ohat, rideF, rideF2, ride, cf, clap, ...pumps.map(([g]) => g)],
         tun: [kick, knock, rumble, bass, bassSub, seq, melody, pad],
         step(t, s, bar) {
           const phrase = bar % 16;
@@ -381,9 +384,9 @@ const GENRES = {
           // Melodia z wiatru: każdy pomiar to ósemka, fraza na dwa takty. Bez danych gra motyw.
           const i = (bar % 2) * 8 + (s >> 1), mel = windMelody(), md = leadMotif.at(s);
           if (mel ? s % 2 === 0 && mel[i] != null : md != null && s % 2 === 0) {
-            const d = mel ? mel[i] : md, n = E.n(d, 1), v = mel ? 0.6 + Math.min(windChange(i) / 12, 1) * 0.35 : 0.7;
-            melF.frequency.cancelScheduledValues(t); melF.frequency.setValueAtTime(2200 + E.bright() * 3000, t); melF.frequency.exponentialRampToValueAtTime(1100, t + 0.25);
-            melody.triggerAttackRelease([E.n(d - 4, 1), E.n(d - 2, 1), n], 0.2, t, v);
+            const d = mel ? mel[i] : md, n = E.n(d + 3, 0), v = mel ? 0.6 + Math.min(windChange(i) / 12, 1) * 0.35 : 0.7;
+            melF.frequency.cancelScheduledValues(t); melF.frequency.setValueAtTime(1600 + E.bright() * 2000, t); melF.frequency.exponentialRampToValueAtTime(900, t + 0.35);
+            melody.triggerAttackRelease([E.n(d + 1, 0), E.n(d + 2, 0), n], 0.32, t, v);
             E.note(n, t); if (mel) E.mel(i, t, n);
           }
         },
