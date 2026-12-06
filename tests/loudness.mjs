@@ -3,6 +3,7 @@
 //
 //   node tests/loudness.mjs                 → wszystkie stacje, 4 stany danych, po 30 s
 //   node tests/loudness.mjs --psr B0329,Vela --sec 20 --cond zapis
+//   node tests/loudness.mjs --psr B2106 --layers   → każda warstwa stacji osobno (solo), względem stopy: do miksu
 //
 // Jak: ta sama aplikacja w Google Chrome bez okna (Chromium z Playwrighta nie dekoduje próbek m4a), dźwięk liczony
 // offline (Tone.OfflineContext, jak w tools/render.mjs), więc wynik nie zależy od szybkości komputera. NOAA odcięte:
@@ -73,13 +74,20 @@ await first.close();
 
 // Kilka przebiegów naraz (każdy liczy na jednym rdzeniu): --jobs, domyślnie tyle, ile rdzeni, najwyżej 4.
 const JOBS = parseInt(arg("jobs", String(Math.min(4, (await import("os")).cpus().length))), 10);
+// --layers: każda warstwa osobno (pozostałe wyciszone), nazwy z mix gatunku.
+const LAYERS = process.argv.includes("--layers");
+if (LAYERS) {
+  const p = await newPage();
+  for (const id of ids) meta[id].layers = await p.evaluate(async (id) => { selectPulsar(PULSARS.find((x) => x.id === id)); await initAudio(); return Object.keys(G.inst.mix); }, id);
+  await p.close();
+}
 const rows = ids.map((id) => ({ id, ...meta[id], c: {} }));
-const tasks = rows.flatMap((row) => condList.map((cond) => [row, cond]));
+const tasks = rows.flatMap((row) => condList.flatMap((cond) => (LAYERS ? [null, ...row.layers] : [null]).map((solo) => [row, cond, solo])));
 await Promise.all(Array.from({ length: JOBS }, async () => {
   for (let t; (t = tasks.shift()); ) {
-    const [row, cond] = t, id = row.id;
+    const [row, cond, solo] = t, id = row.id;
     const page = await newPage();
-    const r = await page.evaluate(async ([id, set, sec, skip]) => {
+    const r = await page.evaluate(async ([id, set, sec, skip, solo]) => {
       // Dane stoją: zapis z 18.10 zostaje (melodia z wiatru), a wartości stanu są zamrożone w target i cur.
       if (set) for (const [k, v] of Object.entries(set)) for (const o of [target, cur]) Object.defineProperty(o, k, { get: () => v, set() {}, configurable: true });
       window.applyLive = () => {}; window.frame = () => {};
@@ -88,6 +96,7 @@ await Promise.all(Array.from({ length: JOBS }, async () => {
       const ctx = new Tone.OfflineContext(2, sec + skip, 48000);
       Tone.setContext(ctx);
       await initAudio(); await Tone.loaded();
+      if (solo) for (const [k, n] of Object.entries(G.inst.mix)) if (k !== solo) n.output.volume.value = -120;
       stepCount = 0; schedulePulse(); A.master.volume.value = 0; playing = true;
       Tone.Transport.start(0);
       const t0 = performance.now();
@@ -117,7 +126,8 @@ await Promise.all(Array.from({ length: JOBS }, async () => {
         const g2 = g1.filter((e) => lk(e) > lk(mean(g1)) - 10);
         return { lufs: lk(mean(g2)), st: Math.max(...win(144000, 24000).map(lk)) };
       }
-    }, [id, CONDS[cond], SEC, SKIP]);
+    }, [id, CONDS[cond], SEC, SKIP, solo]);
+    if (solo) { (row.solo ||= {})[solo] = { ...(row.solo[solo] || {}), [cond]: r }; console.log(`${id} ${cond} solo ${solo}: ${r.lufs.toFixed(1)} LUFS`); await page.close(); continue; }
     row.c[cond] = r;
     console.log(`${id.padEnd(6)} ${row.label.padEnd(16)} ${cond.padEnd(9)} ${r.lufs.toFixed(1).padStart(6)} LUFS  max 3 s ${r.st.toFixed(1).padStart(6)}  szczyt ${r.peak.toFixed(1).padStart(5)} dBFS  (${r.secs.toFixed(1)} s)`);
     await page.close();
@@ -139,6 +149,13 @@ for (const r of rows) {
 }
 const spread = Math.max(...rows.map((r) => r.avg)) - Math.min(...rows.map((r) => r.avg));
 lines.push("", `Rozrzut między stacjami: ${spread.toFixed(1)} dB (cel: najwyżej 1 dB)`);
+// Warstwy: głośność każdej osobno i względem stopy (średnia energetyczna ze stanów).
+if (LAYERS) for (const r of rows) {
+  const avg = (o) => { const v = Object.values(o).map((x) => x.lufs).filter(Number.isFinite); return v.length ? 10 * Math.log10(v.reduce((s, x) => s + 10 ** (x / 10), 0) / v.length) : -Infinity; };
+  const L = Object.fromEntries(Object.entries(r.solo || {}).map(([k, o]) => [k, avg(o)])), ref = L["Stopa"] ?? r.avg;
+  lines.push("", `Warstwy ${r.id} (solo, LUFS; względem stopy):`);
+  for (const [k, v] of Object.entries(L).sort((a, b) => b[1] - a[1])) lines.push(`  ${k.padEnd(16)} ${v.toFixed(1).padStart(6)}   ${(v - ref >= 0 ? "+" : "") + (v - ref).toFixed(1)}`);
+}
 console.log(lines.join("\n"));
 fs.mkdirSync(path.join(ROOT, "tests/out"), { recursive: true });
 fs.writeFileSync(path.join(ROOT, "tests/out/loudness.json"), JSON.stringify({ sec: SEC, conds: condList, median: med, rows }, null, 1));

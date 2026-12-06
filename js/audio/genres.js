@@ -288,18 +288,22 @@ const GENRES = {
       // Sekwencja (Arpeggio): kwaśna piła z rezonującym filtrem, oktawę niżej, trzy dźwięki akordu w poprzek taktu (3 na 4).
       // Filtr otwiera się przez 16 taktów i z wiatrem, przester i echo robią z niej elektronikę, nie grzeczne arpeggio.
       const seqOut = pumped(B.lim, 0.15);
-      const seqDrive = new Tone.Distortion({ distortion: 0.4, wet: 0.5 }).connect(seqOut);
+      const seqHp = new Tone.Filter({ type: "highpass", frequency: 110 }).connect(seqOut); // dół zostaje stopie i basowi
+      const seqDrive = new Tone.Distortion({ distortion: 0.4, wet: 0.5 }).connect(seqHp);
       seqDrive.connect(B.delay);
       const seq = vol(new Tone.MonoSynth({ oscillator: { type: "sawtooth" }, filter: { type: "lowpass", rolloff: -24, Q: 9 }, envelope: { attack: 0.002, decay: 0.09, sustain: 0, release: 0.04 }, filterEnvelope: { attack: 0.002, decay: 0.09, sustain: 0, release: 0.05, baseFrequency: 160, octaves: 2.2 } }), -28).connect(seqDrive);
-      // Melodia: ciemny FM z długim echem, w głosie z By.
-      // Melodia elektroniczna (autor po v2: „prawie nie słychać”, „nie pianinem, a czymś elektronicznym”): trzy rozstrojone piły
-      // przez rezonujący filtr z krótkim otwarciem, jak lead z syntezatora, z echem.
-      const melF = new Tone.Filter({ type: "lowpass", frequency: 2600, Q: 3, rolloff: -24 });
-      melF.connect(B.side(B.lim)); melF.connect(B.side(B.delay));
-      const melody = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 22 }, envelope: { attack: 0.004, decay: 0.25, sustain: 0.35, release: 0.35 } }), -9).connect(melF);
+      // Melodia (v3, autor: lead z pił „dominuje” i „tak sobie pasuje do techno”): krótki elektroniczny stab z prostokątów,
+      // bez dołu (od 300 Hz), przez rezonujący filtr, który przy każdej nucie krótko się otwiera; dużo echa i pogłosu,
+      // więc stoi w głębi za perkusją, jak w hipnotycznym techno, a nie z przodu. W głosie z By.
+      const melF = new Tone.Filter({ type: "lowpass", frequency: 2000, Q: 4, rolloff: -24 });
+      const melHp = new Tone.Filter({ type: "highpass", frequency: 300 }).connect(melF);
+      const melOut = pumped(B.side(B.lim), 0.4);
+      melF.connect(melOut); melF.connect(B.side(B.delay)); melF.connect(B.rev);
+      const melody = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsquare", count: 2, spread: 14 }, envelope: { attack: 0.002, decay: 0.16, sustain: 0, release: 0.12 } }), -9).connect(melHp);
       // Tło: ciemny akord z pił za nisko ustawionym filtrem, w pogłosie, pompowany do prawie zera.
       const padF = new Tone.Filter({ type: "lowpass", frequency: 500, Q: 2, rolloff: -24 });
-      padF.connect(pumped(B.rev, 0.1)); padF.connect(pumped(B.lim, 0.1));
+      const padHp = new Tone.Filter({ type: "highpass", frequency: 160 });
+      padF.connect(padHp); padHp.connect(pumped(B.rev, 0.1)); padHp.connect(pumped(B.lim, 0.1));
       const padLfo = new Tone.LFO({ frequency: "32m", min: 250, max: 900 }).connect(padF.frequency).start();
       const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 35 }, envelope: { attack: 1.5, decay: 0.5, sustain: 0.85, release: 2.5 } }), -38).connect(padF);
       // Szum: biały szum przez filtr, który rośnie przez ostatnie 4 takty frazy i opada na jej początku.
@@ -329,7 +333,7 @@ const GENRES = {
       let chordDeg = 0, roll = ROLLS[0], seqN = 0;
       return {
         mix: { Melodia: melody, Arpeggio: seq, "Tło": pad, Szum: { output: noiseVol }, Bas: bass, "Bas niski": bassSub, Dudnienie: rumble, Stopa: kick, "Stopa 2": kick2, Klaps: clap, "Hi-hat": hat, "Otwarty hi-hat": ohat, Ride: ride },
-        nodes: [drumComp, drumDrive, kick, kick2, clickF, click, rumF, rumEcho, rumDist, rumble, bassOut, bassDrive, bassF, bass, bassSub, seqOut, seqDrive, seq, melF, melody, padF, padLfo, pad, noiseF, noiseVol, noise, hf, hat, ohF, ohat, rideF, rideF2, ride, cf, clap, ...pumps.map(([g]) => g)],
+        nodes: [drumComp, drumDrive, kick, kick2, clickF, click, rumF, rumEcho, rumDist, rumble, bassOut, bassDrive, bassF, bass, bassSub, seqOut, seqHp, seqDrive, seq, melF, melHp, melody, padF, padHp, padLfo, pad, noiseF, noiseVol, noise, hf, hat, ohF, ohat, rideF, rideF2, ride, cf, clap, ...pumps.map(([g]) => g)],
         tun: [kick, rumble, bass, bassSub, seq, melody, pad],
         step(t, s, bar) {
           const phrase = bar % 16;
@@ -367,8 +371,8 @@ const GENRES = {
           const i = (bar % 2) * 8 + (s >> 1), mel = windMelody(), md = leadMotif.at(s);
           if (mel ? s % 2 === 0 && mel[i] != null : md != null && s % 2 === 0) {
             const n = E.n(mel ? mel[i] : md, 0), v = mel ? 0.6 + Math.min(windChange(i) / 12, 1) * 0.35 : 0.7;
-            melF.frequency.cancelScheduledValues(t); melF.frequency.setValueAtTime(1400 + E.bright() * 2200, t); melF.frequency.exponentialRampToValueAtTime(900, t + 0.25);
-            melody.triggerAttackRelease(n, 0.22, t, v);
+            melF.frequency.cancelScheduledValues(t); melF.frequency.setValueAtTime(1200 + E.bright() * 1600, t); melF.frequency.exponentialRampToValueAtTime(700, t + 0.18);
+            melody.triggerAttackRelease(n, 0.12, t, v);
             E.note(n, t); if (mel) E.mel(i, t, n);
           }
         },
