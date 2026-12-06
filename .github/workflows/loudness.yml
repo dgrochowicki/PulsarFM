@@ -1,0 +1,40 @@
+# Pomiar głośności wszystkich stacji (LUFS) w chmurze, nie na komputerze autora (6.12.2026, „dźwięk ma być profesjonalny”).
+# Rusza po wysłaniu gałęzi techno, gdy zmienił się dźwięk (js/audio, audio/) albo sam pomiar; także ręcznie.
+# Wynik bez logowania: tabela w adnotacji ::notice:: i w podsumowaniu przebiegu, liczby w tests/out/loudness.json (artefakt).
+name: Głośność
+on:
+  push:
+    branches: [techno]
+    paths: ["js/audio/**", "audio/**", "tests/loudness.mjs", ".github/workflows/loudness.yml"]
+  workflow_dispatch:
+concurrency:
+  group: loudness-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  loudness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright i Google Chrome (dekoduje m4a)
+        run: |
+          npm i --no-save playwright
+          google-chrome --version || npx playwright install --with-deps chrome
+      - name: Pomiar
+        run: |
+          set +e
+          node tests/loudness.mjs 2>&1 | tee loud.log
+          code=${PIPESTATUS[0]}
+          { echo '```'; cat loud.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          grep -E "^BŁĄD|Error" loud.log | head -10 | while IFS= read -r l; do echo "::error::$l"; done
+          echo "::notice title=Głośność stacji::$(sed -n '/^Średnia stacji/,$p' loud.log | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g')"
+          exit $code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: glosnosc
+          path: tests/out/loudness.json
+          retention-days: 30
