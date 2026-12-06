@@ -258,7 +258,7 @@ const GENRES = {
   // (sklejona, gęsta), bas przesterowany i ciemny, mocne dudnienie, kwaśna sekwencja z piły zamiast grzecznego arpeggio,
   // metaliczny ride, szum narastający przed nową frazą, wszystko poza stopą mocno pompuje.
   hypno: {
-    label: "Hypnotic techno", level: -5, pulseRole: "Stopa", thin: true, scales: ["phrygian", "phrygian"],
+    label: "Hypnotic techno", level: -8.5, pulseRole: "Stopa", thin: true, scales: ["phrygian", "phrygian"],
     make(B) {
       const pumps = [];
       const pumped = (dest, depth) => { const g = new Tone.Gain(1).connect(dest); pumps.push([g, depth]); return g; };
