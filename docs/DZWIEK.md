@@ -30,6 +30,10 @@
 
 Droga sygnału: instrumenty gatunku → (echo / filtr / przester) → pogłos → limiter → głośnik.
 
+### Mastering na wyjściu (6.12.2026)
+
+Wszystkie gatunki przechodzą na końcu przez ten sam łańcuch (`initAudio()` w `js/audio/player.js`): podniesienie o `MASTER_GAIN`, górnoprzepustowy 28 Hz (porządek w najniższym basie), kompresor sklejający (próg −16 dB, 2:1, miękkie kolano), półka +1,5 dB od 9 kHz (powietrze) i ogranicznik z wyprzedzeniem 5 ms do −1 dBFS (`js/audio/limiter.worklet.js`). Przed nim każdy gatunek ma stałą poprawkę `level`, wyliczoną z pomiaru w chmurze (`tests/loudness.mjs`), więc każda stacja gra około −14 LUFS, jak w Spotify i YouTube, a różnią się najwyżej o 1 dB.
+
 ## 3. Kompozycja: kto decyduje, co zagrać
 
 - **Zegar.** Tone.js odlicza szesnastki w tempie wyznaczonym przez pulsar. W każdej szesnastce gatunek decyduje, co zagrać (`step(t, s, bar)` w `GENRES`).
