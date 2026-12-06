@@ -313,11 +313,14 @@ const GENRES = {
       // w tempie, jak w ReBirth RB-338): 16 kroków wiatru to 16 szesnastek jednego taktu, fraza wraca co takt, jak w sekwencerze
       // TB-303. Piła przez rezonujący filtr z krótką obwiednią, oktawę wyżej; akcent (filtr szerzej, mocniej) przy dużej zmianie
       // wiatru, poślizg do nuty, gdy poprzedni krok też grał; lekki przester, echo.
-      const melF = new Tone.Filter({ type: "highpass", frequency: 300 });
-      const melDrive = new Tone.Distortion({ distortion: 0.35, wet: 0.4 }).connect(melF);
+      // v6 (autor: v5 „brzmi jak zabawka, brakuje oryginalności”; wybrał „brudny acid”): ten sam rytm, ale oktawę niżej (D4–D5),
+      // mocny przester za filtrem jak w przesterowanym 303, rezonans wyżej, a odcięcie filtra jeździ przez 8 taktów w górę i w dół
+      // (z wiatrem szerzej).
+      const melF = new Tone.Filter({ type: "highpass", frequency: 180 });
+      const melDrive = new Tone.Distortion({ distortion: 0.8, wet: 0.85, oversample: "2x" }).connect(melF);
       const melOut = pumped(B.side(B.lim), 0.5);
       melF.connect(melOut); melF.connect(B.side(B.delay));
-      const melody = vol(new Tone.MonoSynth({ portamento: 0, oscillator: { type: "sawtooth" }, filter: { type: "lowpass", rolloff: -24, Q: 12 }, envelope: { attack: 0.002, decay: 0.15, sustain: 0.3, release: 0.03 }, filterEnvelope: { attack: 0.002, decay: 0.12, sustain: 0.1, release: 0.05, baseFrequency: 500, octaves: 3 } }), -24).connect(melDrive);
+      const melody = vol(new Tone.MonoSynth({ portamento: 0, oscillator: { type: "sawtooth" }, filter: { type: "lowpass", rolloff: -24, Q: 16 }, envelope: { attack: 0.002, decay: 0.2, sustain: 0.35, release: 0.03 }, filterEnvelope: { attack: 0.002, decay: 0.16, sustain: 0.1, release: 0.05, baseFrequency: 250, octaves: 3 } }), -26).connect(melDrive);
       // Tło: ciemny akord z pił za nisko ustawionym filtrem, w pogłosie, pompowany do prawie zera.
       const padF = new Tone.Filter({ type: "lowpass", frequency: 500, Q: 2, rolloff: -24 });
       const padHp = new Tone.Filter({ type: "highpass", frequency: 160 });
@@ -390,9 +393,10 @@ const GENRES = {
           if (d != null) {
             const slide = at(s + 15) != null, tie = at(s + 1) != null, acc = mel ? windChange(s) >= 6 : s % 4 === 2;
             melody.portamento = slide ? 0.045 : 0;
-            melody.filterEnvelope.baseFrequency = 300 + E.bright() * 700;
-            melody.filterEnvelope.octaves = acc ? 3.8 : 2.6;
-            const n = E.n(d, 1);
+            const ride8 = 1 - Math.abs(((bar % 8) + s / 16) / 4 - 1); // trójkąt przez 8 taktów
+            melody.filterEnvelope.baseFrequency = 120 + ride8 * (350 + E.bright() * 650);
+            melody.filterEnvelope.octaves = acc ? 3.6 : 2.4;
+            const n = E.n(d, 0);
             melody.triggerAttackRelease(n, Tone.Time("16n").toSeconds() * (tie ? 0.95 : 0.5), t, acc ? 1 : 0.65);
             E.note(n, t); if (mel) E.mel(s, t, n);
           }
