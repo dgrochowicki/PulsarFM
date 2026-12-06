@@ -123,7 +123,7 @@
   .sun-live.fresh #sunTime { color: #ffcf6e; }
   .sun .dpanel { display: grid; gap: 4px; margin-top: 12px; }
   .sun .dcard { border-radius: 16px; border-color: rgba(196,221,255,0.04); background: rgba(255,255,255,0.04); -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .sun .dcard[data-k="mag"] { order: 1; } .sun .dcard[data-k="kp"] { order: 2; } .sun .dcard[data-k="temp"] { order: 3; } .sun .dcard[data-k="flare"] { order: 4; }
+  .sun .dcard[data-k="mag"] { order: 1; } .sun .dcard[data-k="kp"] { order: 2; } .sun .dcard[data-k="flare"] { order: 3; } .sun .dcard[data-k="temp"] { order: 4; }
   .sun .dh { padding: 13px; } .sun .dh-in { padding: 0; } .sun .db-in { padding: 0 13px; }
   .sun .dk { color: rgba(255,255,255,0.6); } .sun .dcard[data-k="wind"].open > .dh .dv, .sun .dcard[data-k="wind"].open > .dh .dv b { color: #f7d17a; }
   .sun .dchart { height: auto; aspect-ratio: 252 / 70; }
