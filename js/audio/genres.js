@@ -256,7 +256,7 @@ const GENRES = {
   // w basie 60–400 Hz, równo, bez dropów. Inne instrumenty niż Minimal techno (B0626): ciężka długa stopa z dudnieniem,
   // toczący się bas trzema szesnastkami między stopami, arpeggio 3 na 4 z wolno otwieranym filtrem, melodia z wiatru na dzwoniącym FM.
   hypno: {
-    label: "Hypnotic techno", level: -4.5, pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
+    label: "Hypnotic techno", level: -5, pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
     make(B) {
       // Pompowanie: stopa przycisza bas, dudnienie i tło, które potem wracają przed następnym błyskiem.
       const pumps = [];
