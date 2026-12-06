@@ -62,12 +62,12 @@ Wysokość zależy więc od tego, jak wiatr zmieniał się względem siebie w ty
 **Które nuty grają (`windPeaks`).**
 1. Dla każdego kroku liczymy, o ile wiatr zmienił się względem poprzedniej minuty (`windChange`).
 2. Gra n kroków z największą zmianą, reszta to pauzy.
-3. n zależy od gęstości: od 6 przy 1 p/cm³ do 10 przy 20 p/cm³ i więcej (`round(lerp(6, 10, E.busy()))`).
+3. n zależy od gęstości w skali logarytmicznej (`melodyNotes()`, od 6.12.2026; wcześniej liniowo 1–20 p/cm³, więc prawie zawsze wychodziło 6): 0,5 p/cm³ → 4 nuty, 1 → 5, 2 → 6, 5 → 8, 15 i więcej → 10.
 
 Przykład z 16.11.2026, 12:00 UTC (B0329+54, Ambient, Bz −3,1 nT, czyli skala ciemna, D aeolski): gęstość 1,1 p/cm³ dała 6 nut: `E · F · C A · · · B♭ · B♭ · · · ·`. Wiatr zmienił się w ostatniej minucie tylko o +0,5 km/s, co nie mieściło się w szóstce największych zmian, więc najnowszy krok był cichy.
 
 **Co z tego wynika.**
-- Melodia zawsze ma od 6 do 10 nut. Nawet w zupełnie spokojny dzień coś gra, bo wybieramy największe zmiany względem siebie, a nie powyżej progu. Plus: muzyka nigdy nie milknie. Minus: spokojny dzień brzmi podobnie jak burzliwy, różni się tylko liczbą nut.
+- Melodia zawsze ma od 4 do 10 nut. Nawet w zupełnie spokojny dzień coś gra, bo wybieramy największe zmiany względem siebie, a nie powyżej progu. Plus: muzyka nigdy nie milknie. Minus: spokojny dzień brzmi podobnie jak burzliwy, różni się tylko liczbą nut.
 - Gęstość rzadko przekracza 10 p/cm³, więc w praktyce grają zwykle 6–7 nut.
 - Próg (zmiana poniżej np. 1 km/s nie daje nuty) **odrzucony** (autor, 16.11.2026): burze są rzadkie, więc przez większość czasu byłoby po prostu nudno. Melodia zostaje stałym głosem; spokój i burzę mają oddawać przestrzeń i barwa (Bt jako pogłos, temperatura jako tło, Bz, rozbłyski), nie liczba nut.
 

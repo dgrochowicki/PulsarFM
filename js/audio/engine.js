@@ -96,10 +96,15 @@ function windPeaks(n) {
 }
 // Jedna melodia dla wszystkich gatunków: te same dane dają te same nuty, nowy pomiar je zmienia. 16 kroków, stopnie 0–7 lub null,
 // małe skoki, żeby płynęła, nuty na miejscach największych zmian wiatru. Instrument, rytm, tempo i rejestr należą do gatunku.
+// Ile nut w 16 krokach: z gęstości wiatru w skali logarytmicznej (autor, 6.12.2026: przy liniowej 1–20 prawie zawsze było 6,
+// bo wiatr ma zwykle 1–10 protonów/cm³). 0,5 → 4 nuty, 1 → 5, 2 → 6, 5 → 8, 15 i więcej → 10.
+function melodyNotes(dens = cur.dens) {
+  return clamp(Math.round(6 + 1.5 * Math.log2(Math.max(0.05, dens) / 2)), 4, 10);
+}
 function windMelody() {
   const deg = windDegrees(0, 7);
   if (!deg) return null;
-  const peaks = windPeaks(Math.round(lerp(6, 10, E.busy())));
+  const peaks = windPeaks(melodyNotes());
   let cur = deg[0];
   return deg.map((d, i) => { cur = clamp(d, cur - 2, cur + 2); return peaks.has(i) ? cur : null; });
 }

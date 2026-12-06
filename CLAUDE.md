@@ -40,7 +40,7 @@ Wspólne dla wszystkich gatunków (obiekt `E` w kodzie, wartości 0–1):
 | Dane | Dźwięk | Obraz |
 |---|---|---|
 | Prędkość wiatru | jasność brzmienia (filtry), wysokość motywów; w Ambiencie ostatnie 16 minut wyznacza wysokości melodii (`windDegrees`) i barwę pada (`windPartials`) | prędkość cząstek/kresek/fal, korona Słońca |
-| Gęstość wiatru | ile się dzieje (gęstość motywów, dodatkowe warstwy) | liczba cząstek/kresek/fal |
+| Gęstość wiatru | ile się dzieje (gęstość motywów, dodatkowe warstwy); liczba nut melodii w 16 krokach w skali logarytmicznej, `melodyNotes()`: 0,5 p/cm³ → 4, 2 → 6, 5 → 8, 15+ → 10 (autor, 6.12.2026: przy liniowej prawie zawsze było 6) | liczba cząstek/kresek/fal |
 | Prędkość × gęstość | – | odległość magnetopauzy (Chapman–Ferraro, kształt Shue) |
 | Bz < −2 nT | mroczna skala; wspólny niski bas rośnie z −Bz; skręt na południe to drop (2 takty narastania, ćwierćnuta ciszy, wejście), powrót na północ to takt bez perkusji (19.11.2026, najwyżej raz na 3 min) | kolor (różowy/bursztynowy) |
 | Gęstość wyraźnie poniżej mediany z 30 min | w gatunkach z bitem 8 taktów bez perkusji (puls pulsara zostaje, `pulseRole`) | – |

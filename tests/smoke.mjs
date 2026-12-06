@@ -143,6 +143,8 @@ const windMelody = await page.evaluate(() => {
 });
 check(JSON.stringify(windMelody.gusts) === "[0,10,10,0]", `nuty przy zmianach wiatru: ${windMelody.gusts}`);
 check(windMelody.partials.length === 16 && windMelody.partials.every((a) => a > 0) && windMelody.partials[15] > windMelody.partials[1] / 4, "barwa pada z wiatru");
+const noteCounts = await page.evaluate(() => [0.5, 1, 2, 5, 15, 40].map((d) => melodyNotes(d)).join(","));
+check(noteCounts === "4,5,6,8,10,10", `liczba nut z gęstości (0,5 1 2 5 15 40): ${noteCounts}`);
 check(windMelody.rising[0] === 4 && windMelody.rising[15] === 12 && new Set(windMelody.flat).size === 1, `melodia z wiatru: ${windMelody.rising.join(" ")}`);
 
 const flares = await page.evaluate(() => {
