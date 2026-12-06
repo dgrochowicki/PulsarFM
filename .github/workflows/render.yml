@@ -54,6 +54,8 @@ jobs:
           name: film
           path: |
             renders/*/*.webm
+            renders/*/*.mp4
+            renders/*/dane.json
             renders/*/opis.txt
             renders/*/miniatura.jpg
           retention-days: 14

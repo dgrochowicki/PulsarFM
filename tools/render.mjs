@@ -1,7 +1,7 @@
 // Renderowanie filmu bez okna i bez głośników (pomysł autora, 4.12.2026: nagrania na kanał YouTube).
 //
 //   node tools/render.mjs --psr B0329 --min 1  → folder renders/B0329-marble-<data>/ z plikami:
-//     B0329-marble.webm (film do wgrania), B0329-marble.wav (sam dźwięk), opis.txt (tytuł i opis na YouTube),
+//     B0329-marble.webm albo .mp4 z systemowym ffmpeg (film do wgrania), B0329-marble.wav (sam dźwięk), opis.txt (tytuł i opis na YouTube),
 //     miniatura.jpg (klatka na miniaturkę)
 //   opcje: --fps 30  --size 1920x1080  --style marble  --out renders  --thumb 20 (sekunda miniaturki)  --site adres
 //
@@ -14,7 +14,12 @@
 // 4. ffmpeg z Playwrighta koduje obraz do VP9. Nie ma w nim kodera dźwięku, więc gotowy dźwięk przechodzi przez
 //    MediaRecorder (Opus) w tej samej przeglądarce; samo odtwarzanie gotowego pliku nie obciąża komputera.
 // 5. Sklejenie w WebM (VP9 + Opus), który YouTube przyjmuje.
-// Dane: z NOAA na żywo w chwili startu (bez sieci: zapis z 18.10), zamrożone na czas nagrania.
+// Dane (autor, 6.12.2026: „nie może być tak, że w kółko gramy to samo”): prawdziwe pomiary NOAA minuta po minucie,
+// jak na stronie na żywo. Renderer pobiera ostatnią dobę (wiatr, gęstość, Bz, By, Kp, rozbłyski) i domyślnie nagrywa
+// ostatnie N minut, tak że koniec filmu to ostatni pomiar; --from 2026-12-06T13:00 (UTC) wybiera inny początek.
+// Pobrane dane zapisują się obok filmu (dane.json); --data ścieżka/dane.json nagrywa z nich jeszcze raz (przeszłe dane).
+// Co minutę czasu muzyki aplikacja dostaje kolejny pomiar tak jak przy pobraniu na żywo (melodia z ostatnich 16 minut
+// wiatru, gęstość z 30 minut, rozbłysk przy nowej klasie). Bez danych NOAA: zapis z 18.10.
 import { chromium } from "playwright";
 import http from "http";
 import fs from "fs";
@@ -23,7 +28,7 @@ import path from "path";
 import { spawn, spawnSync } from "child_process";
 import { fileURLToPath } from "url";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = process.env.PFM_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i > 0 ? process.argv[i + 1] : d; };
 const PSR = arg("psr", "B0329"), MIN = parseFloat(arg("min", "1")), FPS = parseInt(arg("fps", "30"), 10), STYLE = arg("style", "marble");
 const [VW, VH] = arg("size", "1920x1080").split("x").map(Number);
@@ -49,8 +54,61 @@ function findFfmpeg() {
 const FF = findFfmpeg();
 // ffmpeg z koderem Opus (systemowy, np. w chmurze GitHuba): dźwięk do filmu wprost z WAV. ffmpeg z Playwrighta go nie ma,
 // wtedy Opus przez MediaRecorder w przeglądarce (trwa tyle, ile film).
-const FF_OPUS = /libopus/.test(spawnSync(FF, ["-hide_banner", "-encoders"], { encoding: "utf8" }).stdout || "");
+const ENC = spawnSync(FF, ["-hide_banner", "-encoders"], { encoding: "utf8" }).stdout || "";
+const FF_OPUS = /libopus/.test(ENC);
+// Z systemowym ffmpeg (chmura): film MP4 w H.264 i AAC, koduje się kilka razy szybciej niż VP9, YouTube przyjmuje najchętniej.
+const MP4 = /libx264/.test(ENC) && FF_OPUS;
+const CRF = arg("crf", MP4 ? "18" : "20");
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
+
+// ---------- Dane NOAA minuta po minucie ----------
+const DATA = arg("data", ""), FROM = arg("from", "");
+async function fetchNoaa() {
+  const get = async (u) => { try { const r = await fetch("https://services.swpc.noaa.gov" + u); return r.ok ? await r.json() : null; } catch { return null; } };
+  const [wind, mag, kp, xr] = await Promise.all(["/json/rtsw/rtsw_wind_1m.json", "/json/rtsw/rtsw_mag_1m.json",
+    "/products/noaa-planetary-k-index.json", "/json/goes/primary/xrays-1-day.json"].map(get));
+  if (!wind || !mag) return null;
+  const tm = (t) => String(t).replace(" ", "T").slice(0, 16);
+  return {
+    fetched: new Date().toISOString(),
+    wind: wind.filter((r) => r.active && r.proton_speed != null).map((r) => ({ t: tm(r.time_tag), wind: +r.proton_speed, dens: r.proton_density == null ? null : +r.proton_density, temp: +r.proton_temperature, src: r.source })),
+    mag: mag.filter((r) => r.active && r.bz_gsm != null).map((r) => ({ t: tm(r.time_tag), bz: +r.bz_gsm, by: +r.by_gsm || 0 })),
+    kp: (kp || []).filter((r) => !Array.isArray(r) || r[0] !== "time_tag").map((r) => ({ t: tm(r.time_tag ?? r[0]), kp: +(r.Kp ?? r[1]) })),
+    xray: (xr || []).filter((r) => r.energy === "0.1-0.8nm" && r.flux > 0).map((r) => ({ t: tm(r.time_tag), flux: +r.flux })),
+  };
+}
+// Oś czasu: 30 minut przed nagraniem (ogon melodii i gęstości) i każda minuta nagrania; brakujący pomiar = poprzedni.
+const XCLASS = [1e-8, 1e-7, 1e-6, 1e-5, 1e-4];
+const xlevel = (f) => { let l = -1; XCLASS.forEach((v, i) => { if (f >= v) l = i; }); return Math.max(0, l); };
+function timeline(raw) {
+  const byT = (a) => [...a].sort((x, y) => (x.t < y.t ? -1 : 1));
+  const W = byT(raw.wind), M = byT(raw.mag), K = byT(raw.kp), X = byT(raw.xray);
+  if (W.length < 40) return null;
+  const ms = (t) => Date.parse(t + ":00Z"), iso = (v) => new Date(v).toISOString().slice(0, 16);
+  const mins = Math.ceil(DUR / 60) + 1, first = ms(W[0].t) + 30 * 60e3, last = ms(W[W.length - 1].t);
+  let start = FROM ? ms(FROM.slice(0, 16)) : last - (mins - 1) * 60e3;
+  start = Math.max(first, Math.min(start, last - (mins - 1) * 60e3));
+  if (start < first) return null;
+  const at = (arr, t) => { let r = null; for (const x of arr) { if (x.t <= t) r = x; else break; } return r; };
+  const rows = [];
+  for (let k = -30; k < mins; k++) {
+    const t = iso(start + k * 60e3), w = at(W, t), m = at(M, t), kp = at(K, t), xs = X.filter((x) => x.t <= t), x = xs[xs.length - 1];
+    const prevDens = rows.length ? rows[rows.length - 1].dens : 4;
+    const row = { t, wind: w ? w.wind : 420, dens: w && w.dens != null ? w.dens : prevDens, temp: w ? w.temp : NaN, src: w ? w.src : "",
+      bz: m ? m.bz : 0, by: m ? m.by : 0, kp: kp ? kp.kp : 2 };
+    if (x) {
+      // Nowy rozbłysk jak na stronie: od klasy C i wyżej niż wszystko z poprzednich 3 godzin.
+      const lv = xlevel(x.flux), from = new Date(ms(x.t) - 3 * 3600e3).toISOString().slice(0, 16);
+      row.xray = x.flux; row.xrayTag = x.t; row.flareLevel = lv >= 2 && xs.slice(0, -1).filter((r) => r.t >= from).every((r) => xlevel(r.flux) < lv) ? lv : 0;
+    }
+    rows.push(row);
+  }
+  return rows;
+}
+const RAW = DATA ? JSON.parse(fs.readFileSync(DATA, "utf8")) : await fetchNoaa();
+const TL = RAW ? timeline(RAW) : null;
+if (RAW) fs.writeFileSync(path.join(DIR, "dane.json"), JSON.stringify(RAW));
+if (!TL) console.log("Brak danych NOAA na tyle minut: nagranie gra zapis z 18.10.");
 
 // Serwer plików aplikacji.
 const types = { js: "text/javascript", css: "text/css", html: "text/html", json: "application/json", svg: "image/svg+xml", m4a: "audio/mp4", png: "image/png" };
@@ -93,11 +151,12 @@ await page.addInitScript(() => {
     },
   });
 });
+await page.route(/noaa\.gov/, (r) => r.abort()); // dane podaje renderer
 await page.goto(`http://localhost:${PORT}/`);
-// Czekamy na dane z NOAA (do 20 s), potem zamrażamy je na czas nagrania.
-await page.waitForFunction(() => typeof mode !== "undefined" && (mode === "live" || onRecording()), null, { timeout: 20000 }).catch(() => {});
+await page.waitForFunction(() => typeof mode !== "undefined" && onRecording(), null, { timeout: 20000 }).catch(() => {});
 const info = await page.evaluate(([id, style]) => {
-  window.applyLive = () => {}; // dane stoją: obraz i dźwięk liczone z tego samego pomiaru
+  window.__applyLive = applyLive; clearInterval(liveTimer);
+  window.applyLive = () => {}; // dane podaje renderer, minuta po minucie
   window.frame = () => {};     // pętla klatek aplikacji stoi, klatki rysuje render
   const p = PULSARS.find((x) => x.id === id);
   if (!p) throw new Error("Nie ma pulsara " + id);
@@ -112,13 +171,21 @@ const info = await page.evaluate(([id, style]) => {
     wind: target.wind, dens: target.dens, bz: target.bz, kp: target.kp, xray: live && target.xray ? xrayClass(target.xray).letter : "",
   };
 }, [PSR, STYLE]);
-log(`${info.name}, ${STYLE}, ${DUR} s, ${VW}×${VH} ${FPS} kl./s; dane: ${info.live ? "na żywo" : "zapis z 18.10"}, wiatr ${Math.round(info.wind)} km/s`);
+if (TL) {
+  const rec = TL.slice(30), v = (k) => rec.map((r) => r[k]).filter(Number.isFinite), lo = (k) => Math.min(...v(k)), hi = (k) => Math.max(...v(k));
+  const flares = rec.filter((r) => r.flareLevel >= 2);
+  Object.assign(info, { live: true, time: rec[0].t, end: rec[rec.length - 1].t, craft: ({ SOLAR1: "SOLAR-1" })[rec[rec.length - 1].src] || rec[rec.length - 1].src,
+    wind: [lo("wind"), hi("wind")], dens: [lo("dens"), hi("dens")], bz: [lo("bz"), hi("bz")], kp: hi("kp"),
+    xray: flares.map((r) => `${"ABCMX"[r.flareLevel]} at ${r.t.slice(11)} UTC`).join(", ") });
+}
+log(`${info.name}, ${STYLE}, ${DUR} s, ${VW}×${VH} ${FPS} kl./s; dane: ${TL ? `NOAA ${info.time}–${info.end} UTC, wiatr ${Math.round(info.wind[0])}–${Math.round(info.wind[1])} km/s` : "zapis z 18.10"}`);
 
 // Opis na YouTube: tylko to, co naprawdę zmierzono w chwili nagrania (dane stoją przez całe nagranie).
 function description(i) {
   const n = (v, d = 0) => v.toFixed(d).replace("-", "−");
-  const when = i.live ? `${i.time.slice(0, 10)} ${i.time.slice(11, 16)} UTC` : "";
-  const bz = i.bz < -2 ? "southward, the music turns darker" : i.bz > 0 ? "northward" : "near zero";
+  const when = i.live ? `${i.time.slice(0, 10)}, ${i.time.slice(11, 16)}–${i.end.slice(11, 16)} UTC` : "";
+  const r = (a, d = 0) => a[0].toFixed(d) === a[1].toFixed(d) ? n(a[0], d) : a[0] < 0 ? `from ${n(a[0], d)} to ${n(a[1], d)}` : `${n(a[0], d)}–${n(a[1], d)}`;
+  const bz = i.live && i.bz[0] < -2 ? "; when it turned south, the music turned darker" : "";
   const tags = ["#pulsar", "#spaceweather", "#" + i.genre.toLowerCase().replace(/[^a-z]/g, ""), "#generativemusic", "#spacemusic"];
   return [
     `${i.title} · ${i.genre} | music played by the Sun and a pulsar`,
@@ -130,10 +197,13 @@ function description(i) {
     "",
     i.live ? `Space weather during this recording (${when}, measured by ${i.craft || "the NOAA spacecraft"} at L1, 1.5 million km towards the Sun):`
       : "Space weather in this recording: NOAA measurements recorded on 18 October 2026.",
-    `• Solar wind: ${n(i.wind)} km/s, ${n(i.dens, 1)} protons/cm³`,
-    `• Magnetic field Bz: ${n(i.bz, 1)} nT (${bz})`,
-    `• Kp index: ${n(i.kp, 1)}`,
-    ...(i.xray ? [`• Solar X-rays: class ${i.xray}`] : []),
+    ...(i.live ? [
+      `• Solar wind: ${r(i.wind)} km/s, ${r(i.dens, 1)} protons/cm³`,
+      `• Magnetic field Bz: ${r(i.bz, 1)} nT${bz}`,
+      `• Kp index: up to ${n(i.kp, 1)}`,
+      ...(i.xray ? [`• Solar flares: ${i.xray}`] : []),
+      "The music follows every new measurement, minute by minute, just like the live site.",
+    ] : [`• Solar wind: ${n(i.wind)} km/s, ${n(i.dens, 1)} protons/cm³`, `• Magnetic field Bz: ${n(i.bz, 1)} nT`, `• Kp index: ${n(i.kp, 1)}`]),
     "",
     "The solar wind writes the melody, its density sets how much is going on, and the magnetic field sets the mood. Nothing is pre-composed and nothing is AI-generated: the music follows rules, and the data is real, from NOAA and the ATNF Pulsar Catalogue.",
     "",
@@ -147,18 +217,47 @@ fs.writeFileSync(path.join(DIR, "opis.txt"), description(info));
 
 // ---------- 1. Dźwięk offline ----------
 log("dźwięk: liczenie…");
-const audio = await page.evaluate(async ([dur, mute, lufs]) => {
+const audio = await page.evaluate(async ([dur, mute, lufs, tl]) => {
   window.__rec = true;
   const ctx = new Tone.OfflineContext(2, dur, 48000);
   Tone.setContext(ctx);
+  // Zegar ścienny silnika (np. odstęp dropów z Bz) idzie czasem muzyki, nie czasem liczenia.
+  const realNow = Date.now, t0ms = tl ? Date.parse(tl[30].t + ":00Z") : realNow();
+  Date.now = () => t0ms + ctx.currentTime * 1000;
+  // Minuta k nagrania: to samo, co robi strona po pobraniu nowego pomiaru (fetchLive + applyLive).
+  window.__fed = 0;
+  const feed = (k, time) => {
+    if (!tl) return;
+    window.__fed++;
+    const i = 30 + Math.min(k, tl.length - 31), row = tl[i];
+    windTail = tl.slice(i - 16, i + 1).map((r) => r.wind);
+    densTail = tl.slice(i - 30, i + 1).map((r) => r.dens);
+    mode = "live"; liveOK = true; lastOkAt = Date.now();
+    lastLive = { ...row, time: new Date(row.t + ":00Z"), src: row.src };
+    if (time != null) window.__events.push([time, () => Object.assign(target, { wind: row.wind, dens: row.dens, bz: row.bz, by: row.by, kp: row.kp, xray: row.xray ?? null })]);
+    window.__applyLive(row);
+  };
+  // Rozbłysk: dźwięk od razu, obraz w swojej chwili.
+  const realFlare = vis.flare.bind(vis);
+  vis.flare = (lv) => window.__events.push([Tone.now(), () => realFlare(lv)]);
+  feed(0, 0);
+  Object.assign(cur, { wind: target.wind, dens: target.dens, bz: target.bz, by: target.by, kp: target.kp });
   await initAudio();
   await Tone.loaded();
   stepCount = 0; schedulePulse(); A.master.volume.value = 0; playing = true;
+  if (tl) {
+    let k = 0;
+    Tone.Transport.scheduleRepeat((time) => feed(++k, time), 60, 60);
+    // Wartości dochodzą płynnie jak na stronie (stepData: 1,2 na sekundę), co ćwierć sekundy.
+    Tone.Transport.scheduleRepeat(() => { for (const key of ["wind", "dens", "bz", "by", "kp"]) cur[key] = lerp(cur[key], target[key], 0.26); }, 0.25, 0);
+  }
   for (const [key, name, node] of layerEntries()) if (mute.includes(name)) node.output.volume.value = -Infinity;
   Tone.Transport.start(0);
   const t0 = performance.now();
   const buf = (await ctx.render()).get();
-  window.__rec = false;
+  window.__rec = false; Date.now = realNow; vis.flare = realFlare;
+  // Obraz zaczyna od pierwszej minuty (po liczeniu dźwięku w target została ostatnia).
+  if (tl) { const r0 = tl[30], v0 = { wind: r0.wind, dens: r0.dens, bz: r0.bz, by: r0.by, kp: r0.kp }; Object.assign(target, v0, { xray: r0.xray ?? null }); Object.assign(cur, v0); }
   window.__events.sort((a, b) => a[0] - b[0]);
   // Przeplecione próbki 16-bit do pobrania kawałkami (WAV) i do odtworzenia przez MediaRecorder (Opus).
   window.__buf = buf;
@@ -172,7 +271,7 @@ const audio = await page.evaluate(async ([dur, mute, lufs]) => {
     pcm[2 * i] = l * 32767; pcm[2 * i + 1] = r * 32767;
   }
   window.__pcm = new Uint8Array(pcm.buffer);
-  return { bytes: window.__pcm.length, secs: (performance.now() - t0) / 1000, events: window.__events.length, peak, loud };
+  return { fed: window.__fed, bytes: window.__pcm.length, secs: (performance.now() - t0) / 1000, events: window.__events.length, peak, loud };
 
   // Głośność wg ITU-R BS.1770 (LUFS): filtr K (półka + górnoprzepustowy, współczynniki dla 48 kHz), bloki 400 ms co 100 ms, bramki −70 i −10 LU.
   function loudness(L, R) {
@@ -211,8 +310,8 @@ const audio = await page.evaluate(async ([dur, mute, lufs]) => {
       L[i] *= gain * g; R[i] *= gain * g;
     }
   }
-}, [DUR, MUTE, LUFS]);
-log(`dźwięk: ${audio.secs.toFixed(1)} s liczenia, szczyt ${(20 * Math.log10(audio.peak || 1e-9)).toFixed(1)} dBFS, głośność ${audio.loud.before.toFixed(1)}${audio.loud.after != null ? " → " + audio.loud.after.toFixed(1) : ""} LUFS, ${audio.events} zdarzeń obrazu`);
+}, [DUR, MUTE, LUFS, TL]);
+log(`dźwięk: ${audio.secs.toFixed(1)} s liczenia, szczyt ${(20 * Math.log10(audio.peak || 1e-9)).toFixed(1)} dBFS, głośność ${audio.loud.before.toFixed(1)}${audio.loud.after != null ? " → " + audio.loud.after.toFixed(1) : ""} LUFS, ${audio.events} zdarzeń obrazu, ${audio.fed} pomiarów NOAA`);
 
 async function pull(name, total) {
   const parts = [];
@@ -252,12 +351,14 @@ if (!FF_OPUS) await page.evaluate(() => {
 
 log(FF_OPUS ? "opus: ffmpeg przy sklejaniu" : "opus: nagrywanie w tle");
 // ---------- 3. Obraz klatka po klatce ----------
-const vidPath = base + ".video.webm";
+const vidPath = base + (MP4 ? ".video.mp4" : ".video.webm");
 const ff = spawn(FF, ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "pipe:0",
-  "-c:v", "libvpx-vp9", "-crf", "20", "-b:v", "0", "-row-mt", "1", "-deadline", "good", "-cpu-used", "4", "-pix_fmt", "yuv420p", vidPath], { stdio: ["pipe", "inherit", "inherit"] });
+  ...(MP4 ? ["-c:v", "libx264", "-preset", "medium", "-crf", CRF, "-profile:v", "high", "-g", String(FPS * 2), "-bf", "2", "-movflags", "+faststart"]
+    : ["-c:v", "libvpx-vp9", "-crf", CRF, "-b:v", "0", "-row-mt", "1", "-deadline", "good", "-cpu-used", "4"]),
+  "-pix_fmt", "yuv420p", vidPath], { stdio: ["pipe", "inherit", "inherit"] });
 let ffDead = false;
 const ffDone = new Promise((res) => ff.on("close", (c) => { ffDead = true; res(c); }));
-await page.evaluate(([full, th]) => { window.__full = full; window.__thumbAt = th; }, [process.argv.includes("--full"), THUMB]);
+await page.evaluate(([full, th, raw]) => { window.__full = full; window.__thumbAt = th; window.__raw = raw; }, [process.argv.includes("--full"), THUMB, gpuArgs.length > 0]);
 await page.evaluate(() => {
   // Karta graficzna w Chrome bez okna rysuje czasem w losowym miejscu kropkę ok. 4×2 px prawie czarną (nie NaN z shadera:
   // strażnik w shaderze jej nie łapie), także przy samym odczycie płótna. Dlatego klatka idzie przez płótno liczone na procesorze
@@ -297,7 +398,8 @@ await page.evaluate(() => {
       vis.pulseT *= Math.exp(-dt * 6);
       vis.flareT *= Math.exp(-dt * (vis.flareLevel >= 4 ? 0.7 : 1.4));
       STYLES[vis.style](dt, t);
-      const jpg = patchDots().toDataURL("image/jpeg", 0.95);
+      // Na procesorze (SwiftShader) kropek z karty graficznej nie ma, więc bez kosztownej naprawy piksel po pikselu.
+      const jpg = (window.__raw ? document.getElementById("c") : patchDots()).toDataURL("image/jpeg", 0.95);
       // Miniaturka: pierwsza klatka po sekundzie THUMB tuż po bicie albo błysku (żyłki rozjaśnione), najpóźniej 4 s później.
       if (!window.__thumb && t >= window.__thumbAt && (vis.beatT > 0.5 || vis.pulseT > 0.5 || t >= window.__thumbAt + 4)) window.__thumb = jpg.slice(23);
       out.push(jpg.slice(23));
@@ -326,7 +428,7 @@ if (thumb) fs.writeFileSync(path.join(DIR, "miniatura.jpg"), Buffer.from(thumb, 
 // ---------- 4. Sklejenie ----------
 const mux = (args) => new Promise((res) => spawn(FF, ["-hide_banner", "-loglevel", "error", "-y", ...args], { stdio: "inherit" }).on("close", res));
 if (FF_OPUS) {
-  await mux(["-i", vidPath, "-i", base + ".wav", "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "libopus", "-b:a", "256k", "-shortest", base + ".webm"]);
+  await mux(["-i", vidPath, "-i", base + ".wav", "-map", "0:v", "-map", "1:a", "-c:v", "copy", ...(MP4 ? ["-c:a", "aac", "-b:a", "320k", "-movflags", "+faststart", "-shortest", base + ".mp4"] : ["-c:a", "libopus", "-b:a", "256k", "-shortest", base + ".webm"])]);
   fs.rmSync(vidPath);
 } else {
   const opusLen = await page.evaluate(() => window.__opusDone);
