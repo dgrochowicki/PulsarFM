@@ -92,7 +92,7 @@ await Promise.all(Array.from({ length: JOBS }, async () => {
       Tone.Transport.start(0);
       const t0 = performance.now();
       // Błąd z wnętrza planowania (np. Tone: „Start time must be…”) idzie dalej ze stosem, żeby było widać, który instrument.
-      const buf = (await ctx.render().catch((e) => { throw new Error(`${id}: ${e.stack || e}`); })).get();
+      const buf = (await ctx.render().catch((e) => { throw new Error(`${id}: ${String(e.stack || e).replace(/\s*\n\s*/g, " | ")}`); })).get();
       const n0 = skip * 48000, L = buf.getChannelData(0).subarray(n0), R = buf.getChannelData(1).subarray(n0);
       let peak = 0; for (let i = 0; i < L.length; i++) peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]));
       return { ...loudness(L, R), peak: 20 * Math.log10(peak || 1e-9), secs: (performance.now() - t0) / 1000 };
