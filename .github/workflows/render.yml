@@ -121,10 +121,17 @@ jobs:
       - name: Sklejenie
         run: |
           which ffmpeg || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
-          D="renders/${{ needs.dzwiek.outputs.name }}"; B=$(ls "$D"/*.wav | sed 's/\.wav$//')
-          ls "$D"/*.part*.mp4 | sort | sed "s|^|file '$PWD/|; s|$|'|" > parts.txt
+          D="renders/${{ needs.dzwiek.outputs.name }}"
+          note() { echo "::notice title=$1::$(sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g')"; }
+          { find renders -type f | xargs ls -la; } 2>&1 | note "Pliki"
+          B=$(ls "$D"/*.wav | sed 's/\.wav$//')
+          for f in "$D"/*.part*.mp4; do echo "file '$PWD/$f'"; done > parts.txt
+          set +e
           ffmpeg -hide_banner -loglevel error -y -f concat -safe 0 -i parts.txt -i "$B.wav" -map 0:v -map 1:a -c:v copy \
-            -c:a aac -b:a 320k -movflags +faststart -shortest "$B.mp4"
+            -c:a aac -b:a 320k -movflags +faststart -shortest "$B.mp4" 2> ff.log
+          code=$?
+          { cat parts.txt; cat ff.log; } | note "ffmpeg ($code)"
+          [ $code -eq 0 ] || exit $code
           ffprobe -v error -show_entries format=duration,size -of default=nw=1 "$B.mp4" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "::notice title=Film gotowy::$(basename "$B").mp4, $(du -h "$B.mp4" | cut -f1)"
       - uses: actions/upload-artifact@v4
