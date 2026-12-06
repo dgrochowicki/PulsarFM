@@ -320,7 +320,7 @@ const GENRES = {
       const melDrive = new Tone.Distortion({ distortion: 0.8, wet: 0.85, oversample: "2x" }).connect(melF);
       const melOut = pumped(B.side(B.lim), 0.5);
       melF.connect(melOut); melF.connect(B.side(B.delay));
-      const melody = vol(new Tone.MonoSynth({ portamento: 0, oscillator: { type: "sawtooth" }, filter: { type: "lowpass", rolloff: -24, Q: 16 }, envelope: { attack: 0.002, decay: 0.2, sustain: 0.35, release: 0.03 }, filterEnvelope: { attack: 0.002, decay: 0.16, sustain: 0.1, release: 0.05, baseFrequency: 250, octaves: 3 } }), -30).connect(melDrive); // −4 dB ze słuchu (autor, 6.12.2026: „za głośno melodia”)
+      const melody = vol(new Tone.MonoSynth({ portamento: 0, oscillator: { type: "sawtooth" }, filter: { type: "lowpass", rolloff: -24, Q: 16 }, envelope: { attack: 0.002, decay: 0.2, sustain: 0.35, release: 0.03 }, filterEnvelope: { attack: 0.002, decay: 0.16, sustain: 0.1, release: 0.05, baseFrequency: 250, octaves: 3 } }), -34).connect(melDrive); // −4 i jeszcze −4 dB ze słuchu (autor, 6.12.2026, dwa razy: „melodia za głośno”)
       // Tło: ciemny akord z pił za nisko ustawionym filtrem, w pogłosie, pompowany do prawie zera.
       const padF = new Tone.Filter({ type: "lowpass", frequency: 500, Q: 2, rolloff: -24 });
       const padHp = new Tone.Filter({ type: "highpass", frequency: 160 });
