@@ -258,7 +258,7 @@ const GENRES = {
   // (sklejona, gęsta), bas przesterowany i ciemny, mocne dudnienie, kwaśna sekwencja z piły zamiast grzecznego arpeggio,
   // metaliczny ride, szum narastający przed nową frazą, wszystko poza stopą mocno pompuje.
   hypno: {
-    label: "Hypnotic techno", level: -11, pulseRole: "Stopa", thin: true, scales: ["phrygian", "phrygian"],
+    label: "Hypnotic techno", level: -13, pulseRole: "Stopa", thin: true, scales: ["phrygian", "phrygian"],
     make(B) {
       // Miks v3 (autor: „wszystko pod spodem ginie, cała perkusja w tle”; „zmiksuj wg zasad do techno”): poziomy z pomiaru
       // każdej warstwy solo (tests/loudness.mjs --layers, LUFS), ustawione względem stopy (obie stopy razem = 0):
@@ -282,20 +282,20 @@ const GENRES = {
       const rumF = new Tone.Filter({ type: "lowpass", frequency: 150, rolloff: -24 }).connect(pumped(B.lim, 0.02));
       const rumEcho = new Tone.FeedbackDelay({ delayTime: "16n", feedback: 0.68, wet: 1 }).connect(rumF);
       const rumDist = new Tone.Distortion(0.8).connect(rumEcho);
-      const rumble = vol(new Tone.MembraneSynth({ pitchDecay: 0.05, octaves: 3, envelope: { attack: 0.002, decay: 0.35, sustain: 0, release: 0.05 } }), -4.5).connect(rumDist);
+      const rumble = vol(new Tone.MembraneSynth({ pitchDecay: 0.05, octaves: 3, envelope: { attack: 0.002, decay: 0.35, sustain: 0, release: 0.05 } }), -6.5).connect(rumDist);
       // Bas: ciemna przesterowana piła, trzy szesnastki między stopami, pod nią sinus. Filtr nisko, otwiera się z wiatrem.
       const bassOut = pumped(B.lim, 0.08);
       const bassDrive = new Tone.Distortion({ distortion: 0.55, wet: 0.6 }).connect(bassOut);
       const bassF = new Tone.Filter({ type: "lowpass", frequency: 900, rolloff: -24 }).connect(bassDrive);
-      const bass = vol(new Tone.MonoSynth({ oscillator: { type: "fatsawtooth", count: 2, spread: 18 }, filter: { type: "lowpass", rolloff: -24, Q: 5 }, envelope: { attack: 0.002, decay: 0.1, sustain: 0.25, release: 0.05 }, filterEnvelope: { attack: 0.002, decay: 0.1, sustain: 0, release: 0.05, baseFrequency: 60, octaves: 2.8 } }), -7).connect(bassF);
-      const bassSub = vol(new Tone.MonoSynth({ oscillator: { type: "sine" }, filter: { type: "lowpass", frequency: 200 }, envelope: { attack: 0.003, decay: 0.12, sustain: 0.4, release: 0.05 }, filterEnvelope: { baseFrequency: 200, octaves: 0 } }), -6).connect(bassOut);
+      const bass = vol(new Tone.MonoSynth({ oscillator: { type: "fatsawtooth", count: 2, spread: 18 }, filter: { type: "lowpass", rolloff: -24, Q: 5 }, envelope: { attack: 0.002, decay: 0.1, sustain: 0.25, release: 0.05 }, filterEnvelope: { attack: 0.002, decay: 0.1, sustain: 0, release: 0.05, baseFrequency: 60, octaves: 2.8 } }), -6).connect(bassF);
+      const bassSub = vol(new Tone.MonoSynth({ oscillator: { type: "sine" }, filter: { type: "lowpass", frequency: 200 }, envelope: { attack: 0.003, decay: 0.12, sustain: 0.4, release: 0.05 }, filterEnvelope: { baseFrequency: 200, octaves: 0 } }), -5).connect(bassOut);
       // Sekwencja (Arpeggio): kwaśna piła z rezonującym filtrem, oktawę niżej, trzy dźwięki akordu w poprzek taktu (3 na 4).
       // Filtr otwiera się przez 16 taktów i z wiatrem, przester i echo robią z niej elektronikę, nie grzeczne arpeggio.
       const seqOut = pumped(B.lim, 0.15);
       const seqHp = new Tone.Filter({ type: "highpass", frequency: 110 }).connect(seqOut); // dół zostaje stopie i basowi
       const seqDrive = new Tone.Distortion({ distortion: 0.4, wet: 0.5 }).connect(seqHp);
       seqDrive.connect(B.delay);
-      const seq = vol(new Tone.MonoSynth({ oscillator: { type: "sawtooth" }, filter: { type: "lowpass", rolloff: -24, Q: 9 }, envelope: { attack: 0.002, decay: 0.09, sustain: 0, release: 0.04 }, filterEnvelope: { attack: 0.002, decay: 0.09, sustain: 0, release: 0.05, baseFrequency: 160, octaves: 2.2 } }), -23).connect(seqDrive);
+      const seq = vol(new Tone.MonoSynth({ oscillator: { type: "sawtooth" }, filter: { type: "lowpass", rolloff: -24, Q: 9 }, envelope: { attack: 0.002, decay: 0.09, sustain: 0, release: 0.04 }, filterEnvelope: { attack: 0.002, decay: 0.09, sustain: 0, release: 0.05, baseFrequency: 160, octaves: 2.2 } }), -20).connect(seqDrive);
       // Melodia (v3, autor: lead z pił „dominuje” i „tak sobie pasuje do techno”): krótki elektroniczny stab z prostokątów,
       // bez dołu (od 300 Hz), przez rezonujący filtr, który przy każdej nucie krótko się otwiera; dużo echa i pogłosu,
       // więc stoi w głębi za perkusją, jak w hipnotycznym techno, a nie z przodu. W głosie z By.
@@ -303,13 +303,13 @@ const GENRES = {
       const melHp = new Tone.Filter({ type: "highpass", frequency: 300 }).connect(melF);
       const melOut = pumped(B.side(B.lim), 0.4);
       melF.connect(melOut); melF.connect(B.side(B.delay)); melF.connect(B.rev);
-      const melody = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsquare", count: 2, spread: 14 }, envelope: { attack: 0.002, decay: 0.16, sustain: 0, release: 0.12 } }), -8).connect(melHp);
+      const melody = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsquare", count: 2, spread: 14 }, envelope: { attack: 0.002, decay: 0.16, sustain: 0, release: 0.12 } }), -6).connect(melHp);
       // Tło: ciemny akord z pił za nisko ustawionym filtrem, w pogłosie, pompowany do prawie zera.
       const padF = new Tone.Filter({ type: "lowpass", frequency: 500, Q: 2, rolloff: -24 });
       const padHp = new Tone.Filter({ type: "highpass", frequency: 160 });
       padF.connect(padHp); padHp.connect(pumped(B.rev, 0.1)); padHp.connect(pumped(B.lim, 0.1));
       const padLfo = new Tone.LFO({ frequency: "32m", min: 250, max: 900 }).connect(padF.frequency).start();
-      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 35 }, envelope: { attack: 1.5, decay: 0.5, sustain: 0.85, release: 2.5 } }), -36).connect(padF);
+      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 35 }, envelope: { attack: 1.5, decay: 0.5, sustain: 0.85, release: 2.5 } }), -34).connect(padF);
       // Szum: biały szum przez filtr, który rośnie przez ostatnie 4 takty frazy i opada na jej początku.
       const noiseF = new Tone.Filter({ type: "bandpass", frequency: 400, Q: 1.5 });
       noiseF.connect(pumped(B.lim, 0.4)); noiseF.connect(B.rev);
@@ -317,18 +317,18 @@ const GENRES = {
       const noise = new Tone.Noise("white").connect(noiseVol).start();
       // Perkusja przez szynę z przesterem: hi-hat szesnastkami, metaliczny otwarty hi-hat między stopami, ride, klaps z pogłosem.
       const hf = new Tone.Filter(8000, "highpass").connect(drumComp);
-      const hat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.03, sustain: 0 } }), -14).connect(hf);
+      const hat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.03, sustain: 0 } }), -12).connect(hf);
       // Otwarty hi-hat: szum przez wąskie pasmo, metaliczny (MetalSynth też rzucał błąd ponownego startu).
       const ohF = new Tone.Filter({ type: "bandpass", frequency: 7200, Q: 3 }).connect(drumComp);
-      const ohat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.16, sustain: 0, release: 0.04 } }), -7).connect(ohF);
+      const ohat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.16, sustain: 0, release: 0.04 } }), -5).connect(ohF);
       // Ride z szumu przez dwa wąskie pasma (metaliczny dzwon); MetalSynth tu rzucał w Tone 14 „Start time must be…” przy ponownym starcie.
       const rideF = new Tone.Filter({ type: "bandpass", frequency: 5200, Q: 6 }).connect(drumComp);
       const rideF2 = new Tone.Filter({ type: "bandpass", frequency: 8400, Q: 5 }).connect(drumComp);
-      const ride = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.32, sustain: 0, release: 0.05 } }), -14);
+      const ride = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.32, sustain: 0, release: 0.05 } }), -12);
       ride.connect(rideF); ride.connect(rideF2);
       const cf = new Tone.Filter({ type: "bandpass", frequency: 1400, Q: 0.9 });
       cf.connect(B.lim); cf.connect(B.rev); // klaps obok szyny perkusji: kompresor pod stopą go przyciszał (autor, 6.12.2026)
-      const clap = vol(new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.002, decay: 0.18, sustain: 0 } }), -1).connect(cf);
+      const clap = vol(new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.002, decay: 0.18, sustain: 0 } }), 3).connect(cf);
       // Syntezatory z sustain 0 muszą wybrzmieć przed następnym uderzeniem (szesnastka 0,104 s, ćwierćnuta 0,415 s): inaczej Tone 14
       // przy ponownym starcie oscylatora rzuca „Start time must be strictly greater…” (pomiar głośności v2, 6.12.2026).
       const ROLLS = [[0, 0, 0], [0, 0, 7], [0, 7, 0], [0, 0, 1]];
