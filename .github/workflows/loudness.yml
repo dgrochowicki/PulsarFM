@@ -32,12 +32,12 @@ jobs:
       # Pełny pomiar przed wypuszczeniem stacji na mapę: wyczyścić STACJA (albo uruchomić ręcznie z pustym polem).
       - name: Pomiar
         env:
-          STACJA: ${{ github.event.inputs.stacja || 'B2106' }}
+          STACJA: ${{ github.event.inputs.stacja || 'B2106,B0919' }}
           MEDIANA: "-13.7"
         run: |
           set +e
           if [ -n "$STACJA" ] && [ "$STACJA" != "wszystkie" ]; then
-            node tests/loudness.mjs --psr "$STACJA" --target "$MEDIANA" --layers --cond zapis,gęsto --sec 20 2>&1 | tee loud.log
+            node tests/loudness.mjs --psr "$STACJA" --target "$MEDIANA" --layers --cond gęsto --sec 20 2>&1 | tee loud.log
           else
             node tests/loudness.mjs 2>&1 | tee loud.log
           fi

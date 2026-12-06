@@ -403,6 +403,112 @@ const GENRES = {
     },
   },
 
+  // B0919+06 (autor, 6.12.2026, tylko pod ?dev): 139,3 błysku na minutę, każdy błysk to stopa, bez mnożenia. Industrial / hard
+  // techno (kierunek: Surgeon, Ancient Methods, Perc; cechy stylu, bez kopiowania): twarda przesterowana stopa, dudnienie zamiast
+  // toczącego się basu, metaliczne perkusjonalia, hałas, mało melodii, dużo napięcia. Inne instrumenty niż Hypnotic techno:
+  // werbel z membrany i szumu, metaliczne uderzenia z rezonujących filtrów, melodia jako metaliczny dzwon FM, tło jako niski dron
+  // z trytonem i szumem. Miks od razu wg zasad techno (stopa = 0, reszta względem niej), poprawiany z pomiaru warstw solo.
+  indus: {
+    label: "Industrial techno", level: -12, pulseRole: "Stopa", thin: true, scales: ["phrygian", "phrygian"],
+    make(B) {
+      const pumps = [];
+      const pumped = (dest, depth) => { const g = new Tone.Gain(1).connect(dest); pumps.push([g, depth]); return g; };
+      // Szyna perkusji: mocny przester i kompresor, wszystko brudne i sklejone.
+      const drumComp = new Tone.Compressor({ threshold: -18, ratio: 5, attack: 0.005, release: 0.08, knee: 3 }).connect(B.lim);
+      const drumDrive = new Tone.Distortion({ distortion: 0.6, wet: 0.5, oversample: "2x" }).connect(drumComp);
+      // Stopa: krótka, twarda, mocno przesterowana, z klikiem; druga stopa z próbki (VCSL) pod nią.
+      const kickF = new Tone.Filter({ type: "lowpass", frequency: 5000 }).connect(drumComp);
+      const kickDist = new Tone.Distortion({ distortion: 0.85, oversample: "2x" }).connect(kickF);
+      const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.06, octaves: 5, envelope: { attack: 0.001, decay: 0.32, sustain: 0, release: 0.03 } }), -4).connect(kickDist);
+      const kick2 = vol(sampler({ C2: "hh-stopa-2" }, 0.2), -8).connect(drumDrive);
+      const clickF = new Tone.Filter(3000, "highpass").connect(drumComp);
+      const click = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.0005, decay: 0.008, sustain: 0 } }), -10).connect(clickF);
+      // Dudnienie: przesterowana stopa w echu ósemkowym, zostaje dół do 140 Hz; tu niesie cały bas.
+      const rumF = new Tone.Filter({ type: "lowpass", frequency: 140, rolloff: -24 }).connect(pumped(B.lim, 0));
+      const rumEcho = new Tone.FeedbackDelay({ delayTime: "16n", feedback: 0.72, wet: 1 }).connect(rumF);
+      const rumDist = new Tone.Distortion(0.95).connect(rumEcho);
+      const rumble = vol(new Tone.MembraneSynth({ pitchDecay: 0.05, octaves: 3, envelope: { attack: 0.002, decay: 0.3, sustain: 0, release: 0.05 } }), -5).connect(rumDist);
+      // Bas: krótkie, brudne uderzenie między stopami (sinus przez przester), na „i”.
+      const bassOut = pumped(B.lim, 0.1);
+      const bassDist = new Tone.Distortion({ distortion: 0.7, wet: 0.6 }).connect(new Tone.Filter({ type: "lowpass", frequency: 400 }).connect(bassOut));
+      const bass = vol(new Tone.MonoSynth({ oscillator: { type: "sine" }, filter: { type: "lowpass", frequency: 400 }, envelope: { attack: 0.002, decay: 0.12, sustain: 0, release: 0.04 }, filterEnvelope: { baseFrequency: 400, octaves: 0 } }), -6).connect(bassDist);
+      // Werbel: membrana i szum razem, przez przester i duży pogłos, na 2 i 4.
+      const snF = new Tone.Filter({ type: "highpass", frequency: 180 });
+      snF.connect(drumDrive); snF.connect(B.rev);
+      const snBody = vol(new Tone.MembraneSynth({ pitchDecay: 0.02, octaves: 2, envelope: { attack: 0.001, decay: 0.12, sustain: 0, release: 0.03 } }), -8).connect(snF);
+      const snNoise = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.2, sustain: 0, release: 0.05 } }), -8).connect(snF);
+      // Perkusjonalia: metaliczne uderzenia, szum przez trzy wąskie, rezonujące pasma (jak blacha), wzór synkopowany.
+      const metOut = new Tone.Gain(1).connect(drumComp);
+      metOut.connect(B.delay);
+      const metF = [1730, 2890, 4470].map((f) => new Tone.Filter({ type: "bandpass", frequency: f, Q: 18 }).connect(metOut));
+      const metal = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.0005, decay: 0.09, sustain: 0, release: 0.03 } }), 8);
+      metF.forEach((f) => metal.connect(f));
+      // Hi-hat szesnastkami (brudny), otwarty hi-hat na „i”.
+      const hf = new Tone.Filter(7500, "highpass").connect(drumDrive);
+      const hat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.025, sustain: 0, release: 0.01 } }), -16).connect(hf);
+      const ohF = new Tone.Filter({ type: "bandpass", frequency: 8000, Q: 2 }).connect(drumComp);
+      const ohat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.14, sustain: 0, release: 0.03 } }), -9).connect(ohF);
+      // Melodia: metaliczny dzwon FM (niecałkowita harmoniczność), krótko, przez echo; w głosie z By.
+      const melHp = new Tone.Filter({ type: "highpass", frequency: 350 });
+      melHp.connect(pumped(B.side(B.lim), 0.4)); melHp.connect(B.side(B.delay));
+      const melody = vol(new Tone.PolySynth(Tone.FMSynth, { harmonicity: 3.51, modulationIndex: 14, oscillator: { type: "sine" }, modulation: { type: "sine" }, envelope: { attack: 0.001, decay: 0.35, sustain: 0, release: 0.3 }, modulationEnvelope: { attack: 0.001, decay: 0.15, sustain: 0, release: 0.1 } }), -12).connect(melHp);
+      // Tło: niski dron, podstawa i tryton z rozstrojonych pił, za wolnym filtrem, i szum jak wentylacja hali.
+      const padF = new Tone.Filter({ type: "lowpass", frequency: 400, Q: 3, rolloff: -24 });
+      const padHp = new Tone.Filter({ type: "highpass", frequency: 70 }).connect(pumped(B.lim, 0.2));
+      padF.connect(padHp); padHp.connect(B.rev);
+      const padLfo = new Tone.LFO({ frequency: "16m", min: 180, max: 900 }).connect(padF.frequency).start();
+      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 40 }, envelope: { attack: 3, decay: 0.5, sustain: 0.9, release: 4 } }), -30).connect(padF);
+      const airF = new Tone.Filter({ type: "bandpass", frequency: 900, Q: 0.7 }).connect(pumped(B.lim, 0.3));
+      const air = new Tone.Volume(-44).connect(airF);
+      const airNoise = new Tone.Noise("brown").connect(air).start();
+      // Szum: uderzenie hałasu na raz co 8 taktów (biały szum przez opadający filtr i pogłos).
+      const crashF = new Tone.Filter({ type: "lowpass", frequency: 9000 });
+      crashF.connect(B.lim); crashF.connect(B.rev);
+      const crash = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.002, decay: 1.6, sustain: 0, release: 0.2 } }), -18).connect(crashF);
+      const prog = [0, 1, 0, 6];
+      let chordDeg = 0, metR = rhythm(16, 0.25, [3, 11]);
+      const leadMotif = new Motif(16, [0, 7], 0.3);
+      return {
+        mix: { Melodia: melody, "Tło": pad, "Tło szum": { output: air }, Szum: crash, Bas: bass, Dudnienie: rumble, Stopa: kick, "Stopa 2": kick2, Werbel: snBody, "Werbel szum": snNoise, Perkusjonalia: metal, "Hi-hat": hat, "Otwarty hi-hat": ohat },
+        nodes: [drumComp, drumDrive, kickF, kickDist, kick, kick2, clickF, click, rumF, rumEcho, rumDist, rumble, bassOut, bassDist, bass, snF, snBody, snNoise, metOut, ...metF, metal, hf, hat, ohF, ohat, melHp, melody, padF, padHp, padLfo, pad, airF, air, airNoise, crashF, crash, ...pumps.map(([g]) => g)],
+        tun: [kick, rumble, bass, snBody, melody, pad],
+        step(t, s, bar) {
+          if (s === 0 && bar % 4 === 0) {
+            const part = (bar / 4) % 4;
+            chordDeg = windChord(part) ?? prog[part];
+            // Dron: podstawa i tryton (w skali frygijskiej stopień 4 to kwinta zmniejszona od drugiego stopnia; tu wprost +6 półtonów).
+            const root = E.m(chordDeg, -2);
+            pad.releaseAll(t); pad.triggerAttack([nn(root), nn(root + 6), nn(root + 12)], t + 0.02, 0.7);
+            E.chord(chordDegs(chordDeg, 3).map((x) => E.n(x, -1)), t);
+            if (bar % 16 === 0) metR = rhythm(16, 0.18 + E.busy() * 0.3, [3, 11]);
+          }
+          if (s === 0) Tone.Draw.schedule(() => vis.beat(), t);
+          if (s === 0 && bar % 8 === 0) crash.triggerAttackRelease(1.6, t, 0.9);
+          if (s % 4 === 2) { bass.triggerAttackRelease(E.n(chordDeg, -2), "16n", t, 0.9); ohat.triggerAttackRelease("16n", t, 0.8); }
+          if (s === 4 || s === 12) { snBody.triggerAttackRelease(E.n(4, -1), "16n", t, 0.9); snNoise.triggerAttackRelease("8n", t, 0.9); }
+          hat.triggerAttackRelease("32n", t, s % 2 ? 0.4 + Math.random() * 0.2 : 0.75);
+          if (metR[s] && s % 4 !== 0) metal.triggerAttackRelease("32n", t, 0.5 + Math.random() * 0.4);
+          // Melodia z wiatru: każdy pomiar to ósemka, fraza na dwa takty; metaliczny dzwon w głębi. Bez danych gra motyw.
+          const i = (bar % 2) * 8 + (s >> 1), mel = windMelody(), md = leadMotif.at(s);
+          if (mel ? s % 2 === 0 && mel[i] != null : md != null && s % 2 === 0) {
+            const n = E.n(mel ? mel[i] : md, 0), v = mel ? 0.6 + Math.min(windChange(i) / 12, 1) * 0.35 : 0.7;
+            melody.triggerAttackRelease(n, 0.25, t, v);
+            E.note(n, t); if (mel) E.mel(i, t, n);
+          }
+          if (s === 0 && bar % 4 === 3) leadMotif.mutate(0.5);
+        },
+        // Stopa na każdy błysk pulsara (1:1), z drugą stopą, klikiem i dudnieniem; reszta przysiada pod nią.
+        pulse(t) {
+          kick.triggerAttackRelease(E.n(0, -3), "16n", t, 1);
+          if (kick2.loaded) kick2.triggerAttack("C2", t, 1);
+          click.triggerAttackRelease(0.008, t, 1);
+          rumble.triggerAttackRelease(E.n(0, -3), "16n", t, 1);
+          for (const [g, depth] of pumps) { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(depth, t); g.gain.linearRampToValueAtTime(1, t + 0.3); }
+        },
+      };
+    },
+  },
+
   // Vela (autor, 17–18.11.2026), kierunek: Ryoji Ikeda, data.matrix. Bez BPM i bez perkusji: krok to jeden prawdziwy błysk
   // (11,19 na sekundę, tempoFloor 160 daje szesnastkę równą okresowi pulsara). Trzy warstwy wg opisu autora:
   // wysoka iskra na każdy błysk, co jakiś czas gładki niski bas, sonar jako melodia, piknięcie jak monitor w szpitalu.
