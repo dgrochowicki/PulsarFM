@@ -285,7 +285,7 @@ const GENRES = {
       const seqOut = pumped(B.lim, 0.3);
       const seqDrive = new Tone.Distortion({ distortion: 0.4, wet: 0.5 }).connect(seqOut);
       seqDrive.connect(B.delay);
-      const seq = vol(new Tone.MonoSynth({ oscillator: { type: "sawtooth" }, filter: { type: "lowpass", rolloff: -24, Q: 9 }, envelope: { attack: 0.002, decay: 0.14, sustain: 0, release: 0.04 }, filterEnvelope: { attack: 0.002, decay: 0.12, sustain: 0, release: 0.05, baseFrequency: 180, octaves: 3 } }), -24).connect(seqDrive);
+      const seq = vol(new Tone.MonoSynth({ oscillator: { type: "sawtooth" }, filter: { type: "lowpass", rolloff: -24, Q: 9 }, envelope: { attack: 0.002, decay: 0.09, sustain: 0, release: 0.04 }, filterEnvelope: { attack: 0.002, decay: 0.09, sustain: 0, release: 0.05, baseFrequency: 180, octaves: 3 } }), -24).connect(seqDrive);
       // Melodia: ciemny FM z długim echem, w głosie z By.
       const melF = new Tone.Filter({ type: "lowpass", frequency: 2400, rolloff: -12 });
       melF.connect(B.side(B.lim)); melF.connect(B.side(B.delay));
@@ -304,10 +304,12 @@ const GENRES = {
       const hf = new Tone.Filter(8000, "highpass").connect(drumComp);
       const hat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.03, sustain: 0 } }), -19).connect(hf);
       const ohat = vol(new Tone.MetalSynth({ frequency: 280, envelope: { attack: 0.001, decay: 0.16, release: 0.05 }, harmonicity: 5.1, modulationIndex: 24, resonance: 6500, octaves: 1.2 }), -24).connect(drumComp);
-      const ride = vol(new Tone.MetalSynth({ frequency: 420, envelope: { attack: 0.001, decay: 0.5, release: 0.2 }, harmonicity: 3.1, modulationIndex: 16, resonance: 5200, octaves: 1 }), -34).connect(drumComp);
+      const ride = vol(new Tone.MetalSynth({ frequency: 420, envelope: { attack: 0.001, decay: 0.3, release: 0.08 }, harmonicity: 3.1, modulationIndex: 16, resonance: 5200, octaves: 1 }), -34).connect(drumComp);
       const cf = new Tone.Filter({ type: "bandpass", frequency: 1400, Q: 0.9 });
       cf.connect(drumDrive); cf.connect(B.rev);
       const clap = vol(new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.002, decay: 0.18, sustain: 0 } }), -12).connect(cf);
+      // Syntezatory z sustain 0 muszą wybrzmieć przed następnym uderzeniem (szesnastka 0,104 s, ćwierćnuta 0,415 s): inaczej Tone 14
+      // przy ponownym starcie oscylatora rzuca „Start time must be strictly greater…” (pomiar głośności v2, 6.12.2026).
       const ROLLS = [[0, 0, 0], [0, 0, 7], [0, 7, 0], [0, 0, 1]];
       const prog = [0, 5, 3, 1];
       const leadMotif = new Motif(16, [0, 7], 0.4);
@@ -345,7 +347,7 @@ const GENRES = {
           // Perkusja: hi-hat szesnastkami z akcentem, metaliczny otwarty między stopami, ride na ćwierćnutach przy gęstszym wietrze.
           hat.triggerAttackRelease("32n", t, s % 2 ? 0.35 + Math.random() * 0.2 : 0.7);
           if (s % 4 === 2) ohat.triggerAttackRelease("16n", t, 0.8);
-          if (E.busy() > 0.15 && s % 4 === 0) ride.triggerAttackRelease("8n", t, 0.6);
+          if (E.busy() > 0.15 && s % 4 === 0) ride.triggerAttackRelease("16n", t, 0.6);
           if (s === 4 || s === 12) clap.triggerAttackRelease("16n", t, 1);
           // Melodia z wiatru: każdy pomiar to ósemka, fraza na dwa takty. Bez danych gra motyw.
           const i = (bar % 2) * 8 + (s >> 1), mel = windMelody(), md = leadMotif.at(s);
