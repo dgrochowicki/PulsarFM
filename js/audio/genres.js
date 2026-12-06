@@ -2,7 +2,7 @@
 const GENRES = {
   // J2144: prawie cisza. Dwa długie tony, wiatr jako szum, głęboki bit co 8,5 s, szepty w dołkach tła.
   drone: {
-    label: "Drone", pulseRole: "Stopa", scales: ["lydian", "phrygian"],
+    label: "Drone", level: 1, pulseRole: "Stopa", scales: ["lydian", "phrygian"],
     make(B) {
       const f = new Tone.Filter(300, "lowpass", -24).connect(B.rev);
       const lfo = new Tone.LFO(0.03, 150, 700).connect(f.frequency).start();
@@ -61,7 +61,7 @@ const GENRES = {
 
   // B1919+21: chorał. Organy i chór, akord co uderzenie pulsara, melodia w sopranie.
   choral: {
-    label: "Chorale", pulseRole: "Stopa", scales: ["major", "aeolian"],
+    label: "Chorale", level: 4, pulseRole: "Stopa", scales: ["major", "aeolian"],
     make(B) {
       const organ = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "custom", partials: [1, 0.55, 0.35, 0.22, 0.12, 0.08, 0.05] }, envelope: { attack: 0.25, decay: 0.2, sustain: 0.9, release: 2.2 } }), -28).connect(B.rev);
       const vf = new Tone.Filter({ frequency: 1000, type: "bandpass", Q: 0.9 }).connect(B.rev);
@@ -100,7 +100,7 @@ const GENRES = {
 
   // B0329+54: ambient z arpeggio, ale motywem zamiast losowych nut.
   ambient: {
-    label: "Ambient", melShift: 4, pulseRole: "Stopa", scales: ["lydian", "aeolian"],
+    label: "Ambient", level: 1.5, melShift: 4, pulseRole: "Stopa", scales: ["lydian", "aeolian"],
     make(B) {
       const pf = new Tone.Filter(900, "lowpass", -24).connect(B.rev);
       const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatcustom", partials: windPartials(), count: 3, spread: 22 }, envelope: { attack: 4, decay: 1, sustain: 0.75, release: 8 } }), -32).connect(pf); // tło ciszej (autor, 16.11.2026)
@@ -156,7 +156,7 @@ const GENRES = {
 
   // B0626+24 (od 3.12.2026, wcześniej Geminga z dzieleniem przez 2): 125,9 błysku na minutę, każdy błysk to stopa.
   techno: {
-    label: "Minimal techno", pulseRole: "Stopa", thin: true, scales: ["dorian", "phrygian"],
+    label: "Minimal techno", level: -3.5, pulseRole: "Stopa", thin: true, scales: ["dorian", "phrygian"],
     // Każdy pulsar ma mieć inne instrumenty. Deep: krótkie akordy z prostokątów jako akcent, tło, melodia brzmieniem akordów.
     // Techno: tło z długich, płynących akordów, melodia na organach, szepty.
     make(B, deep = false) {
@@ -247,7 +247,7 @@ const GENRES = {
 
   // B0727−18 (od 3.12.2026, wcześniej B0950+08 z dzieleniem przez 2): 117,6 BPM. To samo co techno, ale niesie je akord.
   deep: {
-    label: "Deep", melShift: 4, pulseRole: "Stopa", thin: true, scales: ["dorian", "phrygian"],
+    label: "Deep", level: -3.5, melShift: 4, pulseRole: "Stopa", thin: true, scales: ["dorian", "phrygian"],
     make(B) { return GENRES.techno.make(B, true); },
   },
 
@@ -256,7 +256,7 @@ const GENRES = {
   // wysoka iskra na każdy błysk, co jakiś czas gładki niski bas, sonar jako melodia, piknięcie jak monitor w szpitalu.
   // Wszystkie wysokości to wielokrotności częstotliwości Veli.
   vela: {
-    label: "Experimental", level: -4, tempoFloor: 160, pulseBurst: true, flashes: true, bzBass: 2, scales: ["lydian", "phrygian"],
+    label: "Experimental", level: -3, tempoFloor: 160, pulseBurst: true, flashes: true, bzBass: 2, scales: ["lydian", "phrygian"],
     how: (psr) => `No tempo and no drums: every flash is a high electric spark, ${fmt(1 / psr.P, 1)} a second, jumping left and right, right between rhythm and pitch. A deep bass strikes and rings on now and then and with each new reading from the spacecraft, which also changes the quiet chord in the background. A sonar ping plays the melody written by the solar wind, and a soft beep keeps time like a monitor. Every pitch is a whole multiple of the spin.`,
     make(B) {
       const F = 1 / psr.P; // 11,19 Hz
@@ -355,7 +355,7 @@ const GENRES = {
   // Bez perkusji. Terkot to sam pulsar: wąskie impulsy 29,6 na sekundę, na granicy słyszalności. Wszystkie wysokości to wielokrotności
   // częstotliwości Kraba, więc trąbka i pady grają trochę „obok” naszych nut. Trąbka z próbek (autor: syntetyczna brzmiała jak syntezator).
   crab: {
-    label: "Experimental", level: -7.5, pulseBurst: true, flashes: true, scales: ["dorian", "phrygian"],
+    label: "Experimental", level: -2, pulseBurst: true, flashes: true, scales: ["dorian", "phrygian"],
     how: (psr) => `No drums. Every fourth turn of the pulsar is a high electric spark, ${fmt(1 / psr.P / 4, 1)} a second, circling slowly around you. Soft, detuned pads drift far behind it and breathe once every ${fmt(psr.P * 256, 1)} seconds, the spin slowed down 256 times. A muted trumpet plays the melody written by the solar wind, in long notes with echo. Every pitch is a whole multiple of the spin.`,
     make(B) {
       const F = 1 / psr.P; // 29,6 Hz
@@ -412,7 +412,7 @@ const GENRES = {
   // melodia z wiatru na ciepłym, wielogłosowym padzie rozjeżdża się względem niego i wraca. Impuls jak w Krabie. Prawdziwa orbita (5,74 dnia, ATNF)
   // to forma utworu: wybiera układ współbrzmień i to, jak daleko pad odpływa od tonu, więc każdego dnia brzmi trochę inaczej.
   orbit: {
-    label: "Experimental", pulseBurst: true, flashes: true, scales: ["lydian", "aeolian"],
+    label: "Experimental", level: -0.5, pulseBurst: true, flashes: true, scales: ["lydian", "aeolian"],
     tuning: (psr) => `pure intervals from ${fmt(1 / psr.P, 2)} Hz`,
     how: (psr) => {
       const rate = bpmFor(psr) * 4 / 60, turns = Math.round(1 / rate / psr.P), o = psr.orbit;
@@ -511,7 +511,7 @@ const GENRES = {
 
   // B2255+58 (od 17.11.2026, wcześniej J0437): 162,9 błysku na minutę, każdy błysk to uderzenie, tempo liquid drum and bass. Szybki rytm pod wolnym chórem i szkłem.
   glass: {
-    label: "Liquid drum and bass", melShift: 5, thin: true, tempoFloor: 100, pulseBurst: true, scales: ["lydian", "aeolian"],
+    label: "Liquid drum and bass", level: -6, melShift: 5, thin: true, tempoFloor: 100, pulseBurst: true, scales: ["lydian", "aeolian"],
     make(B) {
       const vf = new Tone.Filter({ frequency: 900, type: "bandpass", Q: 0.8 }).connect(B.rev);
       const choir = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsine", count: 4, spread: 25 }, envelope: { attack: 3, decay: 1, sustain: 0.8, release: 6 } }), -23).connect(vf);
@@ -590,7 +590,7 @@ const GENRES = {
   // B1706−16 (od 19.11.2026): 91,9 błysku na minutę, każdy błysk to ćwierćnuta, tempo hip-hopu bez mnożenia. Boom bap w stylu lo-fi:
   // perkusja z próbek ze swingiem, głęboki bas 808, akordy na pianinie przez filtr i falowanie taśmy, melodia z wiatru na wibrafonie, trzaski płyty.
   hiphop: {
-    label: "Hip-hop", melShift: 4, pulseRole: "Hi-hat", thin: true, scales: ["dorian", "aeolian"],
+    label: "Hip-hop", level: 0, melShift: 4, pulseRole: "Hi-hat", thin: true, scales: ["dorian", "aeolian"],
     make(B) {
       const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
       const kick = vol(sampler({ C2: "hh-stopa-1", D2: "hh-stopa-2" }, 0.2), -12).connect(B.lim);
@@ -673,7 +673,7 @@ const GENRES = {
   // B1508+55 (od 19.11.2026): 81,1 błysku na minutę, każdy błysk to ćwierćnuta, bez mnożenia. Trip-hop, kierunek Massive Attack i Tricky
   // (cechy stylu, bez kopiowania utworów): ciężki, wolny bit jak spowolniony sampel, dubowy bas, smyczki w pogłosie, klawesyn z melodią z wiatru.
   triphop: {
-    label: "Trip-hop", melShift: 4, pulseRole: "Impuls", thin: true, scales: ["aeolian", "phrygian"],
+    label: "Trip-hop", level: -3, melShift: 4, pulseRole: "Impuls", thin: true, scales: ["aeolian", "phrygian"],
     make(B) {
       const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
       // Bębny przez wspólny, przybrudzony tor: lekkie nasycenie i przyciemnienie, jak bit zgrany z płyty i zwolniony.
@@ -750,7 +750,7 @@ const GENRES = {
   // B0031−07 (od 19.11.2026): 63,6 błysku na minutę, każdy błysk to ćwierćnuta, bez mnożenia. Downtempo ciepłe i organiczne, w stronę Bonobo
   // i Nightmares on Wax: perkusja z rąk, kalimba w pętli, flet z melodią z wiatru, okrągły bas. Gęstość wiatru dokłada perkusję.
   downtempo: {
-    label: "Downtempo", pulseRole: "Stopa", thin: true, tempoFloor: 60, scales: ["mixo", "dorian"],
+    label: "Downtempo", level: -1.5, pulseRole: "Stopa", thin: true, tempoFloor: 60, scales: ["mixo", "dorian"],
     make(B) {
       const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
       const low = vol(sampler({ C2: "dt-cajon-bas" }, 0.3), -5).connect(B.lim);
@@ -817,7 +817,7 @@ const GENRES = {
   // w 32 taktach warstwy wchodzą po kolei (najpierw marimba, shaker i stopa, potem bas i werbel, potem melodia),
   // a w ostatnich dwóch zostają marimba i melodia. Wszystkie próbki z VCSL (CC0).
   folk: {
-    label: "Folktronica", melShift: 0, pulseRole: "Stopa", thin: true, scales: ["mixo", "dorian"],
+    label: "Folktronica", level: -5, melShift: 0, pulseRole: "Stopa", thin: true, scales: ["mixo", "dorian"],
     make(B) {
       // Stopa: krótka, okrągła membrana i pod nią bęben ramowy z próbki (żywa faktura).
       const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.035, octaves: 4, envelope: { attack: 0.001, decay: 0.28, sustain: 0, release: 0.05 } }), -6).connect(B.lim);
@@ -897,7 +897,7 @@ const GENRES = {
   // wiatru: przy rzadkim sam talerz, pad i gitara (jak długi wstęp), przy średnim stopa na raz i werbel z pogłosem na 3,
   // przy gęstym dochodzą tomy na końcu frazy.
   space: {
-    label: "Space rock", level: -2, melShift: 4, pulseRole: "Talerz", thin: true, scales: ["aeolian", "phrygian"],
+    label: "Space rock", level: 1.5, melShift: 4, pulseRole: "Talerz", thin: true, scales: ["aeolian", "phrygian"],
     make(B) {
       const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
       // Gitara jak u Gilmoura w „Shine On” (autor, 5.12.2026): kompresor, lekki przester (boost), phaser, chorus, długie echo i pogłos;
@@ -1162,7 +1162,7 @@ const GENRES = {
   // Terzan 5: 716 obrotów na sekundę. Kierunek autora (18.11.2026): Aphex Twin, #3, bez kopiowania utworu. Bardzo wolno: nowy akord co 4096 obrotów (około 5,7 s),
   // każdy narasta przez kilka sekund i rozpływa się w następny, dolny głos idzie dalej, gdy melodia stoi. Iskra zostaje, bo to wyznacznik pulsara.
   terzan: {
-    label: "Experimental", pulseBurst: true, flashes: true, scales: ["lydian", "aeolian"],
+    label: "Experimental", level: 1, pulseBurst: true, flashes: true, scales: ["lydian", "aeolian"],
     tuning: (psr) => `pure intervals from ${fmt(1 / psr.P, 1)} Hz`,
     how: (psr) => {
       const rate = bpmFor(psr) * 4 / 60, turns = Math.round(1 / rate / psr.P);

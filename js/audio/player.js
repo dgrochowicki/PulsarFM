@@ -1,8 +1,30 @@
 // ---------- Dźwięk: start, forma z danych, warstwy, zmiana pulsara, rozbłyski, Stop ----------
+// Ile podnieść całość na wyjściu (dB), żeby stacje wyrównane do ok. −23 LUFS grały ok. −14 LUFS.
+const MASTER_GAIN = 6;
+// Ogranicznik z wyprzedzeniem (js/audio/limiter.worklet.js); bez AudioWorklet wbudowany z Tone.
+async function masterLimiter() {
+  try {
+    const ctx = Tone.getContext(), v = document.querySelector('script[src*="player.js"]')?.src.split("?v=")[1] || "";
+    await ctx.addAudioWorkletModule("js/audio/limiter.worklet.js?v=" + v, "pfm-limiter");
+    return ctx.createAudioWorkletNode("pfm-limiter", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { ceiling: -1, lookahead: 0.005, release: 0.15 } });
+  } catch (e) { console.warn("Ogranicznik AudioWorklet niedostępny:", e); return new Tone.Limiter(-1); }
+}
 async function initAudio() {
   await Tone.start();
   // Stop wycisza wyjście, bo część warstw (drony, bas z Bz) gra niezależnie od transportu.
-  const master = new Tone.Volume(0).toDestination();
+  const master = new Tone.Volume(0);
+  // Mastering (autor, 6.12.2026: „dźwięk ma być profesjonalny”, równo jak w serwisach). Stacje są wyrównane polem
+  // level do ok. −23 LUFS (pomiar: tests/loudness.mjs w chmurze), a tu wspólnie dla wszystkich: podniesienie do ok.
+  // −14 LUFS (Spotify, YouTube), porządek w najniższym basie, lekki kompresor sklejający, trochę powietrza w górze
+  // i ogranicznik, żeby nic nie przesterowało. Analizatory obrazu biorą sygnał przed masteringiem.
+  master.chain(
+    new Tone.Gain(Tone.dbToGain(MASTER_GAIN)),
+    new Tone.Filter({ type: "highpass", frequency: 28, rolloff: -24 }),
+    new Tone.Compressor({ threshold: -16, ratio: 2, attack: 0.03, release: 0.25, knee: 8 }),
+    new Tone.Filter({ type: "highshelf", frequency: 9000, gain: 1.5 }),
+    await masterLimiter(),
+    Tone.Destination,
+  );
   const lim = new Tone.Limiter(-2).connect(master);
   const wave = new Tone.Waveform(512);
   master.connect(wave);

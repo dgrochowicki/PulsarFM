@@ -130,7 +130,7 @@ for (const row of rows) {
 
 // Podsumowanie: odchylenie od mediany stacji i poprawka `level`, która by je wyrównała.
 const med = [...rows.map((r) => r.avg)].sort((a, b) => a - b)[Math.floor(rows.length / 2)];
-const lines = ["", `Średnia stacji (mediana): ${med.toFixed(1)} LUFS; cel na wyjściu: −14 LUFS (Spotify, YouTube)`, "",
+const lines = ["", `Średnia stacji (mediana): ${med.toFixed(1)} LUFS (od celu −14 LUFS: ${(med + 14 >= 0 ? "+" : "") + (med + 14).toFixed(1)} dB); najwyższy szczyt ${Math.max(...rows.flatMap((r) => Object.values(r.c).map((c) => c.peak))).toFixed(1)} dBFS`, "",
   `stacja  gatunek          ${condList.map((c) => c.padStart(9)).join("")}   średnio  od mediany  level teraz → nowy`];
 for (const r of rows) {
   const d = r.avg - med, nl = Math.round((r.level - d) * 2) / 2;
