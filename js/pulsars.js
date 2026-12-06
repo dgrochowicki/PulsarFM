@@ -18,6 +18,10 @@ const PULSARS = [
     dist: 2.9, desc: "A pulsar in Gemini, a few degrees from Geminga. It turns 126 times a minute, the tempo of a techno track, and is about 3.8 million years old, judging by how slowly its spin winds down." },
   { id: "B0727", genre: "deep", name: "PSR B0727−18", short: "B0727−18", P: 0.510176, ra: 7.4923, dec: -18.61,
     dist: 2.0, desc: "A pulsar about ten degrees east of Sirius, low in the winter sky over Europe. It turns 118 times a minute and is young for a pulsar, about 430,000 years old. Its distance was measured directly, from the tiny shift of its position as the Earth goes round the Sun." },
+  // Hipnotyczne techno (autor, 6.12.2026, wzór: nagranie z Instagrama „Altinbas, Cirkle – Time in Motion”): 144,6 błysku na minutę,
+  // każdy błysk to stopa. dev: tylko pod ?dev, dopóki autor nie przyjmie brzmienia. Dane z ATNF 2.6.1 (P0, DIST, AGE, odkryty 1973).
+  { id: "B2106", genre: "hypno", name: "PSR B2106+44", short: "B2106+44", P: 0.414871, ra: 21.1390, dec: 44.70, dev: true,
+    dist: 4.35, desc: "A pulsar in Cygnus, about five degrees from Deneb, so far north that it never sets over northern Europe. Found in 1973, it turns 145 times a minute and is about 76 million years old: its spin has barely slowed in all that time." },
   { id: "Vela", genre: "vela", name: "Vela Pulsar", short: "Vela", P: 0.089328, ra: 8.589, dec: -45.18,
     dist: 0.28, desc: "Born in a supernova about 11,000 years ago, it sits inside the Vela supernova remnant. It is the brightest pulsar in gamma rays and famous for its glitches: every few years it suddenly spins a little faster." },
   { id: "Crab", genre: "crab", name: "Crab Pulsar", short: "Crab", P: 0.03374, ra: 5.576, dec: 22.01,
@@ -40,7 +44,7 @@ const PULSARS = [
     dist: 0.157, desc: "The nearest and brightest millisecond pulsar, spinning 174 times a second. It circles a white dwarf every 5.7 days and keeps time so precisely that astronomers use it to listen for gravitational waves." },
   { id: "Ter5", genre: "terzan", name: "PSR J1748−2446ad", short: "Terzan 5", P: 0.00139595, ra: 17.810, dec: -24.77,
     dist: 6.62, desc: "The fastest-spinning pulsar known: 716 turns a second. It lives in Terzan 5, a dense cluster of stars near the centre of our Galaxy, and circles a companion star every 26 hours." },
-];
+].filter((p) => !p.dev || new URLSearchParams(location.search).has("dev")); // nowe stacje najpierw tylko pod ?dev (autor, 6.12.2026)
 // Gdzie na orbicie jest teraz pulsar podwójny: 0–1 od periastronu, z prawdziwego czasu (MJD).
 const orbitPhase = (o) => (((Date.now() / 864e5 + 40587 - o.t0) / o.pb) % 1 + 1) % 1;
 const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
