@@ -259,7 +259,9 @@ const GENRES = {
   // metaliczny ride, szum narastający przed nową frazą, wszystko poza stopą mocno pompuje.
   hypno: {
     // level −2 dB ze słuchu (autor, 6.12.2026: „przy innych te dwa są głośniej”; LUFS równe, ale gęste techno brzmi głośniej).
-    label: "Hypnotic techno", level: -15.5, pulseRole: "Stopa", thin: true, scales: ["phrygian", "phrygian"],
+    // Na karcie i w odtwarzaczu po prostu „Techno” (autor, 6.12.2026: osobne nazwy robią osobne kategorie; stacje techno
+    // mają być jednym gatunkiem do skakania między nimi). Minimal techno (B0626) zostaje osobno, bo jest spokojniejsze.
+    label: "Techno", level: -15.5, pulseRole: "Stopa", thin: true, scales: ["phrygian", "phrygian"],
     make(B) {
       // Miks v3 (autor: „wszystko pod spodem ginie, cała perkusja w tle”; „zmiksuj wg zasad do techno”): poziomy z pomiaru
       // każdej warstwy solo (tests/loudness.mjs --layers, LUFS), ustawione względem stopy (obie stopy razem = 0):
@@ -415,7 +417,7 @@ const GENRES = {
   // z trytonem i szumem. Miks od razu wg zasad techno (stopa = 0, reszta względem niej), poprawiany z pomiaru warstw solo.
   indus: {
     // level −2 dB ze słuchu (autor, 6.12.2026: „przy innych te dwa są głośniej”).
-    label: "Industrial techno", level: -14, pulseRole: "Stopa", thin: true, scales: ["phrygian", "phrygian"],
+    label: "Techno", level: -14, pulseRole: "Stopa", thin: true, scales: ["phrygian", "phrygian"],
     make(B) {
       const pumps = [];
       const pumped = (dest, depth) => { const g = new Tone.Gain(1).connect(dest); pumps.push([g, depth]); return g; };
