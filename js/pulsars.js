@@ -12,11 +12,8 @@ const PULSARS = [
   // Techno i Deep od 3.12.2026 (autor: 1:1, błysk to puls i tempo): pulsary, które same błyskają w tempie gatunku.
   // Wcześniej grały je Geminga (253/min) i B0950+08 (237/min) z dzieleniem przez 2; czekają na coś innego (CLAUDE.md).
   // Dane z ATNF 2.9.0: P z F0, położenie i odległość z paralaksy (dgb+19).
-  // Folktronica (autor, 5.12.2026, kierunek Four Tet): 113,1 błysku na minutę, każdy błysk to stopa. Dane z ATNF 2.6.1 (P0, położenie, DIST, AGE).
-  { id: "B0823", genre: "folk", name: "PSR B0823+26", short: "B0823+26", P: 0.530661, ra: 8.4476, dec: 26.62,
-    dist: 0.5, desc: "A pulsar in Cancer, about 1,600 light years from us. It turns 113 times a minute, a relaxed house tempo, and is about 5 million years old, judging by how slowly its spin winds down." },
-  { id: "B2224", genre: "space", name: "PSR B2224+65", short: "B2224+65", P: 0.682542, ra: 22.4314, dec: 65.59,
-    dist: 0.9, desc: "The pulsar of the Guitar Nebula. It flies through space at about 800 km/s, and its wind ploughs a glowing guitar-shaped wake through the gas. It turns 88 times a minute, about 2,900 light years away, and is around a million years old." },
+  // Folktronica (B0823+26) i Space rock (B2224+65) zdjęte z mapy 6.12.2026 (autor: „to się nie nadaje”); kod gatunków folk i space
+  // zostaje w GENRES nieużywany, opisy na kartę w historii gita.
   { id: "B0626", genre: "techno", name: "PSR B0626+24", short: "B0626+24", P: 0.476623, ra: 6.4849, dec: 24.26,
     dist: 2.9, desc: "A pulsar in Gemini, a few degrees from Geminga. It turns 126 times a minute, the tempo of a techno track, and is about 3.8 million years old, judging by how slowly its spin winds down." },
   { id: "B0727", genre: "deep", name: "PSR B0727−18", short: "B0727−18", P: 0.510176, ra: 7.4923, dec: -18.61,
