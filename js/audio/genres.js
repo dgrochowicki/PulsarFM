@@ -315,7 +315,7 @@ const GENRES = {
       const melDrive = new Tone.Distortion({ distortion: 0.35, wet: 0.4 }).connect(melF);
       const melOut = pumped(B.side(B.lim), 0.5);
       melF.connect(melOut); melF.connect(B.side(B.delay));
-      const melody = vol(new Tone.MonoSynth({ portamento: 0, oscillator: { type: "sawtooth" }, filter: { type: "lowpass", rolloff: -24, Q: 12 }, envelope: { attack: 0.002, decay: 0.15, sustain: 0.3, release: 0.03 }, filterEnvelope: { attack: 0.002, decay: 0.12, sustain: 0.1, release: 0.05, baseFrequency: 500, octaves: 3 } }), -18).connect(melDrive);
+      const melody = vol(new Tone.MonoSynth({ portamento: 0, oscillator: { type: "sawtooth" }, filter: { type: "lowpass", rolloff: -24, Q: 12 }, envelope: { attack: 0.002, decay: 0.15, sustain: 0.3, release: 0.03 }, filterEnvelope: { attack: 0.002, decay: 0.12, sustain: 0.1, release: 0.05, baseFrequency: 500, octaves: 3 } }), -24).connect(melDrive);
       // Tło: ciemny akord z pił za nisko ustawionym filtrem, w pogłosie, pompowany do prawie zera.
       const padF = new Tone.Filter({ type: "lowpass", frequency: 500, Q: 2, rolloff: -24 });
       const padHp = new Tone.Filter({ type: "highpass", frequency: 160 });
@@ -433,7 +433,7 @@ const GENRES = {
       const rumF = new Tone.Filter({ type: "lowpass", frequency: 140, rolloff: -24 }).connect(pumped(B.lim, 0));
       const rumEcho = new Tone.FeedbackDelay({ delayTime: "16n", feedback: 0.72, wet: 1 }).connect(rumF);
       const rumDist = new Tone.Distortion(0.95).connect(rumEcho);
-      const rumble = vol(new Tone.MembraneSynth({ pitchDecay: 0.05, octaves: 3, envelope: { attack: 0.002, decay: 0.3, sustain: 0, release: 0.05 } }), -10).connect(rumDist); // −3,5 dB (autor: „coś zdjąć z tła, może dudnienie”)
+      const rumble = vol(new Tone.MembraneSynth({ pitchDecay: 0.05, octaves: 3, envelope: { attack: 0.002, decay: 0.3, sustain: 0, release: 0.05 } }), -12).connect(rumDist); // −3,5 dB (autor: „coś zdjąć z tła, może dudnienie”)
       // Bas: krótkie, brudne uderzenie między stopami (sinus przez przester), na „i”.
       const bassOut = pumped(B.lim, 0.1);
       const bassDist = new Tone.Distortion({ distortion: 0.7, wet: 0.6 }).connect(new Tone.Filter({ type: "lowpass", frequency: 400 }).connect(bassOut));
@@ -442,7 +442,7 @@ const GENRES = {
       const snF = new Tone.Filter({ type: "highpass", frequency: 180 });
       snF.connect(drumDrive); snF.connect(B.rev);
       const snBody = vol(new Tone.MembraneSynth({ pitchDecay: 0.02, octaves: 2, envelope: { attack: 0.001, decay: 0.12, sustain: 0, release: 0.03 } }), -9).connect(snF);
-      const snNoise = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.2, sustain: 0, release: 0.05 } }), -12).connect(snF);
+      const snNoise = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.2, sustain: 0, release: 0.05 } }), -16).connect(snF);
       // Perkusjonalia: metaliczne uderzenia, szum przez trzy wąskie, rezonujące pasma (jak blacha), wzór synkopowany.
       const metOut = new Tone.Gain(1).connect(drumComp);
       metOut.connect(B.delay);
@@ -451,7 +451,7 @@ const GENRES = {
       metF.forEach((f) => metal.connect(f));
       // Hi-hat szesnastkami (brudny), otwarty hi-hat na „i”.
       const hf = new Tone.Filter(7500, "highpass").connect(drumDrive);
-      const hat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.025, sustain: 0, release: 0.01 } }), -19).connect(hf);
+      const hat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.025, sustain: 0, release: 0.01 } }), -21).connect(hf);
       const ohF = new Tone.Filter({ type: "bandpass", frequency: 8000, Q: 2 }).connect(drumComp);
       const ohat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.14, sustain: 0, release: 0.03 } }), -9).connect(ohF);
       // Melodia (v2, autor: „melodię zrobiłbym mega nisko czymś”): niski, brudny syntezator w rejestrze basu (D2–D3), piła
@@ -459,7 +459,7 @@ const GENRES = {
       const melF = new Tone.Filter({ type: "lowpass", frequency: 900, rolloff: -24 });
       melF.connect(pumped(B.lim, 0.2));
       const melDist = new Tone.Distortion({ distortion: 0.75, wet: 0.7, oversample: "2x" }).connect(melF);
-      const melody = vol(new Tone.MonoSynth({ oscillator: { type: "fatsawtooth", count: 2, spread: 20 }, filter: { type: "lowpass", rolloff: -24, Q: 6 }, envelope: { attack: 0.003, decay: 0.2, sustain: 0.4, release: 0.06 }, filterEnvelope: { attack: 0.003, decay: 0.15, sustain: 0.2, release: 0.06, baseFrequency: 110, octaves: 2.5 } }), -10).connect(melDist);
+      const melody = vol(new Tone.MonoSynth({ oscillator: { type: "fatsawtooth", count: 2, spread: 20 }, filter: { type: "lowpass", rolloff: -24, Q: 6 }, envelope: { attack: 0.003, decay: 0.2, sustain: 0.4, release: 0.06 }, filterEnvelope: { attack: 0.003, decay: 0.15, sustain: 0.2, release: 0.06, baseFrequency: 110, octaves: 2.5 } }), -11).connect(melDist);
       // Tło: niski dron, podstawa i tryton z rozstrojonych pił, za wolnym filtrem, i szum jak wentylacja hali.
       const padF = new Tone.Filter({ type: "lowpass", frequency: 400, Q: 3, rolloff: -24 });
       const padHp = new Tone.Filter({ type: "highpass", frequency: 70 }).connect(pumped(B.lim, 0.2));
