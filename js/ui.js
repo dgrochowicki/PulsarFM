@@ -208,12 +208,12 @@ function renderLayers() {
 }
 
 // ---------- Interfejs ----------
-// Panel danych na komputerze (projekt autora, 26.11.2026). Akordeon: jedna karta rozwinięta, klik w nagłówek rozwija albo zwija.
+// Panel danych (projekt autora, 26.11.2026). Każda karta zwija się i rozwija osobno, także na komputerze (autor, 6.12.2026:
+// rozwinięcie jednej nie zwija innych; wcześniej na komputerze akordeon). Za dużo kart naraz: panel się przewija.
 for (const c of document.querySelectorAll(".dcard[data-k]")) c.querySelector(".dh").onclick = (e) => {
   e.stopPropagation();
   const open = !c.classList.contains("open");
-  if (innerWidth <= 640) { c.classList.toggle("open", open); c.querySelector(".dh").setAttribute("aria-expanded", String(open)); return; } // telefon: każda karta osobno
-  for (const o of document.querySelectorAll(".dcard[data-k]")) { o.classList.toggle("open", o === c && open); o.querySelector(".dh").setAttribute("aria-expanded", String(o === c && open)); }
+  c.classList.toggle("open", open); c.querySelector(".dh").setAttribute("aria-expanded", String(open));
 };
 // Nazwa nuty melodii dla grającego pulsara: ta sama skala i tonacja, co w muzyce (gatunek, nastrój z Bz, transpozycja pulsara).
 // Nazwa nuty przed zagraniem: stopień przesunięty tak jak w gatunku (melShift). Gatunki eksperymentalne mają własne wysokości
