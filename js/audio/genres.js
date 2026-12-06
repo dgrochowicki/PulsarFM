@@ -304,7 +304,11 @@ const GENRES = {
       const hf = new Tone.Filter(8000, "highpass").connect(drumComp);
       const hat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.03, sustain: 0 } }), -19).connect(hf);
       const ohat = vol(new Tone.MetalSynth({ frequency: 280, envelope: { attack: 0.001, decay: 0.16, release: 0.05 }, harmonicity: 5.1, modulationIndex: 24, resonance: 6500, octaves: 1.2 }), -24).connect(drumComp);
-      const ride = vol(new Tone.MetalSynth({ frequency: 420, envelope: { attack: 0.001, decay: 0.3, release: 0.08 }, harmonicity: 3.1, modulationIndex: 16, resonance: 5200, octaves: 1 }), -34).connect(drumComp);
+      // Ride z szumu przez dwa wąskie pasma (metaliczny dzwon); MetalSynth tu rzucał w Tone 14 „Start time must be…” przy ponownym starcie.
+      const rideF = new Tone.Filter({ type: "bandpass", frequency: 5200, Q: 6 }).connect(drumComp);
+      const rideF2 = new Tone.Filter({ type: "bandpass", frequency: 8400, Q: 5 }).connect(drumComp);
+      const ride = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.32, sustain: 0, release: 0.05 } }), -18);
+      ride.connect(rideF); ride.connect(rideF2);
       const cf = new Tone.Filter({ type: "bandpass", frequency: 1400, Q: 0.9 });
       cf.connect(drumDrive); cf.connect(B.rev);
       const clap = vol(new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.002, decay: 0.18, sustain: 0 } }), -12).connect(cf);
@@ -316,7 +320,7 @@ const GENRES = {
       let chordDeg = 0, roll = ROLLS[0], seqN = 0;
       return {
         mix: { Melodia: melody, Arpeggio: seq, "Tło": pad, Szum: { output: noiseVol }, Bas: bass, "Bas niski": bassSub, Dudnienie: rumble, Stopa: kick, Klaps: clap, "Hi-hat": hat, "Otwarty hi-hat": ohat, Ride: ride },
-        nodes: [drumComp, drumDrive, kick, clickF, click, rumF, rumEcho, rumDist, rumble, bassOut, bassDrive, bassF, bass, bassSub, seqOut, seqDrive, seq, melF, melody, padF, padLfo, pad, noiseF, noiseVol, noise, hf, hat, ohat, ride, cf, clap, ...pumps.map(([g]) => g)],
+        nodes: [drumComp, drumDrive, kick, clickF, click, rumF, rumEcho, rumDist, rumble, bassOut, bassDrive, bassF, bass, bassSub, seqOut, seqDrive, seq, melF, melody, padF, padLfo, pad, noiseF, noiseVol, noise, hf, hat, ohat, rideF, rideF2, ride, cf, clap, ...pumps.map(([g]) => g)],
         tun: [kick, rumble, bass, bassSub, seq, melody, pad],
         step(t, s, bar) {
           const phrase = bar % 16;
