@@ -276,7 +276,9 @@ check(mapCost.scene === 0 && mapCost.bases === (sphereMap ? 0 : 1), `koszt mapy:
 // Telefon: niebo od środka. W spoczynku nic się nie rysuje; zmiana pulsara to przelot, który kończy się na nim.
 const sphere = await page.evaluate(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  (sheetOpen ? closeSheet() : openSheet()); await wait(800);
+  (sheetOpen ? closeSheet() : openSheet());
+  // Najpierw niech ruch po zamknięciu karty się skończy (w chmurze bywa wolniej niż 0,8 s), potem spoczynek.
+  for (let t = 0, d = -1; t < 4000 && d !== SPH.draws; t += 400) { d = SPH.draws; await wait(400); }
   const d0 = SPH.draws; await wait(1000); const idle = SPH.draws - d0;
   const target = PULSARS.find((p) => p.id === "Vela"); selectPulsar(target); await wait(2600);
   const f = sphV(SPH.cam.ra, SPH.cam.dec), on = Math.acos(Math.min(1, sphDot(f, target.sv))) / RAD;
