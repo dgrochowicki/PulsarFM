@@ -459,7 +459,7 @@ const GENRES = {
       const melF = new Tone.Filter({ type: "lowpass", frequency: 900, rolloff: -24 });
       melF.connect(pumped(B.lim, 0.2));
       const melDist = new Tone.Distortion({ distortion: 0.75, wet: 0.7, oversample: "2x" }).connect(melF);
-      const melody = vol(new Tone.MonoSynth({ oscillator: { type: "fatsawtooth", count: 2, spread: 20 }, filter: { type: "lowpass", rolloff: -24, Q: 6 }, envelope: { attack: 0.003, decay: 0.2, sustain: 0.4, release: 0.06 }, filterEnvelope: { attack: 0.003, decay: 0.15, sustain: 0.2, release: 0.06, baseFrequency: 110, octaves: 2.5 } }), -11).connect(melDist);
+      const melody = vol(new Tone.MonoSynth({ oscillator: { type: "fatsawtooth", count: 2, spread: 20 }, filter: { type: "lowpass", rolloff: -24, Q: 6 }, envelope: { attack: 0.003, decay: 0.2, sustain: 0.4, release: 0.06 }, filterEnvelope: { attack: 0.003, decay: 0.15, sustain: 0.2, release: 0.06, baseFrequency: 110, octaves: 2.5 } }), -10).connect(melDist); // +1 dB ze słuchu (autor, 6.12.2026: „słabo słychać melodię”)
       // Tło: niski dron, podstawa i tryton z rozstrojonych pił, za wolnym filtrem, i szum jak wentylacja hali.
       const padF = new Tone.Filter({ type: "lowpass", frequency: 400, Q: 3, rolloff: -24 });
       const padHp = new Tone.Filter({ type: "highpass", frequency: 70 }).connect(pumped(B.lim, 0.2));
