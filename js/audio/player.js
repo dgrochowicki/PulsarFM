@@ -82,7 +82,7 @@ async function initAudio() {
 // Najwyżej raz na 3 minuty (pod ?dev raz na 20 s); częstsze skręty przełączają skalę po cichu, jak wcześniej.
 // Gatunki z bitem (thin): gęstość wiatru wyraźnie poniżej swojej mediany z ostatnich 30 minut daje
 // 8 taktów przerzedzenia bez perkusji. Warstwa, która gra sam błysk pulsara (pulseRole), zostaje zawsze.
-const DRUM_ROLES = ["Stopa", "Stopa 2", "Werbel", "Werbel cichy", "Klaps", "Rimshot", "Hi-hat", "Otwarty hi-hat", "Shaker", "Ride", "Perkusjonalia", "Impuls"];
+const DRUM_ROLES = ["Stopa", "Stopa 2", "Stopa średnica", "Werbel", "Werbel cichy", "Klaps", "Rimshot", "Hi-hat", "Otwarty hi-hat", "Shaker", "Ride", "Perkusjonalia", "Impuls"];
 const TURN_GAP_MS = () => (devMode ? 20e3 : 180e3);
 const FORM = { phase: null, at: 0, lastTurn: -Infinity, thinUntil: -1, thinNext: 0, force: false, gone: new Set(), base: new Map() };
 let densTail = [];
