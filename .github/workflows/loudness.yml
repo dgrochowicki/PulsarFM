@@ -7,6 +7,10 @@ on:
     branches: [techno]
     paths: ["js/audio/**", "audio/**", "tests/loudness.mjs", ".github/workflows/loudness.yml"]
   workflow_dispatch:
+    inputs:
+      stacja:
+        description: "Jedna stacja (np. B2106) albo „wszystkie”"
+        default: "wszystkie"
 concurrency:
   group: loudness-${{ github.ref }}
   cancel-in-progress: true
@@ -23,24 +27,25 @@ jobs:
         run: |
           npm i --no-save playwright
           google-chrome --version || npx playwright install --with-deps chrome
+      # Praca nad jedną stacją (STACJA, autor 6.12.2026: pełny pomiar trwał ok. 25 min): tylko ona, względem znanego poziomu
+      # reszty (MEDIANA z ostatniego pełnego pomiaru), plus jej warstwy solo w jednym stanie. Puste STACJA = wszystkie stacje.
+      # Pełny pomiar przed wypuszczeniem stacji na mapę: wyczyścić STACJA (albo uruchomić ręcznie z pustym polem).
       - name: Pomiar
+        env:
+          STACJA: ${{ github.event.inputs.stacja || 'B2106' }}
+          MEDIANA: "-13.7"
         run: |
           set +e
-          node tests/loudness.mjs 2>&1 | tee loud.log
+          if [ -n "$STACJA" ] && [ "$STACJA" != "wszystkie" ]; then
+            node tests/loudness.mjs --psr "$STACJA" --target "$MEDIANA" --layers --cond zapis,gęsto --sec 20 2>&1 | tee loud.log
+          else
+            node tests/loudness.mjs 2>&1 | tee loud.log
+          fi
           code=${PIPESTATUS[0]}
           { echo '```'; cat loud.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           grep -E "^BŁĄD|Error" loud.log | head -10 | while IFS= read -r l; do echo "::error::$l"; done
           echo "::notice title=Głośność stacji::$(sed -n '/^Średnia stacji/,$p' loud.log | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g')"
           exit $code
-      # Miks stacji w pracy: każda warstwa osobno, względem stopy (MIX_PSR; puste = pomiń).
-      - name: Warstwy
-        if: always()
-        env:
-          MIX_PSR: B2106
-        run: |
-          [ -z "$MIX_PSR" ] && exit 0
-          node tests/loudness.mjs --psr "$MIX_PSR" --cond zapis,gęsto --sec 20 --layers 2>&1 | tee layers.log
-          echo "::notice title=Warstwy::$(sed -n '/^Warstwy/,$p' layers.log | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g')"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

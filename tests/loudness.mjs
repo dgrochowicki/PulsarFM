@@ -4,6 +4,7 @@
 //   node tests/loudness.mjs                 → wszystkie stacje, 4 stany danych, po 30 s
 //   node tests/loudness.mjs --psr B0329,Vela --sec 20 --cond zapis
 //   node tests/loudness.mjs --psr B2106 --layers   → każda warstwa stacji osobno (solo), względem stopy: do miksu
+//   node tests/loudness.mjs --psr B2106 --target -13.7   → jedna stacja względem znanego poziomu reszty (szybko)
 //
 // Jak: ta sama aplikacja w Google Chrome bez okna (Chromium z Playwrighta nie dekoduje próbek m4a), dźwięk liczony
 // offline (Tone.OfflineContext, jak w tools/render.mjs), więc wynik nie zależy od szybkości komputera. NOAA odcięte:
@@ -140,7 +141,8 @@ for (const row of rows) {
 }
 
 // Podsumowanie: odchylenie od mediany stacji i poprawka `level`, która by je wyrównała.
-const med = [...rows.map((r) => r.avg)].sort((a, b) => a - b)[Math.floor(rows.length / 2)];
+// --target: poziom pozostałych stacji podany wprost (pomiar jednej stacji w pracy, bez mierzenia reszty).
+const med = arg("target", "") ? parseFloat(arg("target")) : [...rows.map((r) => r.avg)].sort((a, b) => a - b)[Math.floor(rows.length / 2)];
 const lines = ["", `Średnia stacji (mediana): ${med.toFixed(1)} LUFS (od celu −14 LUFS: ${(med + 14 >= 0 ? "+" : "") + (med + 14).toFixed(1)} dB); najwyższy szczyt ${Math.max(...rows.flatMap((r) => Object.values(r.c).map((c) => c.peak))).toFixed(1)} dBFS`, "",
   `stacja  gatunek          ${condList.map((c) => c.padStart(9)).join("")}   średnio  od mediany  level teraz → nowy`];
 for (const r of rows) {
