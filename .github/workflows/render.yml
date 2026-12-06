@@ -116,7 +116,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           pattern: obraz-*
-          path: renders/${{ needs.dzwiek.outputs.name }}
+          path: renders/
           merge-multiple: true
       - name: Sklejenie
         run: |
