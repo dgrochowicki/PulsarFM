@@ -261,10 +261,12 @@ const GENRES = {
       // Pompowanie: stopa przycisza bas, dudnienie i tło, które potem wracają przed następnym błyskiem.
       const pumps = [];
       const pumped = (dest, depth) => { const g = new Tone.Gain(1).connect(dest); pumps.push([g, depth]); return g; };
+      // Poziomy po pierwszym odsłuchu autora (6.12.2026): stopa +4 dB, hi-haty +7–8, klaps +4 („bit i hi-hat prawie nie słychać”),
+      // arpeggio −3 („ciut ciszej”), melodia +6 („głośniej”).
       // Stopa: niska i długa, z krótkim kliknięciem na wierzchu, żeby było ją słychać także na małych głośnikach.
-      const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.06, octaves: 5, envelope: { attack: 0.001, decay: 0.38, sustain: 0, release: 0.05 } }), -5).connect(B.lim);
+      const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.06, octaves: 5, envelope: { attack: 0.001, decay: 0.38, sustain: 0, release: 0.05 } }), -1).connect(B.lim);
       const clickF = new Tone.Filter(2500, "highpass").connect(B.lim);
-      const click = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.0005, decay: 0.01, sustain: 0 } }), -30).connect(clickF);
+      const click = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.0005, decay: 0.01, sustain: 0 } }), -24).connect(clickF);
       // Dudnienie (rumble): przesterowana stopa w echu szesnastkowym, z którego zostaje sam dół. Toczy się pod basem i pompuje.
       const rumF = new Tone.Filter({ type: "lowpass", frequency: 130, rolloff: -24 }).connect(pumped(B.lim, 0.1));
       const rumEcho = new Tone.FeedbackDelay({ delayTime: "16n", feedback: 0.55, wet: 1 }).connect(rumF);
@@ -278,9 +280,9 @@ const GENRES = {
       const arpF = new Tone.Filter({ type: "lowpass", frequency: 900, Q: 6, rolloff: -24 });
       arpF.connect(B.lim); arpF.connect(B.delay);
       const arpLfo = new Tone.LFO({ frequency: "16m", min: 350, max: 2600 }).connect(arpF.frequency).start();
-      const arp = vol(new Tone.MonoSynth({ oscillator: { type: "square" }, filter: { type: "lowpass", frequency: 20000 }, envelope: { attack: 0.002, decay: 0.09, sustain: 0, release: 0.05 }, filterEnvelope: { baseFrequency: 20000, octaves: 0 } }), -27).connect(arpF);
+      const arp = vol(new Tone.MonoSynth({ oscillator: { type: "square" }, filter: { type: "lowpass", frequency: 20000 }, envelope: { attack: 0.002, decay: 0.09, sustain: 0, release: 0.05 }, filterEnvelope: { baseFrequency: 20000, octaves: 0 } }), -30).connect(arpF);
       // Melodia: dzwoniący FM z echem, w głosie z By.
-      const melody = vol(new Tone.PolySynth(Tone.FMSynth, { harmonicity: 2, modulationIndex: 5, oscillator: { type: "sine" }, modulation: { type: "sine" }, envelope: { attack: 0.003, decay: 0.5, sustain: 0.05, release: 0.6 }, modulationEnvelope: { attack: 0.002, decay: 0.25, sustain: 0, release: 0.2 } }), -21);
+      const melody = vol(new Tone.PolySynth(Tone.FMSynth, { harmonicity: 2, modulationIndex: 5, oscillator: { type: "sine" }, modulation: { type: "sine" }, envelope: { attack: 0.003, decay: 0.5, sustain: 0.05, release: 0.6 }, modulationEnvelope: { attack: 0.002, decay: 0.25, sustain: 0, release: 0.2 } }), -15);
       melody.connect(B.side(B.lim)); melody.connect(B.side(B.delay));
       // Tło: ciemny akord z grubych pił za wolnym filtrem, w pogłosie i pompowany.
       const padF = new Tone.Filter({ type: "lowpass", frequency: 700, Q: 1, rolloff: -24 });
@@ -289,11 +291,11 @@ const GENRES = {
       const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 28 }, envelope: { attack: 2, decay: 0.5, sustain: 0.85, release: 3 } }), -44).connect(padF);
       // Perkusja: cichy klaps z pogłosem na 2 i 4, otwarty hi-hat między stopami, szesnastki hi-hatu z gęstością wiatru.
       const hf = new Tone.Filter(9000, "highpass").connect(B.lim);
-      const hat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.025, sustain: 0 } }), -29).connect(hf);
-      const ohat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.002, decay: 0.12, sustain: 0 } }), -25).connect(hf);
+      const hat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.025, sustain: 0 } }), -21).connect(hf);
+      const ohat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.002, decay: 0.12, sustain: 0 } }), -18).connect(hf);
       const cf = new Tone.Filter({ type: "bandpass", frequency: 1300, Q: 1 });
       cf.connect(B.lim); cf.connect(B.rev);
-      const clap = vol(new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.003, decay: 0.16, sustain: 0 } }), -21).connect(cf);
+      const clap = vol(new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.003, decay: 0.16, sustain: 0 } }), -17).connect(cf);
       // Toczenie basu: trzy szesnastki po każdej stopie; wzór zmienia się co 4 takty (oktawa albo kwinta w ostatniej).
       const ROLLS = [[0, 0, 0], [0, 0, 7], [0, 7, 0], [0, 0, 4]];
       const prog = [0, 5, 3, 4];
