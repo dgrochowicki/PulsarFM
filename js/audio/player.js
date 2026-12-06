@@ -5,7 +5,9 @@ const MASTER_GAIN = 6;
 async function masterLimiter() {
   try {
     const ctx = Tone.getContext(), v = document.querySelector('script[src*="player.js"]')?.src.split("?v=")[1] || "";
-    await ctx.addAudioWorkletModule("js/audio/limiter.worklet.js?v=" + v, "pfm-limiter");
+    // Prosto przez przeglądarkę, nie przez ctx.addAudioWorkletModule: Tone 14.8 pamięta tam tylko jeden moduł na
+    // kontekst, więc nasz zająłby miejsce modułu Tone i BitCrusher (Vela) nie miałby swojego procesora (NotSupportedError).
+    await ctx.rawContext.audioWorklet.addModule("js/audio/limiter.worklet.js?v=" + v);
     return ctx.createAudioWorkletNode("pfm-limiter", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { ceiling: -1, lookahead: 0.005, release: 0.15 } });
   } catch (e) { console.warn("Ogranicznik AudioWorklet niedostępny:", e); return new Tone.Limiter(-1); }
 }
