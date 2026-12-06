@@ -267,6 +267,9 @@ const GENRES = {
       const drumDrive = new Tone.Distortion({ distortion: 0.3, wet: 0.35, oversample: "2x" }).connect(drumComp);
       // Stopa: długie, niskie ciało ze zjazdem wysokości, przesterowane, plus twardy klik. Najgłośniejsza rzecz w stacji.
       const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.085, octaves: 4.5, envelope: { attack: 0.0015, decay: 0.5, sustain: 0, release: 0.04 } }), 2).connect(drumDrive);
+      // Druga stopa w tym samym czasie (autor, 6.12.2026, odsłuch v2): prawdziwy bęben basowy z próbki (VCSL), obniżony o tercję,
+      // przez ten sam przester; daje „mięso” pod syntetyczną stopą.
+      const kick2 = vol(sampler({ C2: "hh-stopa-1" }, 0.2), -4).connect(drumDrive);
       const clickF = new Tone.Filter(2200, "highpass").connect(drumComp);
       const click = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.0005, decay: 0.012, sustain: 0 } }), -16).connect(clickF);
       // Dudnienie: stopa przez mocny przester i echo szesnastkowe, zostaje sam dół; długie i mocne, pompowane do zera.
@@ -285,11 +288,13 @@ const GENRES = {
       const seqOut = pumped(B.lim, 0.3);
       const seqDrive = new Tone.Distortion({ distortion: 0.4, wet: 0.5 }).connect(seqOut);
       seqDrive.connect(B.delay);
-      const seq = vol(new Tone.MonoSynth({ oscillator: { type: "sawtooth" }, filter: { type: "lowpass", rolloff: -24, Q: 9 }, envelope: { attack: 0.002, decay: 0.09, sustain: 0, release: 0.04 }, filterEnvelope: { attack: 0.002, decay: 0.09, sustain: 0, release: 0.05, baseFrequency: 180, octaves: 3 } }), -24).connect(seqDrive);
+      const seq = vol(new Tone.MonoSynth({ oscillator: { type: "sawtooth" }, filter: { type: "lowpass", rolloff: -24, Q: 9 }, envelope: { attack: 0.002, decay: 0.09, sustain: 0, release: 0.04 }, filterEnvelope: { attack: 0.002, decay: 0.09, sustain: 0, release: 0.05, baseFrequency: 160, octaves: 2.2 } }), -24).connect(seqDrive);
       // Melodia: ciemny FM z długim echem, w głosie z By.
-      const melF = new Tone.Filter({ type: "lowpass", frequency: 2400, rolloff: -12 });
+      // Melodia elektroniczna (autor po v2: „prawie nie słychać”, „nie pianinem, a czymś elektronicznym”): trzy rozstrojone piły
+      // przez rezonujący filtr z krótkim otwarciem, jak lead z syntezatora, z echem.
+      const melF = new Tone.Filter({ type: "lowpass", frequency: 2600, Q: 3, rolloff: -24 });
       melF.connect(B.side(B.lim)); melF.connect(B.side(B.delay));
-      const melody = vol(new Tone.PolySynth(Tone.FMSynth, { harmonicity: 1, modulationIndex: 4, oscillator: { type: "sine" }, modulation: { type: "square" }, envelope: { attack: 0.004, decay: 0.4, sustain: 0.1, release: 0.5 }, modulationEnvelope: { attack: 0.002, decay: 0.2, sustain: 0.1, release: 0.2 } }), -14).connect(melF);
+      const melody = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 22 }, envelope: { attack: 0.004, decay: 0.25, sustain: 0.35, release: 0.35 } }), -9).connect(melF);
       // Tło: ciemny akord z pił za nisko ustawionym filtrem, w pogłosie, pompowany do prawie zera.
       const padF = new Tone.Filter({ type: "lowpass", frequency: 500, Q: 2, rolloff: -24 });
       padF.connect(pumped(B.rev, 0.1)); padF.connect(pumped(B.lim, 0.1));
@@ -321,8 +326,8 @@ const GENRES = {
       const leadMotif = new Motif(16, [0, 7], 0.4);
       let chordDeg = 0, roll = ROLLS[0], seqN = 0;
       return {
-        mix: { Melodia: melody, Arpeggio: seq, "Tło": pad, Szum: { output: noiseVol }, Bas: bass, "Bas niski": bassSub, Dudnienie: rumble, Stopa: kick, Klaps: clap, "Hi-hat": hat, "Otwarty hi-hat": ohat, Ride: ride },
-        nodes: [drumComp, drumDrive, kick, clickF, click, rumF, rumEcho, rumDist, rumble, bassOut, bassDrive, bassF, bass, bassSub, seqOut, seqDrive, seq, melF, melody, padF, padLfo, pad, noiseF, noiseVol, noise, hf, hat, ohF, ohat, rideF, rideF2, ride, cf, clap, ...pumps.map(([g]) => g)],
+        mix: { Melodia: melody, Arpeggio: seq, "Tło": pad, Szum: { output: noiseVol }, Bas: bass, "Bas niski": bassSub, Dudnienie: rumble, Stopa: kick, "Stopa 2": kick2, Klaps: clap, "Hi-hat": hat, "Otwarty hi-hat": ohat, Ride: ride },
+        nodes: [drumComp, drumDrive, kick, kick2, clickF, click, rumF, rumEcho, rumDist, rumble, bassOut, bassDrive, bassF, bass, bassSub, seqOut, seqDrive, seq, melF, melody, padF, padLfo, pad, noiseF, noiseVol, noise, hf, hat, ohF, ohat, rideF, rideF2, ride, cf, clap, ...pumps.map(([g]) => g)],
         tun: [kick, rumble, bass, bassSub, seq, melody, pad],
         step(t, s, bar) {
           const phrase = bar % 16;
@@ -348,7 +353,8 @@ const GENRES = {
           // Sekwencja 3 na 4, filtr z wolnego LFO i wiatru, akcent między stopami.
           const ch = chordDegs(chordDeg, 3);
           const sweep = 1 - Math.abs(((bar % 16) + s / 16) / 8 - 1); // trójkąt przez 16 taktów: filtr otwiera się i zamyka
-          seq.filterEnvelope.baseFrequency = 140 + (sweep * 0.7 + E.bright() * 0.3) * 1100;
+          // Filtr najwyżej do ok. 600 Hz (autor po v2: „jak schodzi niżej, jest mega; na wysokich brzmi średnio”).
+          seq.filterEnvelope.baseFrequency = 120 + (sweep * 0.7 + E.bright() * 0.3) * 480;
           seq.triggerAttackRelease(E.n(ch[seqN++ % 3], -1), "32n", t, s % 4 === 2 ? 1 : 0.6);
           // Perkusja: hi-hat szesnastkami z akcentem, metaliczny otwarty między stopami, ride na ćwierćnutach przy gęstszym wietrze.
           hat.triggerAttackRelease("32n", t, s % 2 ? 0.35 + Math.random() * 0.2 : 0.7);
@@ -359,13 +365,15 @@ const GENRES = {
           const i = (bar % 2) * 8 + (s >> 1), mel = windMelody(), md = leadMotif.at(s);
           if (mel ? s % 2 === 0 && mel[i] != null : md != null && s % 2 === 0) {
             const n = E.n(mel ? mel[i] : md, 0), v = mel ? 0.6 + Math.min(windChange(i) / 12, 1) * 0.35 : 0.7;
-            melody.triggerAttackRelease(n, 0.18, t, v);
+            melF.frequency.cancelScheduledValues(t); melF.frequency.setValueAtTime(1400 + E.bright() * 2200, t); melF.frequency.exponentialRampToValueAtTime(900, t + 0.25);
+            melody.triggerAttackRelease(n, 0.22, t, v);
             E.note(n, t); if (mel) E.mel(i, t, n);
           }
         },
         // Stopa na każdy błysk pulsara (1:1), z kliknięciem i dudnieniem; reszta przysiada pod nią.
         pulse(t) {
           kick.triggerAttackRelease(E.n(0, -3), "8n", t, 1);
+          if (kick2.loaded) kick2.triggerAttack("A1", t, 1);
           click.triggerAttackRelease(0.012, t, 1);
           rumble.triggerAttackRelease(E.n(0, -3), "16n", t, 1);
           for (const [g, depth] of pumps) { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(depth, t); g.gain.linearRampToValueAtTime(1, t + 0.3); }
