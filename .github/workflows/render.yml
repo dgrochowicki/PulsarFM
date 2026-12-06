@@ -1,7 +1,9 @@
 # Film na YouTube liczony w chmurze, nie na komputerze autora (6.12.2026). Rusza po wysłaniu gałęzi techno ze zmienionym
 # zamówieniem tools/render.json albo ręcznie (Actions → Render → Run workflow, pola nadpisują zamówienie).
-# Gotowy film, opis i miniatura: paczka „film” w wyniku przebiegu (pobranie wymaga zalogowania na GitHubie).
-# Bez karty graficznej: obraz WebGL liczy procesor (SwiftShader), dźwięk do filmu koduje systemowy ffmpeg (Opus).
+# Dane: prawdziwe pomiary NOAA minuta po minucie z ostatniej doby (koniec filmu = ostatni pomiar), zapisane w dane.json.
+# Trzy kroki: 1) dźwięk raz (WAV i zdarzenia obrazu), 2) obraz w kawałkach po ok. 12 minut równolegle (bez karty graficznej
+# obraz WebGL liczy procesor, ok. 3,5 klatki na sekundę), 3) sklejenie w MP4 (H.264 + AAC).
+# Gotowy film, opis, miniatura i dane: paczka „film” w wyniku przebiegu (pobranie wymaga zalogowania na GitHubie).
 name: Render
 on:
   push:
@@ -16,10 +18,16 @@ on:
 concurrency:
   group: render-${{ github.ref }}
   cancel-in-progress: false
+env:
+  CRF: "21"
 jobs:
-  render:
+  dzwiek:
     runs-on: ubuntu-latest
-    timeout-minutes: 355
+    timeout-minutes: 300
+    outputs:
+      args: ${{ steps.plan.outputs.args }}
+      name: ${{ steps.plan.outputs.name }}
+      parts: ${{ steps.plan.outputs.parts }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,34 +37,104 @@ jobs:
         run: |
           npm i --no-save playwright
           google-chrome --version || npx playwright install --with-deps chrome
-          ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libopus || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
-          ffmpeg -version | head -1
-      - name: Film
+          ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libx264 || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
+      - name: Zamówienie
+        id: plan
         env:
           IN_PSR: ${{ inputs.psr }}
           IN_MIN: ${{ inputs.min }}
           IN_STYLE: ${{ inputs.style }}
           IN_FPS: ${{ inputs.fps }}
         run: |
-          set +e
           j() { node -e "console.log(require('./tools/render.json')['$1'])"; }
           PSR=${IN_PSR:-$(j psr)}; MIN=${IN_MIN:-$(j min)}; STYLE=${IN_STYLE:-$(j style)}; FPS=${IN_FPS:-$(j fps)}
-          echo "::notice title=Zamówienie::$PSR, $MIN min, $STYLE, $FPS kl./s"
-          FFMPEG=$(which ffmpeg) node tools/render.mjs --psr "$PSR" --min "$MIN" --style "$STYLE" --fps "$FPS" 2>&1 | tee render.log
-          code=${PIPESTATUS[0]}
-          { echo '```'; cat render.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          echo "::notice title=Render::$(tail -c 3500 render.log | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g')"
-          ls -la renders/*/ 2>/dev/null
-          exit $code
+          PARTS=$(j parts); [ "$PARTS" = "undefined" ] && PARTS=""
+          N=${PARTS:-$(node -e "console.log(Math.max(1, Math.ceil($MIN / 12)))")}
+          NAME="$PSR-$STYLE-$(date -u +%Y-%m-%d-%H%M)"
+          echo "args=--psr $PSR --min $MIN --style $STYLE --fps $FPS" >> "$GITHUB_OUTPUT"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "parts=$(node -e "console.log(JSON.stringify([...Array($N).keys()]))")" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Zamówienie::$PSR, $MIN min, $STYLE, $FPS kl./s, $N kawałków obrazu"
+      - name: Dźwięk i zdarzenia obrazu
+        run: |
+          set -o pipefail
+          FFMPEG=$(which ffmpeg) node tools/render.mjs ${{ steps.plan.outputs.args }} --name "${{ steps.plan.outputs.name }}" --audio-only 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
-        if: always()
+        with:
+          name: dzwiek
+          path: renders/
+          retention-days: 2
+          compression-level: 1
+
+  obraz:
+    needs: dzwiek
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: true
+      matrix:
+        part: ${{ fromJSON(needs.dzwiek.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright, Google Chrome i ffmpeg
+        run: |
+          npm i --no-save playwright
+          google-chrome --version || npx playwright install --with-deps chrome
+          ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libx264 || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
+      - uses: actions/download-artifact@v4
+        with:
+          name: dzwiek
+          path: renders/
+      - name: Kawałek obrazu
+        run: |
+          D="renders/${{ needs.dzwiek.outputs.name }}"
+          FFMPEG=$(which ffmpeg) node tools/render.mjs ${{ needs.dzwiek.outputs.args }} --name "${{ needs.dzwiek.outputs.name }}" \
+            --data "$D/dane.json" --events "$D/zdarzenia.json" --crf "$CRF" \
+            --part "${{ matrix.part }}/${{ strategy.job-total }}" 2>&1 | tail -40; test ${PIPESTATUS[0]} -eq 0
+          ls -la "$D"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: obraz-${{ matrix.part }}
+          path: |
+            renders/*/*.part*.mp4
+            renders/*/miniatura.jpg
+          retention-days: 2
+          compression-level: 0
+
+  film:
+    needs: [dzwiek, obraz]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dzwiek
+          path: renders/
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: obraz-*
+          path: renders/${{ needs.dzwiek.outputs.name }}
+          merge-multiple: true
+      - name: Sklejenie
+        run: |
+          which ffmpeg || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
+          D="renders/${{ needs.dzwiek.outputs.name }}"; B=$(ls "$D"/*.wav | sed 's/\.wav$//')
+          ls "$D"/*.part*.mp4 | sort | sed "s|^|file '$PWD/|; s|$|'|" > parts.txt
+          ffmpeg -hide_banner -loglevel error -y -f concat -safe 0 -i parts.txt -i "$B.wav" -map 0:v -map 1:a -c:v copy \
+            -c:a aac -b:a 320k -movflags +faststart -shortest "$B.mp4"
+          ffprobe -v error -show_entries format=duration,size -of default=nw=1 "$B.mp4" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=Film gotowy::$(basename "$B").mp4, $(du -h "$B.mp4" | cut -f1)"
+      - uses: actions/upload-artifact@v4
         with:
           name: film
           path: |
-            renders/*/*.webm
             renders/*/*.mp4
-            renders/*/dane.json
+            !renders/*/*.part*.mp4
             renders/*/opis.txt
             renders/*/miniatura.jpg
+            renders/*/dane.json
           retention-days: 14
           compression-level: 0

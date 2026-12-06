@@ -36,9 +36,15 @@ const OUT = path.resolve(arg("out", path.join(ROOT, "renders")));
 const DUR = Math.round(MIN * 60);
 const AUDIO_ONLY = process.argv.includes("--audio-only"), MUTE = arg("mute", "").split(",").filter(Boolean); // do szukania stuków: sam WAV, wybrane warstwy wyciszone
 const LUFS = arg("lufs", "-14"); // głośność całego nagrania jak w YouTube (−14 LUFS); --lufs off = surowy wynik silnika
-const KEEP = parseInt(arg("keep", "0"), 10); // co która klatka zapisać jako JPEG do podglądu (0 = żadna)
+const KEEP = parseInt(arg("keep", "0"), 10);
+// --part i/n: tylko i-ty z n kawałków obrazu (chmura liczy kawałki równolegle, potem je skleja). Każdy kawałek liczy cały
+// dźwięk z tym samym ziarnem losowania i tymi samymi danymi (--data), więc zdarzenia obrazu są wszędzie te same; obraz przed
+// swoim kawałkiem przewija bez rysowania (stan stylu, kolory, bity), żeby na łączeniu nie było skoku.
+const [PART, PARTS] = arg("part", "0/1").split("/").map(Number);
+// --events plik: zdarzenia obrazu z wcześniej policzonego dźwięku (zdarzenia.json), bez liczenia dźwięku drugi raz.
+const EVENTS = arg("events", ""); // co która klatka zapisać jako JPEG do podglądu (0 = żadna)
 const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
-const DIR = path.join(OUT, `${PSR}-${STYLE}-${stamp}`), base = path.join(DIR, `${PSR}-${STYLE}`);
+const DIR = path.join(OUT, arg("name", `${PSR}-${STYLE}-${stamp}`)), base = path.join(DIR, `${PSR}-${STYLE}`);
 fs.mkdirSync(DIR, { recursive: true });
 const SITE = arg("site", "dgrochowicki.github.io/PulsarFM"); // po zakupie domeny: psrfm.com
 const THUMB = parseFloat(arg("thumb", String(Math.min(20, DUR / 3)))); // od tej sekundy miniaturka czeka na bit albo błysk
@@ -126,8 +132,17 @@ const browser = await chromium.launch({ channel: "chrome", headless: true, args:
 const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1 });
 page.on("pageerror", (e) => console.log("BŁĄD STRONY:", e.message));
 // --seed N: powtarzalne losowanie (ten sam utwór przy tych samych danych), np. do porównań.
-const SEED = parseInt(arg("seed", "0"), 10);
-if (SEED) await page.addInitScript((seed) => { let x = seed >>> 0; Math.random = () => ((x = (x * 1664525 + 1013904223) >>> 0) / 4294967296); }, SEED);
+const SEED = parseInt(arg("seed", PARTS > 1 ? "1" : "0"), 10);
+await page.addInitScript((seed) => {
+  window.__reseed = (sd) => { let x = sd >>> 0; Math.random = () => ((x = (x * 1664525 + 1013904223) >>> 0) / 4294967296); };
+  if (seed) window.__reseed(seed);
+  // Przewijanie obrazu bez rysowania (--part): rysowanie pominięte, cała reszta stylu liczy się normalnie.
+  window.__nodraw = false;
+  const skip = (proto, names) => names.forEach((n) => { const f = proto && proto[n]; if (f) proto[n] = function (...a) { if (window.__nodraw) return; return f.apply(this, a); }; });
+  skip(window.WebGLRenderingContext && WebGLRenderingContext.prototype, ["drawArrays", "drawElements", "clear"]);
+  skip(window.WebGL2RenderingContext && WebGL2RenderingContext.prototype, ["drawArrays", "drawElements", "clear"]);
+  skip(CanvasRenderingContext2D.prototype, ["drawImage", "fillRect", "fill", "stroke", "fillText", "strokeText", "putImageData", "clearRect", "strokeRect"]);
+}, SEED);
 await page.addInitScript(() => {
   localStorage.setItem("pfm.seen", "1");
   // Tone.Transport, Tone.Draw i Tone.Destination są w Tone 14 przypięte do pierwszego kontekstu. Pośrednik podaje te
@@ -216,9 +231,12 @@ function description(i) {
 fs.writeFileSync(path.join(DIR, "opis.txt"), description(info));
 
 // ---------- 1. Dźwięk offline ----------
+let audio = null;
+if (!EVENTS) {
 log("dźwięk: liczenie…");
-const audio = await page.evaluate(async ([dur, mute, lufs, tl]) => {
+audio = await page.evaluate(async ([dur, mute, lufs, tl, seed]) => {
   window.__rec = true;
+  if (seed) window.__reseed(seed); // to samo losowanie w każdym kawałku
   const ctx = new Tone.OfflineContext(2, dur, 48000);
   Tone.setContext(ctx);
   // Zegar ścienny silnika (np. odstęp dropów z Bz) idzie czasem muzyki, nie czasem liczenia.
@@ -234,12 +252,12 @@ const audio = await page.evaluate(async ([dur, mute, lufs, tl]) => {
     densTail = tl.slice(i - 30, i + 1).map((r) => r.dens);
     mode = "live"; liveOK = true; lastOkAt = Date.now();
     lastLive = { ...row, time: new Date(row.t + ":00Z"), src: row.src };
-    if (time != null) window.__events.push([time, () => Object.assign(target, { wind: row.wind, dens: row.dens, bz: row.bz, by: row.by, kp: row.kp, xray: row.xray ?? null })]);
+    if (time != null) { const f = () => {}; f.data = { wind: row.wind, dens: row.dens, bz: row.bz, by: row.by, kp: row.kp, xray: row.xray ?? null }; window.__events.push([time, f]); }
     window.__applyLive(row);
   };
   // Rozbłysk: dźwięk od razu, obraz w swojej chwili.
   const realFlare = vis.flare.bind(vis);
-  vis.flare = (lv) => window.__events.push([Tone.now(), () => realFlare(lv)]);
+  vis.flare = (lv) => window.__events.push([Tone.now(), () => vis.flare(lv)]);
   feed(0, 0);
   Object.assign(cur, { wind: target.wind, dens: target.dens, bz: target.bz, by: target.by, kp: target.kp });
   await initAudio();
@@ -259,6 +277,13 @@ const audio = await page.evaluate(async ([dur, mute, lufs, tl]) => {
   // Obraz zaczyna od pierwszej minuty (po liczeniu dźwięku w target została ostatnia).
   if (tl) { const r0 = tl[30], v0 = { wind: r0.wind, dens: r0.dens, bz: r0.bz, by: r0.by, kp: r0.kp }; Object.assign(target, v0, { xray: r0.xray ?? null }); Object.assign(cur, v0); }
   window.__events.sort((a, b) => a[0] - b[0]);
+  // Zdarzenia obrazu jako dane (do pliku i dla kawałków obrazu): które wywołanie vis, z czym, kiedy; nowe dane jako „data”.
+  const names = ["beat", "cut", "mel", "pulse", "note", "chord", "flare"], keep = {}, list = [];
+  let at = 0;
+  for (const n of names) { keep[n] = vis[n]; vis[n] = (...a) => list.push([at, n, a]); }
+  for (const [t, fn] of window.__events) { at = t; if (fn.data) list.push([t, "data", [fn.data]]); else try { fn(); } catch (e) {} }
+  Object.assign(vis, keep);
+  window.__ev = list;
   // Przeplecione próbki 16-bit do pobrania kawałkami (WAV) i do odtworzenia przez MediaRecorder (Opus).
   window.__buf = buf;
   const L = buf.getChannelData(0), R = buf.getChannelData(1), pcm = new Int16Array(L.length * 2);
@@ -310,8 +335,9 @@ const audio = await page.evaluate(async ([dur, mute, lufs, tl]) => {
       L[i] *= gain * g; R[i] *= gain * g;
     }
   }
-}, [DUR, MUTE, LUFS, TL]);
-log(`dźwięk: ${audio.secs.toFixed(1)} s liczenia, szczyt ${(20 * Math.log10(audio.peak || 1e-9)).toFixed(1)} dBFS, głośność ${audio.loud.before.toFixed(1)}${audio.loud.after != null ? " → " + audio.loud.after.toFixed(1) : ""} LUFS, ${audio.events} zdarzeń obrazu, ${audio.fed} pomiarów NOAA`);
+}, [DUR, MUTE, LUFS, TL, SEED]);
+}
+if (audio) log(`dźwięk: ${audio.secs.toFixed(1)} s liczenia, szczyt ${(20 * Math.log10(audio.peak || 1e-9)).toFixed(1)} dBFS, głośność ${audio.loud.before.toFixed(1)}${audio.loud.after != null ? " → " + audio.loud.after.toFixed(1) : ""} LUFS, ${audio.events} zdarzeń obrazu, ${audio.fed} pomiarów NOAA`);
 
 async function pull(name, total) {
   const parts = [];
@@ -325,17 +351,25 @@ async function pull(name, total) {
   }
   return Buffer.concat(parts);
 }
+if (audio) {
+fs.writeFileSync(path.join(DIR, "zdarzenia.json"), await page.evaluate(() => JSON.stringify(window.__ev)));
 const pcm = await pull("__pcm", audio.bytes);
 const hdr = Buffer.alloc(44);
 hdr.write("RIFF", 0); hdr.writeUInt32LE(36 + pcm.length, 4); hdr.write("WAVEfmt ", 8); hdr.writeUInt32LE(16, 16);
 hdr.writeUInt16LE(1, 20); hdr.writeUInt16LE(2, 22); hdr.writeUInt32LE(48000, 24); hdr.writeUInt32LE(48000 * 4, 28);
 hdr.writeUInt16LE(4, 32); hdr.writeUInt16LE(16, 34); hdr.write("data", 36); hdr.writeUInt32LE(pcm.length, 40);
 fs.writeFileSync(base + ".wav", Buffer.concat([hdr, pcm]));
-log("dźwięk: zapisany", path.basename(base + ".wav"));
+log("dźwięk: zapisany", path.basename(base + ".wav"), "i zdarzenia obrazu");
+} else {
+  // Kawałek obrazu: zdarzenia z pliku, obraz zaczyna od pierwszej minuty danych.
+  const ev = JSON.parse(fs.readFileSync(EVENTS, "utf8"));
+  await page.evaluate((ev) => { window.__ev = ev; const d = ev.find((e) => e[1] === "data"); if (d) { Object.assign(target, d[2][0]); Object.assign(cur, d[2][0]); } }, ev);
+  log(`obraz: ${ev.length} zdarzeń z ${path.basename(EVENTS)}`);
+}
 if (AUDIO_ONLY) { await browser.close(); srv.close(); process.exit(0); }
 
 // ---------- 2. Opus przez MediaRecorder (w tle, równolegle z obrazem), gdy ffmpeg nie ma kodera Opus ----------
-if (!FF_OPUS) await page.evaluate(() => {
+if (!FF_OPUS && !EVENTS) await page.evaluate(() => {
   const buf = window.__buf, ac = new AudioContext({ sampleRate: 48000 });
   const b = ac.createBuffer(2, buf.length, 48000);
   b.copyToChannel(buf.getChannelData(0), 0); b.copyToChannel(buf.getChannelData(1), 1);
@@ -386,44 +420,58 @@ await page.evaluate(() => {
   };
   window.__fake = 0; window.__thumb = null;
   performance.now = () => window.__fake;
-  window.__frames = (from, n, fps) => {
-    const out = [], dt = 1 / fps, ev = window.__events;
+  window.__frames = (from, n, fps, draw = true) => {
+    const out = [], dt = 1 / fps, ev = window.__ev;
+    window.__nodraw = !draw;
     for (let i = from; i < from + n; i++) {
       const t = i / fps;
       window.__fake = t * 1000;
-      while (ev.length && ev[0][0] <= t) { try { ev.shift()[1](); } catch (e) {} }
+      while (ev.length && ev[0][0] <= t) { const [, n, a] = ev.shift(); try { if (n === "data") Object.assign(target, a[0]); else vis[n](...a); } catch (e) {} }
       stepData();
       vis.hue = lerp(vis.hue, vis.hueTarget, 1 - Math.exp(-dt * 0.6));
       vis.beatT *= Math.exp(-dt * 7);
       vis.pulseT *= Math.exp(-dt * 6);
       vis.flareT *= Math.exp(-dt * (vis.flareLevel >= 4 ? 0.7 : 1.4));
       STYLES[vis.style](dt, t);
+      if (!draw) continue;
       // Na procesorze (SwiftShader) kropek z karty graficznej nie ma, więc bez kosztownej naprawy piksel po pikselu.
       const jpg = (window.__raw ? document.getElementById("c") : patchDots()).toDataURL("image/jpeg", 0.95);
       // Miniaturka: pierwsza klatka po sekundzie THUMB tuż po bicie albo błysku (żyłki rozjaśnione), najpóźniej 4 s później.
       if (!window.__thumb && t >= window.__thumbAt && (vis.beatT > 0.5 || vis.pulseT > 0.5 || t >= window.__thumbAt + 4)) window.__thumb = jpg.slice(23);
       out.push(jpg.slice(23));
     }
+    window.__nodraw = false;
     return out;
   };
   // --full: pełna rozdzielczość shadera (w aplikacji ok. 960 px dla oszczędności, obraz miękki).
   if (window.__full) window.runShader = (S, dt, speed, set) => { shaderFrame(S, W, H, dt, speed, set); ctx.drawImage(S.c, 0, 0, W, H); };
 });
+const ALL = DUR * FPS, FA = Math.floor((ALL * PART) / PARTS), total = Math.floor((ALL * (PART + 1)) / PARTS), BATCH = 8;
+if (FA) {
+  log(`obraz: przewijanie do klatki ${FA} (kawałek ${PART + 1} z ${PARTS})`);
+  for (let i = 0; i < FA; i += 1000) await page.evaluate(([a, n, f]) => window.__frames(a, n, f, false), [i, Math.min(1000, FA - i), FPS]);
+}
 log("obraz: start");
-const total = DUR * FPS, BATCH = 8;
 let t0 = Date.now();
-for (let i = 0; i < total; i += BATCH) {
+for (let i = FA; i < total; i += BATCH) {
   const frames = await page.evaluate(([a, n, f]) => window.__frames(a, n, f), [i, Math.min(BATCH, total - i), FPS]);
   if (ffDead) throw new Error("ffmpeg przerwał kodowanie obrazu");
   if (KEEP) frames.forEach((f, j) => { if ((i + j) % KEEP === 0) fs.writeFileSync(`${base}-k${String(i + j).padStart(5, "0")}.jpg`, Buffer.from(f, "base64")); });
   for (const f of frames) if (!ff.stdin.write(Buffer.from(f, "base64"))) await new Promise((r) => ff.stdin.once("drain", r));
-  if ((i / BATCH) % 60 === 0) { const done = i + frames.length, rate = done / ((Date.now() - t0) / 1000); log(`obraz: ${done}/${total} klatek, ${rate.toFixed(1)} kl./s, zostało ok. ${Math.round((total - done) / rate)} s`); }
+  if (((i - FA) / BATCH) % 60 === 0) { const done = i - FA + frames.length, rate = done / ((Date.now() - t0) / 1000); log(`obraz: ${done}/${total - FA} klatek, ${rate.toFixed(1)} kl./s, zostało ok. ${Math.round((total - FA - done) / rate)} s`); }
 }
 ff.stdin.end();
 await ffDone;
 log("obraz: gotowy");
 const thumb = await page.evaluate(() => window.__thumb);
 if (thumb) fs.writeFileSync(path.join(DIR, "miniatura.jpg"), Buffer.from(thumb, "base64"));
+
+// Kawałek: sam obraz, sklejanie w chmurze (dźwięk WAV zostaje tylko w pierwszym).
+if (PARTS > 1) {
+  fs.renameSync(vidPath, `${base}.part${String(PART).padStart(2, "0")}${path.extname(vidPath)}`);
+  log("gotowe (kawałek):", DIR);
+  await browser.close(); srv.close(); process.exit(0);
+}
 
 // ---------- 4. Sklejenie ----------
 const mux = (args) => new Promise((res) => spawn(FF, ["-hide_banner", "-loglevel", "error", "-y", ...args], { stdio: "inherit" }).on("close", res));
