@@ -300,7 +300,7 @@ const GENRES = {
       const seqHp = new Tone.Filter({ type: "highpass", frequency: 110 }).connect(seqOut); // dół zostaje stopie i basowi
       const seqDrive = new Tone.Distortion({ distortion: 0.4, wet: 0.5 }).connect(seqHp);
       seqDrive.connect(B.delay);
-      const seq = vol(new Tone.MonoSynth({ oscillator: { type: "sawtooth" }, filter: { type: "lowpass", rolloff: -24, Q: 9 }, envelope: { attack: 0.002, decay: 0.09, sustain: 0, release: 0.04 }, filterEnvelope: { attack: 0.002, decay: 0.09, sustain: 0, release: 0.05, baseFrequency: 160, octaves: 2.2 } }), -21).connect(seqDrive);
+      const seq = vol(new Tone.MonoSynth({ oscillator: { type: "sawtooth" }, filter: { type: "lowpass", rolloff: -24, Q: 9 }, envelope: { attack: 0.002, decay: 0.09, sustain: 0, release: 0.04 }, filterEnvelope: { attack: 0.002, decay: 0.09, sustain: 0, release: 0.05, baseFrequency: 160, octaves: 2.2 } }), -19.5).connect(seqDrive); // +1,5 dB ze słuchu (autor, 6.12.2026: „1 dB głośniej albo 2 nawet”)
       // Melodia (v3, autor: lead z pił „dominuje” i „tak sobie pasuje do techno”): krótki elektroniczny stab z prostokątów,
       // bez dołu (od 300 Hz), przez rezonujący filtr, który przy każdej nucie krótko się otwiera; dużo echa i pogłosu,
       // więc stoi w głębi za perkusją, jak w hipnotycznym techno, a nie z przodu. W głosie z By.
