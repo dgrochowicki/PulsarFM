@@ -24,11 +24,12 @@ jobs:
         run: |
           npm i --no-save playwright
           google-chrome --version || npx playwright install --with-deps chrome
+          which ffmpeg || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
       - name: Dźwięk ${{ matrix.min }} min
         run: |
           [ -x /usr/bin/time ] || { sudo apt-get update -q && sudo apt-get install -y -q time; }
           set +e
-          /usr/bin/time -v -o czas.txt node tools/render.mjs --psr B2106 --min ${{ matrix.min }} --audio-only --name pomiar > out.txt 2> err.txt
+          FFMPEG=$(which ffmpeg) /usr/bin/time -v -o czas.txt node tools/render.mjs --psr B2106 --min ${{ matrix.min }} --audio-only --name pomiar > out.txt 2> err.txt
           code=$?
           cat out.txt; tail -30 err.txt
           grep -E "etapy|dźwięk:" out.txt | while IFS= read -r l; do echo "::notice title=${{ matrix.min }} min::$l"; done
