@@ -84,7 +84,7 @@ Automatyczny wybór pulsara używa geolokalizacji i czasu UTC, aby co minutę wy
 
 Okresy, położenia i odległości wszystkich stacji sprawdzone z ATNF 2.6.1 (7.12.2026): zgadzały się poza położeniem B0031 i Terzan 5 (drobne) i okresem Kraba (0,03374 → 0,033862 s); Vela i Krab mają okres przeliczony na grudzień 2026, bo szybko zwalniają.
 
-Pełny opis syntezy i instrumentów: `docs/DZWIEK.md` (aktualizować przy zmianach w `GENRES`). Muzyka to reguły, nie model AI: każdy gatunek w `GENRES` ma `make(B)` zwracające `{ nodes, tun, step(t, s, bar), pulse?(t) }`. Melodie to klasa `Motif` (fraza, która się powtarza i co kilka taktów mutuje), żeby było słychać melodię, a nie losowe nuty.
+Przegląd wszystkich stacji (ile, jakie, gatunek, dostęp, czy już w nowej jakości): `docs/STACJE.md`, liczony z kodu przez `node tools/stacje.mjs` (uruchomić po każdej zmianie stacji; kolumny „Jakość” i „Uwagi” w słowniku w skrypcie). Pełny opis syntezy i instrumentów: `docs/DZWIEK.md` (aktualizować przy zmianach w `GENRES`). Muzyka to reguły, nie model AI: każdy gatunek w `GENRES` ma `make(B)` zwracające `{ nodes, tun, step(t, s, bar), pulse?(t) }`. Melodie to klasa `Motif` (fraza, która się powtarza i co kilka taktów mutuje), żeby było słychać melodię, a nie losowe nuty.
 
 **Zasada autora (7.12.2026): każda nowa stacja i każda przeróbka w jakości Deep house** (autor o nowym Deep house i Minimalu: „brzmi pięknie”, „mega lepiej”). Przy budowie gatunku od razu:
 1. miks z pomiaru warstw solo (`tests/loudness.mjs --layers`, `STACJA` w `loudness.yml`), proporcje względem stopy wg gatunku (np. house i techno: bas −3, akordy −8, melodia −10, tło, klaps i otwarty hi-hat ok. −12, hi-hat −14); po nim `level` stacji, zwykle dwie rundy;
