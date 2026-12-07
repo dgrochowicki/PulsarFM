@@ -419,5 +419,10 @@ document.body.classList.toggle("dev", new URLSearchParams(location.search).has("
 resize();
 renderCard();
 enterMode("live");
+// Wejście z linku do stacji: stacja wybrana jak kliknięciem na mapie, od razu z kartą pulsara (chyba że pierwszy raz widać
+// okienko „czym to jest”). Dźwięk rusza dopiero po Play, bo przeglądarki nie pozwalają stronie włączyć go samej.
+const linkPsr = psrFromUrl();
+if (linkPsr) selectPulsar(linkPsr, true, true);
 openSheet(); // start od mapy: najpierw wybierasz stację, Play jest w pasku
+if (linkPsr && !$("aboutPop").classList.contains("open")) innerWidth <= 640 ? toggleNowPlaying(true) : toggleInfoPop(true);
 requestAnimationFrame(frame);

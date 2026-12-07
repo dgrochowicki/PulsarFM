@@ -267,6 +267,13 @@ const devOnly = await devPage.evaluate(async () => {
 const devHidden = await page.evaluate(() => !PULSARS.some((p) => p.dev));
 check(devHidden && (devOnly.none || devOnly.ok), `nowe stacje tylko pod ?dev: ${JSON.stringify(devOnly)}, ukryte bez ?dev: ${devHidden}`);
 await devPage.close();
+// Link do stacji: ?psr= wybiera stację, a zmiana stacji zmienia adres.
+const linkPage = await browser.newPage();
+await linkPage.addInitScript(() => localStorage.setItem("pfm.seen", "1"));
+await linkPage.goto("http://localhost:4174/?psr=B2106%2B44");
+const link = await linkPage.evaluate(() => { const a = psr.id; selectPulsar(PULSARS.find((p) => p.id === "Vela"), true); return { a, url: location.search }; });
+check(link.a === "B2106" && link.url === "?psr=Vela", `link do stacji: ${JSON.stringify(link)}`);
+await linkPage.close();
 check(devTools, "narzędzia widoczne pod ?dev");
 
 // Otwarta mapa nie rysuje sceny pod spodem, a jej tło powstaje tylko raz.

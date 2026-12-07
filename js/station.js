@@ -52,6 +52,22 @@ function selectPulsar(p, manual = false, back = false) {
   psr = p;
   renderCard();
   applyPulsarAudio();
+  syncPsrUrl();
+}
+// Link do stacji (autor, 7.12.2026): ?psr=B2106 (albo B2106+44, Vela, Terzan 5) wybiera stację przy wejściu. Adres w pasku
+// zmienia się razem ze stacją, bez przeładowania i bez wpisów w historii, żeby dało się go po prostu skopiować i wysłać.
+const psrKey = (s) => String(s).toLowerCase().replace(/[\s+\-−]/g, "").replace(/^psr/, "");
+function psrFromUrl() {
+  const q = psrKey(new URLSearchParams(location.search).get("psr") || "");
+  return q ? PULSARS.find((p) => [p.id, p.short, p.name].some((x) => psrKey(x) === q)) || null : null;
+}
+function syncPsrUrl() {
+  try {
+    const u = new URL(location.href);
+    if (u.searchParams.get("psr") === psr.id) return;
+    u.searchParams.set("psr", psr.id);
+    history.replaceState(history.state, "", u);
+  } catch (e) {}
 }
 function refreshAutoPulsar() {
   if (!autoPulsar || !autoLocation) return;

@@ -58,6 +58,8 @@ Decyzje autora: **żadnych dzwonków przy rozbłysku** (ma być jak w zwiastunie
 
 Wolny pulsar (okres ≥ 0,2 s) ma też błysk słyszalny wprost. Szybki pulsar **gra sam siebie** ciągiem impulsów o prawdziwej częstotliwości i ustala **tonację**: cały utwór transponowany do najbliższej nuty i dostrojony w centach (`musicFor()`).
 
+**Link do stacji (autor, 7.12.2026):** `?psr=B2106` (także `B2106+44`, `Vela`, `Terzan 5`) wybiera stację przy wejściu i otwiera kartę pulsara (chyba że pierwszy raz widać „czym to jest”); dźwięk po Play. Adres w pasku zmienia się razem ze stacją (`syncPsrUrl()`, `history.replaceState`), żeby dało się go skopiować. Przycisk „Share” później, po projekcie autora.
+
 Automatyczny wybór pulsara używa geolokalizacji i czasu UTC, aby co minutę wybrać najwyżej położony nad horyzontem pulsar z katalogu. Gdy geolokalizacja jest niedostępna lub odmówiona, używa Szczecina; ręczny wybór z mapy wyłącza tryb automatyczny.
 
 | Pulsar | Okres | Gatunek | Uwagi |
