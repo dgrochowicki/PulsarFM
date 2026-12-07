@@ -45,6 +45,21 @@ function drawPlayerWave(t) { drawSpectrum(PW, t); }
 // 84 × 84 px, więc płynie także na mapie (scena wtedy stoi), a kosztuje tyle co nic. Tworzona dopiero, gdy okładka jest widoczna.
 let COVER = null;
 const coverEl = $("cover");
+// Okładka na ekran blokady (autor, 7.12.2026: była tylko gradientem): jedna klatka tego samego marmuru, 512 × 512, z osobnego
+// kontekstu, od razu w kolorach nowego pulsara (bez przejścia 2 s). Zdjęcie trzeba zrobić tuż po rysowaniu, w tym samym zadaniu.
+let ART = null;
+function coverSnapshot() {
+  if (ART === null) ART = makeShader(MARBLE_FRAG, ["beat", "warp", "dark", "flare"]) || false;
+  if (!ART) return null;
+  ART.pal = null; ART.t = 7 + Math.random() * 50;
+  shaderFrame(ART, 512, 512, 0, 0, (gl, U) => {
+    gl.uniform1f(U.beat, 0.35);
+    gl.uniform1f(U.warp, map(cur.dens, 1, 20, 1.5, 3.2));
+    gl.uniform1f(U.dark, southward());
+    gl.uniform1f(U.flare, 0);
+  });
+  try { return ART.c.toDataURL("image/jpeg", 0.88); } catch (e) { return null; }
+}
 function drawCover(dt) {
   if (!coverEl || !coverEl.offsetWidth) return;
   if (!COVER) { COVER = makeShader(MARBLE_FRAG, ["beat", "warp", "dark", "flare"]) || false; if (COVER) coverEl.prepend(COVER.c); }
