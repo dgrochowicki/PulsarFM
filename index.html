@@ -57,12 +57,13 @@
     <section class="dcard open" data-k="wind">
       <button class="dh" type="button" aria-expanded="true"><span class="dk">Solar wind</span><span class="dvs"><span class="dv"><b id="dWind">–</b> km/s</span><span class="dv dv-dens">·&nbsp;<b id="dDensH">–</b> p/cm³</span></span></button>
       <div class="db"><div class="db-in">
-        <svg class="dchart" id="dChart" viewBox="0 0 252 70" aria-hidden="true"></svg>
-        <div class="drow"><span class="dk2">Melody</span><span class="dnotes" id="dNotes">–</span></div>
+        <svg class="dchart" id="dChart" viewBox="0 0 252 64" aria-hidden="true"></svg>
+        <!-- Nuty w ramkach pod wykresem, krok pod krokiem (autor, 7.12.2026): wysokości nut wyznacza wiatr, nie gęstość. -->
+        <div class="dsteps" id="dSteps"></div>
+        <div class="drow dsmall"><span>Melody</span><span>notes from wind speed</span></div>
         <div class="dsep"></div>
         <div class="dh dh-in"><span class="dk">Density</span><span class="dv"><b id="dDens">–</b> p/cm³</span></div>
-        <div class="dsteps" id="dSteps"></div>
-        <div class="drow dsmall"><span>Rhythm</span><span id="dCount">–</span></div>
+        <div class="drow dsmall dgap"><span>Rhythm</span><span id="dCount">–</span></div>
       </div></div>
     </section>
     <section class="dcard" data-k="mag">

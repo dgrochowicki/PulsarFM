@@ -235,16 +235,15 @@ function drawMelodyPanel() {
   const w = windValues(), mel = windMelody(), key = JSON.stringify([w, mel, psr.genre, mood, M.tr, !!(G && G.inst && G.make === GENRES[psr.genre].make)]);
   if (key === dpKey) return;
   dpKey = key; melSeen = {};
-  if (!w || !mel) { $("dChart").innerHTML = ""; $("dNotes").textContent = "–"; $("dSteps").innerHTML = "<i></i>".repeat(16); $("dCount").textContent = "–"; return; }
-  // Wykres: 16 ostatnich minut wiatru, kółka tam, gdzie gra nuta; duże kółko to najnowszy pomiar. Pod spodem 16 kroków frazy.
-  const v = w.slice(1), lo = Math.min(...v), hi = Math.max(...v), rng = Math.max(hi - lo, 6), W = 252, x = (i) => 4 + (i * (W - 8)) / 15, y = (val) => 44 - ((val - (lo + hi) / 2) / rng + 0.5) * 36;
+  if (!w || !mel) { $("dChart").innerHTML = ""; $("dSteps").innerHTML = "<i></i>".repeat(16); $("dCount").textContent = "–"; return; }
+  // Wykres: 16 ostatnich minut wiatru, kółka tam, gdzie gra nuta; duże kółko to najnowszy pomiar. Pod spodem 16 kroków frazy
+  // w ramkach z nazwami nut; punkty wykresu stoją nad środkami ramek (autor, 7.12.2026: nuty pod wykres, nie przy gęstości).
+  const v = w.slice(1), lo = Math.min(...v), hi = Math.max(...v), rng = Math.max(hi - lo, 6), W = 252, x = (i) => ((i + 0.5) * W) / 16, y = (val) => 44 - ((val - (lo + hi) / 2) / rng + 0.5) * 36;
   let svg = `<polyline points="${v.map((val, i) => `${x(i).toFixed(1)},${y(val).toFixed(1)}`).join(" ")}" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1.5" stroke-linejoin="round"/>`;
   v.forEach((val, i) => { if (mel[i] != null) svg += `<circle data-i="${i}" cx="${x(i).toFixed(1)}" cy="${y(val).toFixed(1)}" r="3" fill="#0c0d12" stroke="rgba(255,255,255,0.75)" stroke-width="1.5"/>`; });
   svg += `<circle cx="${x(15).toFixed(1)}" cy="${y(v[15]).toFixed(1)}" r="5" fill="#0c0d12" stroke="#fff" stroke-width="1.8"/>`;
-  for (let i = 0; i < 16; i++) svg += `<circle cx="${x(i).toFixed(1)}" cy="66" r="1" fill="rgba(255,255,255,0.3)"/>`;
   $("dChart").innerHTML = svg;
   const names = mel.map((d) => (d == null ? null : melNoteName(d)));
-  $("dNotes").innerHTML = names.map((n, i) => (n ? `<span data-i="${i}">${n}</span>` : "")).join("");
   $("dSteps").innerHTML = names.map((n) => (n ? `<i class="on">${n}</i>` : "<i></i>")).join("");
   $("dCount").textContent = `${names.filter(Boolean).length} / 16 steps`;
 }
@@ -262,12 +261,11 @@ for (const b of document.querySelectorAll(".dunit button")) {
 function melLight(i, name) {
   if (name && melSeen[i] !== name) {
     melSeen[i] = name;
-    const sp = document.querySelector(`#dNotes [data-i="${i}"]`), cell = $("dSteps").children[i];
-    if (sp) sp.textContent = name;
+    const cell = $("dSteps").children[i];
     if (cell && cell.classList.contains("on")) cell.textContent = name;
   }
   if (!dataShown()) return;
-  const els = [$("dSteps").children[i], ...document.querySelectorAll(`#dChart [data-i="${i}"], #dNotes [data-i="${i}"]`)];
+  const els = [$("dSteps").children[i], ...document.querySelectorAll(`#dChart [data-i="${i}"]`)];
   for (const el of els) {
     if (!el) continue;
     clearTimeout(el._lit); el.classList.add("lit");

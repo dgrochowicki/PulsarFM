@@ -159,9 +159,8 @@ body:not(.dev) .dev-only { display: none !important; }
 .dcard.open .db { grid-template-rows: 1fr; }
 .db-in { overflow: hidden; min-height: 0; padding: 0 18px; }
 .dcard.open .db-in { padding-bottom: 16px; }
-.dchart { display: block; width: 100%; height: 70px; margin: 4px 0 10px; overflow: visible; }
+.dchart { display: block; width: 100%; height: auto; aspect-ratio: 252 / 64; margin: 4px 0 0; overflow: visible; } /* bez spłaszczania: punkty nad środkami ramek */
 .drow { display: flex; justify-content: space-between; gap: 12px; font: 12px/16px var(--mono); color: rgba(255,255,255,0.6); }
-.dnotes { display: flex; gap: 9px; color: rgba(255,255,255,0.6); white-space: nowrap; overflow: hidden; }
 .dsep { height: 1px; background: rgba(255,255,255,0.08); margin: 14px 0 12px; }
 .dsteps { display: grid; grid-template-columns: repeat(16, 1fr); gap: 2px; margin: 10px 0 8px; }
 .dsteps i { height: 18px; border-radius: 4px; background: rgba(255,255,255,0.06); font: 600 9px/18px -apple-system, BlinkMacSystemFont, sans-serif; font-style: normal; color: #1a1406; text-align: center; overflow: hidden; }
@@ -170,9 +169,9 @@ body:not(.dev) .dev-only { display: none !important; }
 .dsteps i { transition: background-color .6s ease, color .6s ease, box-shadow .6s ease; }
 .dsteps.live i.on { background: rgba(255,207,110,0.22); color: rgba(255,207,110,0.85); }
 .dsteps i.on.lit { background: #ffcf6e; color: #1a1406; box-shadow: 0 0 10px rgba(255,207,110,0.55); transition: none; }
-.dnotes span { transition: color .6s ease; } .dnotes span.lit { color: #ffcf6e; transition: none; }
 .dchart circle[data-i] { transition: fill .6s ease, stroke .6s ease; }
 .dchart circle.lit { fill: #ffcf6e; stroke: #ffcf6e; transition: none; }
+.dgap { margin-top: 8px; }
 .dsmall { font: 11px/14px -apple-system, BlinkMacSystemFont, sans-serif; color: rgba(255,255,255,0.45); }
 /* Mały przełącznik K / °C w karcie temperatury (autor, 26.11.2026), w stylu przełącznika mapa/obraz. */
 .dunit { display: inline-flex; gap: 2px; padding: 2px; margin: 10px 0 4px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.14); }

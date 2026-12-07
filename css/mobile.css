@@ -126,6 +126,5 @@
   .sun .dcard[data-k="mag"] { order: 1; } .sun .dcard[data-k="kp"] { order: 2; } .sun .dcard[data-k="flare"] { order: 3; } .sun .dcard[data-k="temp"] { order: 4; }
   .sun .dh { padding: 13px; } .sun .dh-in { padding: 0; } .sun .db-in { padding: 0 13px; }
   .sun .dk { color: rgba(255,255,255,0.6); } .sun .dcard[data-k="wind"].open > .dh .dv, .sun .dcard[data-k="wind"].open > .dh .dv b { color: #f7d17a; }
-  .sun .dchart { height: auto; aspect-ratio: 252 / 70; }
   .sun .dsteps i { border-radius: 4px; } .sun .dsteps i:not(.on) { background: rgba(196,221,255,0.08); }
 }
