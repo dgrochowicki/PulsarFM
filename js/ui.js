@@ -352,16 +352,28 @@ function mediaSync() {
   try {
     ms.metadata = new MediaMetadata({ title: psrTitle(), artist: GENRES[psr.genre].label, album: "Pulsar.fm", artwork: [{ src: coverArt(), sizes: "512x512" }] });
     ms.playbackState = playing ? "playing" : "paused";
+    // Poprzedni szary, gdy nie ma historii (iOS wyszarza przycisk bez obsługi).
+    mediaAct("previoustrack", psrBack.length ? mediaPrev : null);
   } catch (e) {}
 }
+// „Następny” z ekranu blokady nie zmieniał stacji (autor, 7.12.2026), przyczyna nieznana. Diagnoza: błąd pokazuje się na samej
+// karcie ekranu blokady (w miejscu gatunku), a numer kroku mówi, dokąd doszło. Usunąć, gdy zadziała.
+const mediaAct = (name, fn) => { try { navigator.mediaSession.setActionHandler(name, fn); } catch (e) {} };
+function mediaTry(label, fn) {
+  let step = 0;
+  try { fn(() => step++); }
+  catch (e) {
+    try { navigator.mediaSession.metadata = new MediaMetadata({ title: psrTitle(), artist: `${label} ${step}: ${e && e.message || e}`, album: "Pulsar.fm" }); } catch (x) {}
+  }
+}
+const mediaNext = () => mediaTry("next", (s) => { if (autoPulsar) disableAutoPulsar(); s(); shuffleLeft = SHUFFLE_S(); s(); shuffleNext(); s(); });
+const mediaPrev = () => mediaTry("prev", (s) => { const p = psrBack.pop(); s(); if (p) selectPulsar(p, false, true); s(); });
 if (navigator.mediaSession) {
-  const act = (name, fn) => { try { navigator.mediaSession.setActionHandler(name, fn); } catch (e) {} };
-  act("play", () => { if (!playing) $("play").click(); });
-  act("pause", () => { if (playing) $("play").click(); });
-  act("stop", () => { if (playing) $("play").click(); });
-  // Następny i poprzedni wprost, bez udawanego kliknięcia (z ekranu blokady „następny” nie działał, autor 7.12.2026).
-  act("nexttrack", () => { if (autoPulsar) disableAutoPulsar(); shuffleLeft = SHUFFLE_S(); shuffleNext(); });
-  act("previoustrack", () => { const p = psrBack.pop(); if (p) selectPulsar(p, true, true); });
+  mediaAct("play", () => { if (!playing) $("play").click(); });
+  mediaAct("pause", () => { if (playing) $("play").click(); });
+  mediaAct("stop", () => { if (playing) $("play").click(); });
+  mediaAct("nexttrack", mediaNext);
+  mediaAct("previoustrack", null);
 }
 // iOS przerywa dźwięk (telefon, blokada) i sam go nie wznawia. Wznowienie po powrocie lub po dotknięciu ekranu.
 function resumeAudio() { if (playing && Tone.context.state !== "running") Tone.context.resume(); }

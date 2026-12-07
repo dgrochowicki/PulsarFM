@@ -50,10 +50,11 @@ function selectPulsar(p, manual = false, back = false) {
   if (manual && autoPulsar) disableAutoPulsar();
   if (manual && shuffleOn) { shuffleOn = false; updatePlayMode(); } // ręczna zmiana stacji wyłącza Shuffle i Auto (autor, 26.11.2026)
   psr = p;
-  renderCard();
-  applyPulsarAudio();
-  syncPsrUrl();
+  // Każdy krok osobno: błąd w karcie albo adresie nie może zatrzymać zmiany dźwięku (ekran blokady, 7.12.2026).
+  const errs = [];
+  for (const [name, fn] of [["card", renderCard], ["audio", applyPulsarAudio], ["url", syncPsrUrl]]) { try { fn(); } catch (e) { errs.push(`${name}: ${e && e.message || e}`); } }
   if (typeof mediaSync === "function") mediaSync();
+  if (errs.length) { try { navigator.mediaSession.metadata = new MediaMetadata({ title: psrTitle(), artist: errs.join(" · "), album: "Pulsar.fm" }); } catch (e) {} console.error(errs); }
 }
 // Link do stacji (autor, 7.12.2026): ?psr=B2106 (albo B2106+44, Vela, Terzan 5) wybiera stację przy wejściu. Adres w pasku
 // zmienia się razem ze stacją, bez przeładowania i bez wpisów w historii, żeby dało się go po prostu skopiować i wysłać.
