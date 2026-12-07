@@ -9,7 +9,7 @@ Wolne pulsary (okres od 0,2 s) grają zwykłe gatunki, jedno uderzenie na błysk
 |---|---|---|---|---|---|---|---|
 | PSR B0329+54 | 0,7145 s | 84,0/min | Ambient | `ambient2` | wszyscy | tak (7.12) | domyślna stacja; harfa, kontrabas pizzicato, tło z barwą z wiatru |
 | PSR B1919+21 | 1,3373 s | 44,9/min | Chorale | `choral2` | wszyscy | tak (7.12) | pierwszy odkryty pulsar; chór i kotły z syntezy |
-| PSR J2144−3933 | 8,5098 s | 7,1/min | Drone | `drone` | wszyscy | nie | najwolniejszy, bit co 8,5 s |
+| PSR J2144−3933 | 8,5098 s | 7,1/min | Drone | `drone2` | wszyscy | tak (7.12) | najwolniejszy, bit co 8,5 s; nona w tle |
 | PSR B0626+24 | 0,4766 s | 125,9/min | Minimal techno | `minimal` | wszyscy | tak (7.12) | organy z wiatru, szepty, płynące tło |
 | PSR B0727−18 | 0,5102 s | 117,6/min | Deep house | `deepwarm (?dev: deepwarm2)` | wszyscy | tak (7.12) | pianino elektryczne FM; pod ?dev akordy w echu jak w starym Deep |
 | PSR B2106+44 | 0,4149 s | 144,6/min | Techno | `hypno` | wszyscy | częściowo (miks z pomiaru) | hipnotyczne, brudny acid |
@@ -25,4 +25,4 @@ Wolne pulsary (okres od 0,2 s) grają zwykłe gatunki, jedno uderzenie na błysk
 
 „Jakość”: czy stacja jest już zrobiona wg zasady z 7.12.2026 (miks z pomiaru warstw, przestrzeń, nasycenie basu, pełne akordy, swing; CLAUDE.md). „Próbki”: grają z prawdziwych nagrań, do sprawdzenia.
 
-Gatunki w kodzie bez stacji (stare wersje albo odłożone): `choral`, `ambient`, `techno`, `deep`, `dub`, `folk`, `space`, `breakcore`, `soon`.
+Gatunki w kodzie bez stacji (stare wersje albo odłożone): `drone`, `choral`, `ambient`, `techno`, `deep`, `dub`, `folk`, `space`, `breakcore`, `soon`.

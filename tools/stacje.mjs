@@ -23,7 +23,7 @@ for (const m of gsrc.matchAll(/\n  ([a-z0-9_]+): \{ label: "([^"]+)"/g)) label[m
 const NOTE = {
   B0329: ["tak (7.12)", "domyślna stacja; harfa, kontrabas pizzicato, tło z barwą z wiatru"],
   B1919: ["tak (7.12)", "pierwszy odkryty pulsar; chór i kotły z syntezy"],
-  J2144: ["nie", "najwolniejszy, bit co 8,5 s"],
+  J2144: ["tak (7.12)", "najwolniejszy, bit co 8,5 s; nona w tle"],
   B0626: ["tak (7.12)", "organy z wiatru, szepty, płynące tło"],
   B0727: ["tak (7.12)", "pianino elektryczne FM; pod ?dev akordy w echu jak w starym Deep"],
   B2106: ["częściowo (miks z pomiaru)", "hipnotyczne, brudny acid"],
