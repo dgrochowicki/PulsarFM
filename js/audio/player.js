@@ -272,6 +272,7 @@ function applyPulsarAudio() {
   });
   // Najpierw G z nowym gatunkiem: make() może już pytać o skalę (E.m), a przy pierwszym starcie G było puste.
   G = { ...def, bus }; G.inst = def.make(bus);
+  if (typeof trkWire === "function") trkWire(G.inst.mix); // szkic Ścieżek pod ?dev: podsłuch nut warstw
   if (playing) A.master.volume.rampTo(def.silent ? -80 : 0, 0.5); // pulsar bez muzyki: cisza, także warstw wspólnych
   for (const [key, , node] of layerEntries()) if (mutedLayers.has(key)) savedLayerVolume.set(key, node.output.volume.value);
   holdMutes(); UI.layers();

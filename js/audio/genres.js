@@ -102,8 +102,8 @@ const GENRES = {
   // organy piszczałkowe i kotły z VCSL (próbki ch-*), pedał organowy jako bas (nasycony), organy w wolnym chorusie
   // i pogłosie, nona w I i IV stopniu, chór z syntezy przez trzy formanty samogłoski „a” zamiast jednego filtra.
   choral2: {
-    // level z pomiaru 7.12.2026 (dwie rundy: 4,5 → 3,5 → 2,5)
-    label: "Chorale", level: 2.5, pulseRole: "Stopa", scales: ["major", "aeolian"],
+    // level z pomiaru 7.12.2026 (4,5 → 3,5 → 2,5; ze starym kotłem 3)
+    label: "Chorale", level: 3, pulseRole: "Stopa", scales: ["major", "aeolian"],
     make(B) {
       const orgCh = new Tone.Chorus(0.5, 3, 0.25).start();
       orgCh.connect(B.rev);

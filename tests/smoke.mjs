@@ -264,6 +264,16 @@ const devOnly = await devPage.evaluate(async () => {
   selectPulsar(p); await initAudio(); await Tone.loaded();
   return { id: p.id, genre: p.genre, layers: layerEntries().length, ok: layerEntries().every(([, , n]) => n.output && n.output.volume) };
 });
+// Ścieżki (szkic pod ?dev): każda warstwa ma pas, zagrana nuta trafia do swojego pasa, rysowanie bez błędu.
+const tracks = await devPage.evaluate(() => {
+  const own = Object.keys(G.inst.mix).length, i = TRK.lanes.findIndex((L, k) => Object.values(G.inst.mix)[k].triggerAttack);
+  const node = Object.values(G.inst.mix)[i];
+  if (i >= 0) node.triggerAttackRelease(node instanceof Tone.NoiseSynth ? 0.1 : "C4", 0.1, Tone.now() + 0.05, 0.5);
+  vis.style = "tracks"; drawTracks(0.03, 1);
+  return { lanes: TRK.lanes.length, own, notes: i >= 0 ? TRK.lanes[i].notes.length : -1, listed: STYLE_LIST.some(([k]) => k === "tracks") };
+});
+const tracksHidden = await page.evaluate(() => !STYLE_LIST.some(([k]) => k === "tracks"));
+check(tracks.lanes === tracks.own && tracks.notes === 1 && tracks.listed && tracksHidden, `ścieżki pod ?dev: ${JSON.stringify(tracks)}, ukryte bez ?dev: ${tracksHidden}`);
 const devHidden = await page.evaluate(() => !PULSARS.some((p) => p.dev));
 check(devHidden && (devOnly.none || devOnly.ok), `nowe stacje tylko pod ?dev: ${JSON.stringify(devOnly)}, ukryte bez ?dev: ${devHidden}`);
 await devPage.close();
