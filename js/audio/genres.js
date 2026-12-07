@@ -259,7 +259,7 @@ const GENRES = {
   // swingiem, otwarty hi-hat między stopami, cichy klaps; melodia z wiatru miękkim, krótkim dźwiękiem z echem.
   deepwarm: {
     label: "Deep house", level: -3, pulseRole: "Stopa", thin: true, scales: ["dorian", "aeolian"], // nazwa: autor, 7.12.2026 („teraz brzmi jak house”)
-    make(B, proba = false) {
+    make(B) {
       // Miks z pomiaru warstw solo (LUFS względem stopy, 7.12.2026): bas −3, akordy −8, melodia −10, tło −12, otwarty hi-hat −12,
       // klaps −12, hi-hat −14 (pierwsza wersja: bas +6 nad stopą, klaps −22).
       const pumps = [];
@@ -277,8 +277,7 @@ const GENRES = {
       chF.connect(chorus); chorus.connect(pumped(B.lim, 0.5)); chorus.connect(pumped(B.rev, 0.5));
       // Echo akordów (autor, 7.12.2026: brakowało „powracających klawiszy” ze starego Deep, gdzie akordy szły w całości do echa):
       // część akordów idzie do wspólnego echa (ósemka z kropką), cicho, więc wracają nowym, ciepłym brzmieniem.
-      // Próba (?proba, 7.12.2026): echo akordów na pierwszym planie, jak w starym Deep, żeby Deep house odróżniał się od Minimala.
-      const keysEcho = new Tone.Gain(proba ? 0.85 : 0.4).connect(B.delay);
+      const keysEcho = new Tone.Gain(0.4).connect(B.delay);
       chorus.connect(keysEcho);
       const keys = vol(new Tone.PolySynth(Tone.FMSynth, { harmonicity: 1, modulationIndex: 2.2, oscillator: { type: "sine" }, modulation: { type: "sine" }, envelope: { attack: 0.004, decay: 1.4, sustain: 0.25, release: 0.9 }, modulationEnvelope: { attack: 0.002, decay: 0.35, sustain: 0.1, release: 0.5 } }), -19).connect(chF);
       // Tło: ciepły, ciemny pad z trójkątów, wolno wchodzi, lekko pompuje.
@@ -296,18 +295,12 @@ const GENRES = {
       const cf = new Tone.Filter({ type: "bandpass", frequency: 1500, Q: 1 });
       cf.connect(B.lim); cf.connect(B.rev);
       const clap = vol(new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.003, decay: 0.15, sustain: 0 } }), -4).connect(cf);
-      // Próba: kongi, bongosy i shaker z prawdziwych próbek (te same co w Downtempo), typowe perkusjonalia deep house.
-      const congaOut = proba ? new Tone.Filter({ type: "highpass", frequency: 120 }).connect(B.lim) : null;
-      if (congaOut) congaOut.connect(B.rev);
-      const conga = proba ? vol(sampler({ C2: "dt-konga-1", E2: "dt-konga-2", G2: "dt-konga-3", C3: "dt-bongo-2", E3: "dt-bongo-1" }, 0.2), -14).connect(congaOut) : null;
-      const shaker = proba ? vol(sampler({ C3: "dt-shaker-1", D3: "dt-shaker-2" }, 0.05), -22).connect(B.lim) : null;
-      const CONGA = [[3, "G2"], [6, "E2"], [8, "C2"], [11, "G2"], [14, "E2"]], BONGO = [[7, "C3"], [13, "E3"], [15, "C3"]];
       const prog = [0, 5, 3, 4];
       const leadMotif = new Motif(16, [0, 7], 0.4);
       let chordDeg = 0, voicing = [], keysAt = [2, 10];
       return {
-        mix: { Melodia: melody, Akordy: keys, "Tło": pad, Bas: bass, Stopa: kick, Klaps: clap, "Hi-hat": hat, "Otwarty hi-hat": ohat, ...(proba ? { Kongi: conga, Shaker: shaker } : {}) },
-        nodes: [kick, bassSat, bass, chF, chorus, keysEcho, keys, padF, pad, melF, melody, hf, hat, ohat, cf, clap, congaOut, conga, shaker, ...pumps.map(([g]) => g)].filter(Boolean),
+        mix: { Melodia: melody, Akordy: keys, "Tło": pad, Bas: bass, Stopa: kick, Klaps: clap, "Hi-hat": hat, "Otwarty hi-hat": ohat },
+        nodes: [kick, bassSat, bass, chF, chorus, keysEcho, keys, padF, pad, melF, melody, hf, hat, ohat, cf, clap, ...pumps.map(([g]) => g)],
         tun: [kick, bass, keys, pad, melody],
         step(t, s, bar) {
           if (s === 0 && bar % 4 === 0) {
@@ -318,18 +311,13 @@ const GENRES = {
             pad.releaseAll(t); pad.triggerAttack(chordDegs(chordDeg, 3).map((x) => E.n(x, -1)), t + 0.02, 0.6);
             E.chord(voicing, t);
             // Rytm akordów na nową frazę: zawsze na „i” drugiej i czwartej ćwierćnuty, przy gęstszym wietrze więcej.
-            keysAt = proba ? (E.busy() > 0.3 ? [2, 5, 7, 10, 13, 14] : [2, 7, 10, 14]) : E.busy() > 0.35 ? [2, 7, 10, 14] : E.busy() > 0.15 ? [2, 10, 13] : [2, 10];
+            keysAt = E.busy() > 0.35 ? [2, 7, 10, 14] : E.busy() > 0.15 ? [2, 10, 13] : [2, 10];
           }
           if (s === 0) Tone.Draw.schedule(() => vis.beat(), t);
           const six = Tone.Time("16n").toSeconds(), at = s % 2 ? t + six * 0.14 : t; // lekki swing
           hat.triggerAttackRelease("32n", at, s % 2 ? 0.35 + Math.random() * 0.15 : 0.6);
           if (s % 4 === 2) ohat.triggerAttackRelease("16n", t, 0.6);
           if (s === 4 || s === 12) clap.triggerAttackRelease("16n", t, 0.7);
-          if (proba && conga.loaded) {
-            for (const [k, n] of CONGA) if (s === k) conga.triggerAttack(n, t, 0.5 + Math.random() * 0.25);
-            if (E.busy() > 0.2) for (const [k, n] of BONGO) if (s === k) conga.triggerAttack(n, at, 0.35 + Math.random() * 0.2);
-          }
-          if (proba && shaker.loaded) shaker.triggerAttack(s % 2 ? "D3" : "C3", at, s % 4 === 2 ? 0.7 : 0.35);
           if (s % 4 === 2) bass.triggerAttackRelease(E.n(chordDeg + (s === 14 && bar % 2 ? 4 : 0), -2), "8n", t, 0.9);
           if (keysAt.includes(s)) keys.triggerAttackRelease(voicing, s === keysAt[0] ? "4n" : "8n", t, s === keysAt[0] ? 0.55 : 0.4);
           // Melodia jak w starym Deep: każdy pomiar wiatru to ósemka, fraza trwa dwa takty. Bez danych gra motyw.
@@ -359,7 +347,7 @@ const GENRES = {
   // między stopami; akordy tła z septymą. Miks z pomiaru warstw względem stopy.
   minimal: {
     label: "Minimal techno", level: -1.5, pulseRole: "Stopa", thin: true, scales: ["dorian", "phrygian"],
-    make(B, proba = false) {
+    make(B) {
       // Miks z pomiaru warstw solo (7.12.2026), względem stopy: bas −3, melodia −10, tło −13, otwarty hi-hat −13, klaps −12,
       // hi-hat −14, szepty ok. −20 (pojawiają się tylko przy zmianie wiatru, więc w LUFS wychodzą ciszej).
       const pumps = [];
@@ -376,7 +364,8 @@ const GENRES = {
       const melF = new Tone.Filter(3200, "lowpass");
       // Chorus wolny jak obrotowy głośnik na wolnym biegu (autor, 7.12.2026: przy 5 Hz melodia była „kaczkowa”).
       const orgCh = new Tone.Chorus(0.8, 2.5, 0.3).start();
-      melF.connect(orgCh); orgCh.connect(B.side(B.lim)); orgCh.connect(B.side(B.delay)); if (!proba) orgCh.connect(B.rev); // próba: suchsze, bez pogłosu
+      // Bez pogłosu, samo echo (autor, 7.12.2026, z próby „bardziej minimal”: tak melodia „lepiej leci, chyba szybciej”).
+      melF.connect(orgCh); orgCh.connect(B.side(B.lim)); orgCh.connect(B.side(B.delay));
       const melody = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "custom", partials: [1, 0.7, 0.5, 0.25, 0.15, 0.1] }, envelope: { attack: 0.006, decay: 0.2, sustain: 0.15, release: 0.12 } }), -18).connect(melF);
       // Szepty jak w starym: szum przez wąski filtr, który w każdej sylabie stoi gdzie indziej.
       const whF = new Tone.Filter({ type: "bandpass", frequency: 2600, Q: 2.5 }).connect(B.delay);
@@ -385,11 +374,9 @@ const GENRES = {
       const plF = new Tone.Filter({ type: "lowpass", frequency: 800, Q: 2.5, rolloff: -24 });
       const plHp = new Tone.Filter({ type: "highpass", frequency: 150 });
       const plCh = new Tone.Chorus(0.4, 4, 0.5).start();
-      // Próba (?proba, 7.12.2026): bardziej minimal: tło węższe, bez chorusu, ciszej i z przerwami (mniej harmonii, więcej przestrzeni).
-      if (proba) { plF.connect(plHp); plHp.connect(pumped(B.rev, 0.4)); plHp.connect(pumped(B.lim, 0.4)); }
-      else { plF.connect(plHp); plHp.connect(plCh); plCh.connect(pumped(B.rev, 0.55)); plCh.connect(pumped(B.lim, 0.55)); }
+      plF.connect(plHp); plHp.connect(plCh); plCh.connect(pumped(B.rev, 0.55)); plCh.connect(pumped(B.lim, 0.55));
       const plLfo = new Tone.LFO({ frequency: "8m", min: 300, max: 2400 }).connect(plF.frequency).start();
-      const plama = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 22 }, envelope: { attack: 1.2, decay: 0.5, sustain: 0.8, release: 3 } }), proba ? -41 : -35).connect(plF);
+      const plama = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 22 }, envelope: { attack: 1.2, decay: 0.5, sustain: 0.8, release: 3 } }), -35).connect(plF);
       // Perkusja: hi-hat na ósemkach z lekkim swingiem szesnastek, otwarty między stopami, klaps na 2 i 4 w pogłosie.
       const hf = new Tone.Filter(8000, "highpass").connect(B.lim);
       const hat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.035, sustain: 0 } }), -18).connect(hf);
@@ -397,21 +384,13 @@ const GENRES = {
       const cf = new Tone.Filter({ frequency: 1600, type: "bandpass", Q: 1.2 });
       cf.connect(B.lim); cf.connect(B.rev);
       const clap = vol(new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.002, decay: 0.13, sustain: 0 } }), -1).connect(cf);
-      // Próba: klikające perkusjonalia typowe dla minimalu: rimshot z próbki i krótkie metaliczne kliknięcia w rytmie euklidesowym,
-      // który co takt przesuwa się o krok, więc wzór się „przelewa”; kliknięcia idą też do echa.
-      const rim = proba ? vol(sampler({ C3: "th-rim" }, 0.1), -12).connect(B.lim) : null;
-      const tickF = proba ? new Tone.Filter({ type: "bandpass", frequency: 4200, Q: 14 }) : null;
-      if (tickF) { tickF.connect(B.lim); tickF.connect(B.delay); }
-      const tick = proba ? vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.0005, decay: 0.018, sustain: 0 } }), 6).connect(tickF) : null;
-      const euclid = (k, n, rot) => Array.from({ length: n }, (_, i) => (((i + rot) * k) % n) < k);
-      let padOn = true;
       const plProg = [0, 0, 5, 3];
       let inBreakdown = false, chordDeg = 0, whKey = null, whBars = 0;
       const leadMotif = new Motif(16, [0, 7], 0.4);
       const bassLine = new Motif(4, [0, 4], 0.8);
       return {
-        mix: { Melodia: melody, "Tło": plama, Bas: bass, Stopa: kick, Klaps: clap, "Hi-hat": hat, "Otwarty hi-hat": ohat, Szepty: whisper, ...(proba ? { Rimshot: rim, Kliki: tick } : {}) },
-        nodes: [kick, clickF, click, bassSat, bass, melF, orgCh, melody, whF, whisper, plF, plHp, plCh, plLfo, plama, hf, hat, ohat, cf, clap, rim, tickF, tick, ...pumps.map(([g]) => g)].filter(Boolean),
+        mix: { Melodia: melody, "Tło": plama, Bas: bass, Stopa: kick, Klaps: clap, "Hi-hat": hat, "Otwarty hi-hat": ohat, Szepty: whisper },
+        nodes: [kick, clickF, click, bassSat, bass, melF, orgCh, melody, whF, whisper, plF, plHp, plCh, plLfo, plama, hf, hat, ohat, cf, clap, ...pumps.map(([g]) => g)],
         tun: [kick, bass, melody, plama],
         step(t, s, bar) {
           const phrase = bar % 16, breakdown = phrase >= 14; // dwa takty oddechu przed nową frazą
@@ -419,8 +398,7 @@ const GENRES = {
             const part = (bar / 4) % 4;
             chordDeg = windChord(part) ?? plProg[part];
             const notes = chordDegs(chordDeg, 4).map((x) => E.n(x, -1)); // z septymą
-            padOn = !proba || E.busy() > 0.25 || part % 2 === 0; // próba: przy spokojnym wietrze tło co drugie 4 takty milknie
-            plama.releaseAll(t); if (padOn) plama.triggerAttack(notes, t + 0.02, 0.7);
+            plama.releaseAll(t); plama.triggerAttack(notes, t + 0.02, 0.7);
             bassLine.mutate(0.5); E.chord(notes, t);
           }
           inBreakdown = breakdown;
@@ -430,10 +408,6 @@ const GENRES = {
           else if (E.busy() > 0.3) hat.triggerAttackRelease("32n", t + six * 0.12, 0.3); // przy gęstym wietrze szesnastki ze swingiem
           if (s % 4 === 2) ohat.triggerAttackRelease("16n", t, 0.5);
           if (!breakdown && (s === 4 || s === 12)) clap.triggerAttackRelease("16n", t, 0.8);
-          if (proba) {
-            if (euclid(5, 16, bar % 16)[s] && s % 4 !== 0) tick.triggerAttackRelease(0.02, t, 0.5 + Math.random() * 0.4);
-            if (rim.loaded && euclid(3, 16, (bar * 3) % 16)[s] && s % 4 !== 0) rim.triggerAttack("C3", t, 0.6 + Math.random() * 0.2);
-          }
           const d = bassLine.at(s);
           if (!breakdown && d != null && s % 4 !== 0) bass.triggerAttackRelease(E.n(d + chordDeg, -3), "16n", t, 0.9);
           // Melodia jak w starym: każdy pomiar wiatru to ósemka, fraza trwa dwa takty. Bez danych gra motyw.
@@ -466,12 +440,6 @@ const GENRES = {
       };
     },
   },
-
-  // Próby (autor, 7.12.2026: Deep house i nowy Minimal „są bardzo do siebie podobne”; „podoba mi się jak jest, ale jestem ciekawy”):
-  // pod ?proba, obok obecnych. Deep house bardziej house (akordy w echu na pierwszym planie, kongi, bongosy, shaker),
-  // Minimal bardziej minimal (suchy, mniej tła, klikające perkusjonalia w przesuwającym się rytmie).
-  deepwarm_b: { label: "Deep house", level: -3, pulseRole: "Stopa", thin: true, scales: ["dorian", "aeolian"], make: (B) => GENRES.deepwarm.make(B, true) },
-  minimal_b: { label: "Minimal techno", level: -1.5, pulseRole: "Stopa", thin: true, scales: ["dorian", "phrygian"], make: (B) => GENRES.minimal.make(B, true) },
 
   // B2106+44 (autor, 6.12.2026, tylko pod ?dev): 144,6 błysku na minutę, każdy błysk to stopa, bez mnożenia. Hipnotyczne techno,
   // nastrój z nagrania autora (Altinbas, Cirkle – Time in Motion; cechy stylu, bez kopiowania): ciemno, moll, prawie cała energia
