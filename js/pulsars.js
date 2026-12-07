@@ -36,7 +36,7 @@ const PULSARS = [
   { id: "Vela", genre: "vela2", // od 7.12.2026 nowa jakość dla wszystkich (autor: „jest super, wrzucamy”); stara w GENRES.vela
     name: "Vela Pulsar", short: "Vela", P: 0.089435, ra: 8.589, dec: -45.18,
     dist: 0.28, desc: "Born in a supernova about 11,000 years ago, it sits inside the Vela supernova remnant. It is the brightest pulsar in gamma rays and famous for its glitches: every few years it suddenly spins a little faster." },
-  { id: "Crab", genre: "crab", devGenre: "crab2", // nowa jakość pod ?dev (7.12.2026)
+  { id: "Crab", genre: "crab2", // od 7.12.2026 nowa jakość dla wszystkich (autor: „crab mega, lecimy”); stary w GENRES.crab
     name: "Crab Pulsar", short: "Crab", P: 0.033862, ra: 5.576, dec: 22.01,
     dist: 2.0, desc: "The heart of the Crab Nebula, left by a supernova that Chinese astronomers recorded in 1054. It shines from radio waves to gamma rays and powers the glow of the whole nebula." },
   // Liquid przeniesiony z J0437 (autor, 17.11.2026): wolne pulsary grają zwykłe gatunki, szybkie dostaną muzykę eksperymentalną.

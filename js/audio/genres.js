@@ -1112,7 +1112,7 @@ const GENRES = {
   // Jona Hassella) i wolny chorus w echu; nowa warstwa Bas: niski ton 2 × F (59 Hz) przez nasycenie, narasta z każdym akordem
   // i oddycha razem z tłem. Iskry z losową siłą.
   crab2: {
-    label: "Experimental", level: -1.5, pulseBurst: true, flashes: true, scales: ["dorian", "phrygian"],
+    label: "Experimental", level: -3.5, /* z pomiaru: nowy bas dodał 1,8 dB */ pulseBurst: true, flashes: true, scales: ["dorian", "phrygian"],
     how: (psr) => `No drums. Every fourth turn of the pulsar is a high electric spark, ${fmt(1 / psr.P / 4, 1)} a second, circling slowly around you. Soft, detuned pads drift far behind it and breathe once every ${fmt(psr.P * 256, 1)} seconds, the spin slowed down 256 times, over a deep tone at twice the spin. A muted trumpet plays the melody written by the solar wind, in long notes with echo and a quiet shadow an octave below. Every pitch is a whole multiple of the spin.`,
     make(B) {
       const F = 1 / psr.P;

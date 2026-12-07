@@ -15,7 +15,7 @@ Wolne pulsary (okres od 0,2 s) grają zwykłe gatunki, jedno uderzenie na błysk
 | PSR B2106+44 | 0,4149 s | 144,6/min | Techno | `hypno` | wszyscy | częściowo (miks z pomiaru) | hipnotyczne, brudny acid |
 | PSR B0919+06 | 0,4306 s | 139,3/min | Techno | `indus` | wszyscy | częściowo (miks z pomiaru) | industrialne, metaliczne perkusjonalia |
 | Vela Pulsar | 89,435 ms | 11,2/s | Experimental | `vela2` | wszyscy | nie | eksperymentalna, Ryoji Ikeda |
-| Crab Pulsar | 33,862 ms | 29,5/s | Experimental | `crab (?dev: crab2)` | wszyscy | nie | eksperymentalna, trąbka z tłumikiem |
+| Crab Pulsar | 33,862 ms | 29,5/s | Experimental | `crab2` | wszyscy | nie | eksperymentalna, trąbka z tłumikiem |
 | PSR B2255+58 | 0,3682 s | 162,9/min | Liquid drum and bass | `glass3` | wszyscy | tak (7.12) | Rhodes, smyczki z próbek, ciepły bas |
 | PSR B1706−16 | 0,6531 s | 91,9/min | Hip-hop | `hiphop` | wszyscy | próbki | boom bap lo-fi z próbek VCSL |
 | PSR B1508+55 | 0,7397 s | 81,1/min | Trip-hop | `triphop` | wszyscy | próbki | smyczki i klawesyn |
@@ -25,4 +25,4 @@ Wolne pulsary (okres od 0,2 s) grają zwykłe gatunki, jedno uderzenie na błysk
 
 „Jakość”: czy stacja jest już zrobiona wg zasady z 7.12.2026 (miks z pomiaru warstw, przestrzeń, nasycenie basu, pełne akordy, swing; CLAUDE.md). „Próbki”: grają z prawdziwych nagrań, do sprawdzenia.
 
-Gatunki w kodzie bez stacji (stare wersje albo odłożone): `drone`, `choral`, `ambient`, `techno`, `deep`, `vela`, `dub`, `orbit`, `glass`, `glass2`, `folk`, `space`, `breakcore`, `soon`.
+Gatunki w kodzie bez stacji (stare wersje albo odłożone): `drone`, `choral`, `ambient`, `techno`, `deep`, `vela`, `dub`, `crab`, `orbit`, `glass`, `glass2`, `folk`, `space`, `breakcore`, `soon`.
