@@ -9,7 +9,7 @@
   .station.tile::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--card);
     -webkit-backdrop-filter: var(--card-blur); backdrop-filter: var(--card-blur); }
   .st-main { flex: 0 1 auto; gap: 16px; padding-left: 14px; } /* okładka 42 px jak na telefonie, 14 px od brzegów (autor, 3.12.2026) */
-  .st-main b { font-size: 17px; }
+  .st-main b { font: 500 15px/20px var(--mono); letter-spacing: -0.01em; } /* JetBrains Mono jak na telefonie, ciut mniejsza niż dawne 17 px (autor, 7.12.2026) */
   .st-main .t div { font: 10px/1.4 var(--mono); letter-spacing: 0; color: var(--dim); margin-top: 3px; }
   .st-main .t div .bpm { display: none; }
   .pwave { flex: 1 1 0; min-width: 60px; height: 36px; margin: 0 8px 0 16px; } /* stała przerwa od nazwy, słupki wypełniają resztę */

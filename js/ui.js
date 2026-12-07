@@ -245,7 +245,9 @@ function drawMelodyPanel() {
   $("dChart").innerHTML = svg;
   const names = mel.map((d) => (d == null ? null : melNoteName(d)));
   $("dSteps").innerHTML = names.map((n) => (n ? `<i class="on">${n}</i>` : "<i></i>")).join("");
-  $("dCount").textContent = `${names.filter(Boolean).length} / 16 steps`;
+  // Ile nut i przy jakiej gęstości jest ich tyle (autor, 7.12.2026): odwrotność melodyNotes(), np. „6 notes / 1.6–2.5 p/cm³”.
+  const n = names.filter(Boolean).length, edge = (k) => 2 * 2 ** ((k - 6) / 1.5), from = edge(n - 0.5), to = edge(n + 0.5);
+  $("dCount").textContent = `${n} notes / ${n >= 10 ? `${fmt(from, 1)}+` : n <= 4 ? `under ${fmt(to, 1)}` : `${fmt(from, 1)}–${fmt(to, 1)}`} p/cm³`;
 }
 let tempUnit = "K";
 try { if (localStorage.getItem("pfm.temp") === "C") tempUnit = "C"; } catch (e) {}
@@ -417,10 +419,9 @@ document.body.classList.toggle("dev", new URLSearchParams(location.search).has("
 resize();
 renderCard();
 enterMode("live");
-// Wejście z linku do stacji: stacja wybrana jak kliknięciem na mapie, od razu z kartą pulsara (chyba że pierwszy raz widać
-// okienko „czym to jest”). Dźwięk rusza dopiero po Play, bo przeglądarki nie pozwalają stronie włączyć go samej.
+// Wejście z linku do stacji: stacja wybrana jak kliknięciem na mapie. Karta pulsara dopiero po kliknięciu w nazwę (autor, 7.12.2026).
+// Dźwięk rusza dopiero po Play, bo przeglądarki nie pozwalają stronie włączyć go samej.
 const linkPsr = psrFromUrl();
 if (linkPsr) selectPulsar(linkPsr, true, true);
 openSheet(); // start od mapy: najpierw wybierasz stację, Play jest w pasku
-if (linkPsr && !$("aboutPop").classList.contains("open")) innerWidth <= 640 ? toggleNowPlaying(true) : toggleInfoPop(true);
 requestAnimationFrame(frame);
