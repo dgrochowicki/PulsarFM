@@ -997,6 +997,83 @@ const GENRES = {
     },
   },
 
+  // Vela w nowej jakości (7.12.2026, najpierw pod ?dev): te same role i proporcje co w starym, a do tego przestrzeń i ciało.
+  // Tło przez wolny chorus i bez dołu; sonar w echu ping-pong; bas (autor 18.11: „to jeszcze nie to”) dostaje drugi głos:
+  // ciepłą piłę oktawę wyżej przez filtr, który się otwiera i zamyka („zawija” jak bas w nowym Liquidzie, autor: „podoba mi się”),
+  // więc słychać go też na małych głośnikach; sinus pod spodem zostaje. Iskry z losową siłą i trochę szumu w tle, krążącego w stereo.
+  vela2: {
+    label: "Experimental", level: -3.5, tempoFloor: 160, pulseBurst: true, flashes: true, bzBass: 2, scales: ["lydian", "phrygian"],
+    how: (psr) => GENRES.vela.how(psr),
+    make(B) {
+      const F = 1 / psr.P;
+      const HARM = { bright: [32, 34, 38, 43, 48, 51, 57, 64, 68, 76, 86, 96, 102, 114], dark: [32, 34, 37, 45, 46, 51, 55, 64, 68, 74, 90, 92, 102, 110] };
+      const mood = () => (E.dark() ? "dark" : "bright");
+      const zPan = new Tone.Panner(0).connect(B.lim);
+      const zf = new Tone.Filter({ frequency: 9000, type: "bandpass", Q: 1.5 }).connect(zPan);
+      const crush = new Tone.BitCrusher(4).connect(zf);
+      const zap = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.0003, decay: 0.005, sustain: 0 } }), -4).connect(crush);
+      // Piknięcie: to samo, ale z odrobiną pogłosu, żeby nie było suche.
+      const bf2 = new Tone.Filter(2500, "lowpass").connect(B.lim);
+      const beepRev = new Tone.Volume(-10).connect(B.rev); bf2.connect(beepRev);
+      const beep = vol(new Tone.Synth({ oscillator: { type: "square" }, envelope: { attack: 0.003, decay: 0.01, sustain: 1, release: 0.01 } }), -22).connect(bf2);
+      // Bas: sinus 4 × F jak w starym plus ciepła piła 8 × F przez otwierający się i zamykający filtr; razem przez nasycenie.
+      const bassBus = new Tone.Volume(-7).connect(B.lim);
+      const cheb = new Tone.Chebyshev({ order: 2, wet: 0.7 }).connect(bassBus);
+      const purr = new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.006, decay: 0.7, sustain: 0.62, release: 1.8 } }).connect(cheb);
+      const body = vol(new Tone.MonoSynth({ oscillator: { type: "fatsawtooth", count: 2, spread: 14 }, filter: { type: "lowpass", rolloff: -24, Q: 2 }, envelope: { attack: 0.01, decay: 0.8, sustain: 0.5, release: 1.4 }, filterEnvelope: { attack: 0.05, decay: 1.2, sustain: 0.15, release: 1.2, baseFrequency: 90, octaves: 2.2 } }), -14).connect(cheb);
+      // Tło: te same akordy z wielokrotności pulsara, przez wolny chorus, bez dołu, w pogłosie i trochę wprost.
+      const CLOUD = { bright: [[16, 19, 24, 34], [17, 24, 26, 34], [19, 24, 29, 38], [16, 21, 24, 32]], dark: [[16, 19, 23, 34], [17, 23, 25, 34], [19, 23, 27, 38], [16, 22, 23, 32]] };
+      const cHp = new Tone.Filter(150, "highpass").connect(B.rev);
+      const cDry = new Tone.Volume(-8).connect(B.lim); cHp.connect(cDry);
+      const cCh = new Tone.Chorus(0.6, 3.5, 0.4).start().connect(cHp);
+      const cf = new Tone.Filter(650, "lowpass").connect(cCh);
+      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsine", count: 3, spread: 12 }, envelope: { attack: 6, decay: 2, sustain: 0.8, release: 10 } }), -34).connect(cf);
+      let ci = 0;
+      // Szum w tle jak oddech przestrzeni: bardzo cichy, filtrowany, krąży w stereo; jaśniejszy przy szybkim wietrze.
+      const airPan = new Tone.AutoPanner(0.05).start().connect(B.rev);
+      const airF = new Tone.Filter({ frequency: 1800, type: "bandpass", Q: 0.8 }).connect(airPan);
+      const air = new Tone.Noise("pink"); const airV = new Tone.Volume(-36); air.connect(airV); airV.connect(airF); air.start();
+      // Sonar: ten sam ping, w echu ping-pong (kropka ósemkowa w czasie błysków) i w pogłosie.
+      const echo = new Tone.PingPongDelay({ delayTime: psr.P * 6, feedback: 0.38, wet: 1 }).connect(B.rev);
+      const echoIn = new Tone.Volume(-9).connect(echo);
+      const sonar = vol(new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.012, decay: 0.35, sustain: 0, release: 0.4 } }), -15);
+      sonar.connect(B.side(B.rev)); sonar.connect(B.lim); sonar.connect(echoIn);
+      const dataStamp = () => (onRecording() ? replayIdx : lastLive ? lastLive.time : 0);
+      let flash = 0, stamp = null, ping = 0;
+      return {
+        melHz: (d) => F * 2 * HARM[mood()][clamp(d + 3, 0, 13)],
+        mix: { Melodia: sonar, "Tło": pad, Szum: { output: airV }, Impuls: zap, "Piknięcie": beep, Bas: { output: bassBus } },
+        nodes: [zPan, zf, crush, zap, bf2, beepRev, beep, bassBus, cheb, purr, body, cHp, cDry, cCh, cf, pad, airPan, airF, air, airV, echo, echoIn, sonar], tun: [],
+        step(t, s, bar) {
+          const k = flash++;
+          const st = dataStamp(), fresh = st !== stamp;
+          if (fresh) {
+            stamp = st;
+            const ch = CLOUD[mood()][ci++ % 4].map((h) => F * h);
+            pad.releaseAll(t); pad.triggerAttack(ch, t + 0.05, 0.5); E.chord(ch.map((f) => Tone.Frequency(f).toNote()), t);
+          }
+          if (fresh || k % 64 === 32) {
+            const len = fresh ? 3.5 : 2.6, v = fresh ? 1 : 0.85;
+            purr.triggerAttackRelease(F * 4, len, t, v); body.triggerAttackRelease(F * 8, len * 0.8, t, v * 0.9);
+            Tone.Draw.schedule(() => vis.cut(), t);
+          }
+          if (k % 16 === 0) { airF.frequency.rampTo(lerp(900, 3200, E.bright()), 1.5); airV.volume.rampTo(-38 + E.busy() * 6, 1.5); }
+          zf.frequency.setValueAtTime(lerp(7000, 11000, E.bright()), t);
+          zPan.pan.setValueAtTime(clamp(byPan() + (k % 2 ? 0.6 : -0.6) * (0.6 + Math.random() * 0.4), -1, 1), t);
+          zap.triggerAttackRelease(0.005, t, 0.4 + Math.random() * 0.5);
+          if (k % 64 === 0 && !fresh) beep.triggerAttackRelease(F * 88, 0.11, t, 0.8);
+          if (fresh) { beep.triggerAttackRelease(F * 88, 0.08, t, 0.8); beep.triggerAttackRelease(F * 88, 0.08, t + 0.18, 0.8); }
+          if (k % 16 !== 8) return;
+          const mel = windMelody(), pi = ping % 16, d = mel ? mel[ping++ % 16] : chance(0.4) ? (ping++ * 5) % 9 : null;
+          if (d == null) return;
+          const hz = F * 2 * HARM[mood()][clamp(d + 3, 0, 13)];
+          if (mel) E.mel(pi, t, hz);
+          sonar.triggerAttackRelease(hz * 1.015, 0.25, t, 0.75 + Math.random() * 0.2); sonar.frequency.exponentialRampToValueAtTime(hz, t + 0.3); E.note(Tone.Frequency(hz).toNote(), t);
+        },
+      };
+    },
+  },
+
   // Krab: 30 Hz to najniższy bas. Dub: głęboki bas, akordy na słabą część taktu w długim echu, uderzenie na trzy.
   dub: {
     label: "Dub", scales: ["dorian", "aeolian"],

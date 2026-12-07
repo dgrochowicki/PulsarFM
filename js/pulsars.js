@@ -33,7 +33,8 @@ const PULSARS = [
     dist: 1.1, desc: "A pulsar near the celestial equator, about 3,600 light years away, moving through the Galaxy at some 460 km/s. Found in 1978, it is known for a strange habit: every so often its pulses arrive a little early for a few seconds, then slide back into place." },
   // Vela i Krab zwalniają szybko, więc okres przeliczony na grudzień 2026 z ATNF 2.6.1 (F0, F1, F2 z epoki pomiaru; bez glitchy):
   // Vela F0 11,19465 Hz w 2000 r. → dziś 11,1814 Hz; Krab F0 29,94692 Hz w 1991 r. → dziś 29,532 Hz (wcześniej 0,03374 s z pamięci).
-  { id: "Vela", genre: "vela", name: "Vela Pulsar", short: "Vela", P: 0.089435, ra: 8.589, dec: -45.18,
+  { id: "Vela", genre: "vela", devGenre: "vela2", // nowa jakość pod ?dev (7.12.2026)
+    name: "Vela Pulsar", short: "Vela", P: 0.089435, ra: 8.589, dec: -45.18,
     dist: 0.28, desc: "Born in a supernova about 11,000 years ago, it sits inside the Vela supernova remnant. It is the brightest pulsar in gamma rays and famous for its glitches: every few years it suddenly spins a little faster." },
   { id: "Crab", genre: "crab", name: "Crab Pulsar", short: "Crab", P: 0.033862, ra: 5.576, dec: 22.01,
     dist: 2.0, desc: "The heart of the Crab Nebula, left by a supernova that Chinese astronomers recorded in 1054. It shines from radio waves to gamma rays and powers the glow of the whole nebula." },

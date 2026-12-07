@@ -14,7 +14,7 @@ Wolne pulsary (okres od 0,2 s) grają zwykłe gatunki, jedno uderzenie na błysk
 | PSR B0727−18 | 0,5102 s | 117,6/min | Deep house | `deepwarm (?dev: deepwarm2)` | wszyscy | tak (7.12) | pianino elektryczne FM; pod ?dev akordy w echu jak w starym Deep |
 | PSR B2106+44 | 0,4149 s | 144,6/min | Techno | `hypno` | wszyscy | częściowo (miks z pomiaru) | hipnotyczne, brudny acid |
 | PSR B0919+06 | 0,4306 s | 139,3/min | Techno | `indus` | wszyscy | częściowo (miks z pomiaru) | industrialne, metaliczne perkusjonalia |
-| Vela Pulsar | 89,435 ms | 11,2/s | Experimental | `vela` | wszyscy | nie | eksperymentalna, Ryoji Ikeda |
+| Vela Pulsar | 89,435 ms | 11,2/s | Experimental | `vela (?dev: vela2)` | wszyscy | nie | eksperymentalna, Ryoji Ikeda |
 | Crab Pulsar | 33,862 ms | 29,5/s | Experimental | `crab` | wszyscy | nie | eksperymentalna, trąbka z tłumikiem |
 | PSR B2255+58 | 0,3682 s | 162,9/min | Liquid drum and bass | `glass3` | wszyscy | tak (7.12) | Rhodes, smyczki z próbek, ciepły bas |
 | PSR B1706−16 | 0,6531 s | 91,9/min | Hip-hop | `hiphop` | wszyscy | próbki | boom bap lo-fi z próbek VCSL |
