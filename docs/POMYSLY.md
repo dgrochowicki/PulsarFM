@@ -152,6 +152,16 @@ Potwierdzone w ATNF 2.6.1 przy okazji: B2020+28 0,343402 s (174,7/min, kandydat 
 
 Speedcore i breakcore na Gemindze (4–5.12.2026, pięć wersji) autor odrzucił: „to się nie nadaje jako utwór muzyczny … tam musi być wyrafinowana całość”. Silnik z reguł nie udźwignie gatunków, które stoją na produkcji; lepiej trzymać się muzyki cierpliwej, z powtarzalnym, rozwijającym się motywem.
 
+## Plan autora na nowe stacje (7.12.2026)
+
+Kolejność: najpierw nowa jakość dla Veli, Kraba i Terzan 5 (pod `?dev`), potem nowe stacje, każda od razu w jakości Deep house i najpierw pod `?dev`.
+
+- **2–3 nowe Ambienty.** Muszą się różnić od B0329 instrumentami (harfa i kontrabas zajęte). Kierunki z przykładów autora z 7.12 (reklama „If you like Aphex Twin, Burial or Boards of Canada”): ciepła, lekko rozstrojona taśma i analogowe pady jak Boards of Canada; nocny, deszczowy Burial bez bitu (szum, pocięte szepty, sub); ambient z pianina w pogłosie (modern classical). Kandydaci: wolne pulsary 40–70 błysków/min, np. B1237+25 (43,4/min), B0834+06 (47,1/min); sprawdzić w ATNF.
+- **2 nowe DnB w stylu London Electricity** (autor go uwielbia): jaśniejsze i bardziej jazzowe niż Liquid na B2255: dęciaki (sekcja, krótkie riffy), kontrabas albo ciepły bas w roli melodii, pianino lub Rhodes, toczący się break z ghost notes, wokalne „aaa”. Drugi może być ciemniejszy (Reese). Kandydaci ok. 170–176/min: B2020+28 (174,7), B0450+55 (176,1), B1933+16 (167); okresy potwierdzone w ATNF 2.6.1. Potrzebne próbki dęciaków CC0 (VCSL ma trąbkę i puzon do sprawdzenia).
+- **Hardgroove techno** (przykład 7.12: Techno Snobs, DJ Angel, Le Grand Salon): perkusyjne, zapętlone, groove z tomów i perkusjonaliów, ok. 135–140. Mamy już dwa Techno ok. 140; trzeci tylko, jeśli wyraźnie inny (perkusjonalia zamiast syntezatorów).
+
+Przykład Zven – „Laguna” (6.12) był wzorem nowego Deep house.
+
 ## Presety Zebralette 3 jako próbki (rozmowa 20.11.2026)
 
 Autor ma 50 presetów Zebralette 3 (Alessandro Cardinale, „Morpheus”, pliki `.h2p`, lokalnie w `docs/research/`, nie commitować). Barwa oscylatora jest w nieopisanym formacie u-he, więc nie da się ich odtworzyć w Tone.js. Plan: nagrać kilka nut z wybranych presetów w DAW (Zebralette 3 jest darmowy) i podpiąć jak próbki VCSL. Kandydaci: pianina elektryczne (Almost DX EP, Atypical EP, Zebra Wurly) do R&B na B1859+03, pady (Evolving, Soundscape, Drones) zamiast padu w J0437, Peaceful Sonar i Martian Message. Przed publikacją sprawdzić licencję paczki. Autor: „potem”; pomóc krok po kroku z nagraniem.
