@@ -1091,11 +1091,11 @@ const GENRES = {
   // melodia z wiatru na ciepłym, wielogłosowym padzie rozjeżdża się względem niego i wraca. Impuls jak w Krabie. Prawdziwa orbita (5,74 dnia, ATNF)
   // to forma utworu: wybiera układ współbrzmień i to, jak daleko pad odpływa od tonu, więc każdego dnia brzmi trochę inaczej.
   orbit: {
-    label: "Experimental", level: -0.5, pulseBurst: true, flashes: true, scales: ["lydian", "aeolian"],
+    label: "Experimental", level: -0.5, pulseBurst: true, flashes: true, melGlow: 4, scales: ["lydian", "aeolian"],
     tuning: (psr) => `pure intervals from ${fmt(1 / psr.P, 2)} Hz`,
     how: (psr) => {
       const rate = bpmFor(psr) * 4 / 60, turns = Math.round(1 / rate / psr.P), o = psr.orbit;
-      return `No drums. A pure tone at ${fmt(1 / psr.P, 2)} Hz, the real spin of the pulsar, never stops and never moves. A warm pad plays the melody written by the solar wind, drifting away from that tone and coming back, and a soft bass fills its longer silences. Once every ${turns} turns there is a high electric spark, ${fmt(rate, 1)} a second. The piece follows the real ${fmt(o.pb, 2)}-day orbit around a white dwarf: right now it is ${fmt(orbitPhase(o) * 100, 0)}% of the way round, so tomorrow it will sound a little different.`;
+      return `No drums. A pure tone at ${fmt(1 / psr.P, 2)} Hz, the real spin of the pulsar, never stops and never moves. A warm pad plays the melody written by the solar wind, drifting away from that tone and coming back, and a soft bass fills its longer silences. The wind's notes swell in slowly and melt into the chords, so here you hear them more as a shift in colour than as separate notes. Once every ${turns} turns there is a high electric spark, ${fmt(rate, 1)} a second. The piece follows the real ${fmt(o.pb, 2)}-day orbit around a white dwarf: right now it is ${fmt(orbitPhase(o) * 100, 0)}% of the way round, so tomorrow it will sound a little different.`;
     },
     make(B) {
       const F = 1 / psr.P; // 173,69 Hz
@@ -1198,11 +1198,11 @@ const GENRES = {
   // filtra (raz na 8–14 s), więc moment otwierania wraca w trakcie nuty; dźwięki pływają mocniej (bliżej 5–14 centów
   // z pomiaru wzoru), szum wokół akordu głośniej (więcej powietrza), bas nasycony.
   orbit2: {
-    label: "Experimental", level: 0, pulseBurst: true, flashes: true, scales: ["lydian", "aeolian"],
+    label: "Experimental", level: 0, pulseBurst: true, flashes: true, melGlow: 4, scales: ["lydian", "aeolian"],
     tuning: (psr) => `pure intervals from ${fmt(1 / psr.P, 2)} Hz`,
     how: (psr) => {
       const rate = bpmFor(psr) * 4 / 60, turns = Math.round(1 / rate / psr.P), o = psr.orbit;
-      return `No drums. A pure tone at ${fmt(1 / psr.P, 2)} Hz, the real spin of the pulsar, never stops and never moves. A warm pad plays the melody written by the solar wind, drifting away from that tone and coming back, and a soft bass fills its longer silences. Once every ${turns} turns there is a high electric spark, ${fmt(rate, 1)} a second. The piece follows the real ${fmt(o.pb, 2)}-day orbit around a white dwarf: right now it is ${fmt(orbitPhase(o) * 100, 0)}% of the way round, so tomorrow it will sound a little different.`;
+      return `No drums. A pure tone at ${fmt(1 / psr.P, 2)} Hz, the real spin of the pulsar, never stops and never moves. A warm pad plays the melody written by the solar wind, drifting away from that tone and coming back, and a soft bass fills its longer silences. The wind's notes swell in slowly and melt into the chords, so here you hear them more as a shift in colour than as separate notes. Once every ${turns} turns there is a high electric spark, ${fmt(rate, 1)} a second. The piece follows the real ${fmt(o.pb, 2)}-day orbit around a white dwarf: right now it is ${fmt(orbitPhase(o) * 100, 0)}% of the way round, so tomorrow it will sound a little different.`;
     },
     make(B) {
       const F = 1 / psr.P; // 173,69 Hz
@@ -1472,7 +1472,7 @@ const GENRES = {
   // zamiast padu, ciepły bas: gruba piła przez filtr, który lekko się otwiera, z sinusem pod spodem. Akord co 4 takty.
   // Perkusja, melodia (szkło) i rytm bez zmian. Pod ?dev na B2255.
   glass3: {
-    label: "Liquid drum and bass", level: -6, // z pomiaru 7.12.2026 (−1,6 dB przy −7,5)
+    label: "Liquid drum and bass", level: -5.5, // z pomiaru 7.12.2026 (−7,5 → −6 → −5,5)
     melShift: 5, thin: true, tempoFloor: 100, pulseBurst: true, scales: ["lydian", "aeolian"],
     make(B) {
       const pumps = [];

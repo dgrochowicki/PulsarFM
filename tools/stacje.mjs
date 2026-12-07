@@ -30,11 +30,11 @@ const NOTE = {
   B0919: ["częściowo (miks z pomiaru)", "industrialne, metaliczne perkusjonalia"],
   Vela: ["nie", "eksperymentalna, Ryoji Ikeda"],
   Crab: ["nie", "eksperymentalna, trąbka z tłumikiem"],
-  B2255: ["tak (7.12)", "liquid drum and bass; chór z noną i chorusem, pompowanie"],
+  B2255: ["tak (7.12)", "Rhodes, smyczki z próbek, ciepły bas"],
   B1706: ["próbki", "boom bap lo-fi z próbek VCSL"],
   B1508: ["próbki", "smyczki i klawesyn"],
   B0031: ["próbki", "kalimba, flet, kongi"],
-  J0437: ["nie", "ton pulsara jako oś, forma z orbity"],
+  J0437: ["pod ?dev (7.12)", "ton pulsara jako oś, forma z orbity"],
   Ter5: ["nie", "akord co 4096 obrotów"],
 };
 

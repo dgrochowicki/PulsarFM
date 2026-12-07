@@ -165,7 +165,7 @@ UI.status = (st) => {
 };
 UI.mode = (m) => { document.querySelectorAll("#modes button").forEach((b) => b.classList.toggle("on", b.dataset.mode === m)); showMode(); syncSliders(); };
 UI.layers = () => renderLayers();
-UI.mel = (i, name) => melLight(i, name);
+UI.mel = (i, name, glow) => melLight(i, name, glow);
 UI.beat = () => skyBeat();
 UI.resize = () => { if (sheetOpen) sizeSky(); if (sunOpen && innerWidth > 640) toggleSun(false); if (npOpen && innerWidth > 640) toggleNowPlaying(false); };
 UI.frame = (t, dt) => {
@@ -278,7 +278,9 @@ for (const b of document.querySelectorAll(".dunit button")) {
   };
 }
 // Zapalenie kroku melodii: komórka rytmu, nazwa nuty i kółko na wykresie na chwilę żółkną, potem gasną.
-function melLight(i, name) {
+// glow: na stacjach, gdzie nuta narasta i rozpływa się powoli (gatunek ma melGlow w sekundach), krok świeci dłużej
+// i gaśnie tyle, ile brzmi (autor, 7.12.2026: żeby nikt nie powiedział, że nuty nie działają, bo przez rozmycie nie słychać zmian).
+function melLight(i, name, glow) {
   if (name && melSeen[i] !== name) {
     melSeen[i] = name;
     const cell = $("dSteps").children[i];
@@ -289,7 +291,8 @@ function melLight(i, name) {
   for (const el of els) {
     if (!el) continue;
     clearTimeout(el._lit); el.classList.add("lit");
-    el._lit = setTimeout(() => el.classList.remove("lit"), 260);
+    if (glow) el.style.setProperty("--fade", `${glow}s`); else el.style.removeProperty("--fade");
+    el._lit = setTimeout(() => el.classList.remove("lit"), glow ? 900 : 260);
   }
 }
 function updateDataPanel(xc) {

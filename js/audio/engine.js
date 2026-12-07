@@ -70,7 +70,7 @@ const E = {
   note(n, t) { Tone.Draw.schedule(() => vis.note(n), t); },
   // Krok i (0–15) melodii z wiatru właśnie zabrzmiał: zapala się w panelu danych (autor, 26.11.2026).
   // n to nuta, która naprawdę zabrzmiała (nazwa albo Hz): panel pokazuje jej nazwę.
-  mel(i, t, n) { const name = n == null ? null : FLAT_NAMES[((Math.round(Tone.Frequency(n).toMidi()) % 12) + 12) % 12]; Tone.Draw.schedule(() => { UI.mel(i, name); vis.mel(); }, t); },
+  mel(i, t, n) { const name = n == null ? null : FLAT_NAMES[((Math.round(Tone.Frequency(n).toMidi()) % 12) + 12) % 12]; Tone.Draw.schedule(() => { UI.mel(i, name, G && G.melGlow); vis.mel(); }, t); },
   chord(notes, t) {
     if (A && E.glow() > 0) {
       A.shimmer.releaseAll(t);
