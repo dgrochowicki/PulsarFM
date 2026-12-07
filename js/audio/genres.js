@@ -1237,6 +1237,11 @@ const GENRES = {
         return { af, syn: vol(new Tone.PolySynth({ maxPolyphony: 10, voice: Tone.MonoSynth, options: { oscillator: { type: "fatcustom", partials: [1, 0.09, 0.06, 0.03, 0.02, 0.012, 0.006, 0.003, 0.002, 0.002, 0.0016, 0.0016, 0.0013, 0.0013, 0.001, 0.001, 0.0007, 0.0007], count: 3, spread: 7 }, envelope: { attack: 3.5, decay: 10, sustain: 0.6, release: 6 },
         filter: { type: "lowpass", Q: 0.7, rolloff: -12 }, filterEnvelope: { attack: 3.5, decay: 9, sustain: 0.85, release: 6, baseFrequency: 2400, octaves: 0.8, exponent: 2 } } }), -15).connect(d), parts: [af, d, n, lp, g] };
       });
+      // Głos melodii (autor, 7.12.2026: rozmycie mu się podoba, ale „może zdjąć trochę, niewiele”): ta sama barwa, wejście ok. 1 s
+      // zamiast 3,5 s (akordy dalej narastają wolno), tak głośno jak akordy; nowa nuta wypływa, kiedy zapala się w panelu.
+      const melAf = new Tone.AutoFilter({ frequency: 0.09, type: "sine", depth: 0.4, baseFrequency: 900, octaves: 2, filter: { type: "lowpass", rolloff: -12, Q: 0.8 } }).connect(pf).start(); // obok szyny akordów, osobny włącznik
+      const melSyn = vol(new Tone.PolySynth({ maxPolyphony: 8, voice: Tone.MonoSynth, options: { oscillator: { type: "fatcustom", partials: [1, 0.09, 0.06, 0.03, 0.02, 0.012, 0.006, 0.003], count: 3, spread: 8 }, envelope: { attack: 1, decay: 3.5, sustain: 0.45, release: 4.5 },
+        filter: { type: "lowpass", Q: 0.7, rolloff: -12 }, filterEnvelope: { attack: 1.2, decay: 4, sustain: 0.7, release: 4.5, baseFrequency: 1800, octaves: 1, exponent: 2 } } }), -15).connect(melAf);
       let vi = 0;
       const play = (f, dur, t, v) => voices[vi++ % 3].syn.triggerAttackRelease(f, dur, t, v);
       const airOut = new Tone.Volume(-9).connect(padBus);
@@ -1256,8 +1261,8 @@ const GENRES = {
       let spark = 0, fallback = 0, rests = 0, lastLow = F / 2, root = 0;
       return {
         melHz: (d) => hz(d),
-        mix: { Melodia: { output: padBus }, "Tło": { output: axisOut }, Impuls: zap, Bas: bass },
-        nodes: [axisOut, axis, zPan, zf, crush, zap, chorus, dry, tail, tailIn, pf, padBus, ...voices.flatMap((v) => [v.syn, ...v.parts]), airOut, airEnv, air, ...airF, bassSat, bass], tun: [],
+        mix: { Melodia: melSyn, Akordy: { output: padBus }, "Tło": { output: axisOut }, Impuls: zap, Bas: bass },
+        nodes: [axisOut, axis, zPan, zf, crush, zap, chorus, dry, tail, tailIn, pf, padBus, ...voices.flatMap((v) => [v.syn, ...v.parts]), airOut, airEnv, air, ...airF, bassSat, bass, melAf, melSyn], tun: [],
         step(t, s, bar) {
           const k = spark++;
           zf.frequency.setValueAtTime(lerp(9000, 13000, E.bright()), t);
@@ -1291,7 +1296,7 @@ const GENRES = {
           }
           rests = 0;
           const n = tune(hz(d), bar);
-          play(n, Tone.Time("1m").toSeconds() * 1.1, t, 0.7);
+          melSyn.triggerAttackRelease(n, Tone.Time("1m").toSeconds() * 0.9, t, 0.7);
           E.note(Tone.Frequency(n).toNote(), t); if (mel) E.mel(mi, t, n);
         },
       };
@@ -1508,7 +1513,7 @@ const GENRES = {
       // Tło melodyczne: to samo miękkie brzmienie co chór, wolno idzie po dźwiękach akordu.
       const strHp = new Tone.Filter({ type: "highpass", frequency: 150 });
       strHp.connect(pumped(B.rev, 0.6)); strHp.connect(pumped(B.lim, 0.6));
-      const strings = new Tone.Volume(-4).connect(strHp); // ze słuchu (autor, 7.12.2026: po przyciszeniu do −8 „smyczki są za cicho”); z pomiaru ok. −9 względem stopy
+      const strings = new Tone.Volume(-2.5).connect(strHp); // ze słuchu (autor, 7.12.2026: po przyciszeniu do −8 „smyczki są za cicho”, potem „ciut głośniej”)
       const cello = vol(sampler({ D3: "th-wiolonczela-D3", F3: "th-wiolonczela-F3", A3: "th-wiolonczela-A3", C4: "th-wiolonczela-C4", E4: "th-wiolonczela-E4", G4: "th-wiolonczela-G4" }, 2.5), -24).connect(strings);
       const violin = vol(sampler({ G3: "th-skrzypce-G3", B3: "th-skrzypce-B3", D4: "th-skrzypce-D4", "F#4": "th-skrzypce-Fs4", A4: "th-skrzypce-A4", C5: "th-skrzypce-C5", E5: "th-skrzypce-E5" }, 2.5), -28).connect(strings);
       const motif = new Motif(16, [5, 12], 0.4);
