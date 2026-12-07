@@ -1246,7 +1246,7 @@ const GENRES = {
       // Bas wchodzi tylko w dłuższe przerwy melodii (autor): miękki, nisko, na dźwięku, na którym melodia skończyła.
       const bassSat = new Tone.Chebyshev(2).connect(B.lim);
       bassSat.wet.value = 0.2;
-      const bass = vol(new Tone.Synth({ oscillator: { type: "custom", partials: [1, 0.22, 0.05] }, envelope: { attack: 0.18, decay: 0.9, sustain: 0.7, release: 2.4 } }), -15).connect(bassSat);
+      const bass = vol(new Tone.Synth({ oscillator: { type: "custom", partials: [1, 0.22, 0.05] }, envelope: { attack: 0.18, decay: 0.9, sustain: 0.7, release: 2.4 } }), -19).connect(bassSat); // −4 dB ze słuchu (autor, 7.12.2026: „basy za głośno”; pomiar go nie łapie, gra tylko w dłuższych pauzach)
       const SC = { bright: [1, 9 / 8, 5 / 4, 4 / 3, 3 / 2, 5 / 3, 15 / 8], dark: [1, 9 / 8, 6 / 5, 4 / 3, 3 / 2, 8 / 5, 9 / 5] };
       const WALK = [1, 2, 3, 2]; // cztery odcinki orbity: o ile stopni przechodzi akord
       const hz = (d) => F * 2 ** Math.floor(d / 7) * SC[E.dark() ? "dark" : "bright"][((d % 7) + 7) % 7]; // od tonu pulsara w górę
@@ -1508,7 +1508,7 @@ const GENRES = {
       // Tło melodyczne: to samo miękkie brzmienie co chór, wolno idzie po dźwiękach akordu.
       const strHp = new Tone.Filter({ type: "highpass", frequency: 150 });
       strHp.connect(pumped(B.rev, 0.6)); strHp.connect(pumped(B.lim, 0.6));
-      const strings = new Tone.Volume(-8).connect(strHp); // z pomiaru 7.12.2026: przy −4 smyczki −8,8 względem stopy, tło ma być ok. −13
+      const strings = new Tone.Volume(-4).connect(strHp); // ze słuchu (autor, 7.12.2026: po przyciszeniu do −8 „smyczki są za cicho”); z pomiaru ok. −9 względem stopy
       const cello = vol(sampler({ D3: "th-wiolonczela-D3", F3: "th-wiolonczela-F3", A3: "th-wiolonczela-A3", C4: "th-wiolonczela-C4", E4: "th-wiolonczela-E4", G4: "th-wiolonczela-G4" }, 2.5), -24).connect(strings);
       const violin = vol(sampler({ G3: "th-skrzypce-G3", B3: "th-skrzypce-B3", D4: "th-skrzypce-D4", "F#4": "th-skrzypce-Fs4", A4: "th-skrzypce-A4", C5: "th-skrzypce-C5", E5: "th-skrzypce-E5" }, 2.5), -28).connect(strings);
       const motif = new Motif(16, [5, 12], 0.4);
