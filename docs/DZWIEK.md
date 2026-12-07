@@ -89,7 +89,7 @@ Styl to prawdziwy rodzaj muzyki, do którego dany gatunek ma się zbliżać, z h
 | B2106+44 (od 6.12.2026, tylko pod `?dev`) | Hypnotic techno | 144,6 BPM | każdy błysk (stopa) | D, eolska, przy Bz frygijska | hipnotyczne techno, ciemne, cała energia w basie | Altinbas, Cirkle „Time in Motion” (nagranie autora; nastrój, bez kopiowania) |
 | B0919+06 (od 6.12.2026, tylko pod `?dev`) | Industrial techno | 139,3 BPM | każdy błysk (stopa) | D, frygijska | industrial / hard techno | Surgeon, Ancient Methods, Perc (kierunek, bez kopiowania) |
 | Vela (od 18.11.2026) | Eksperymentalna | bez BPM, 11,19 błysku/s | każdy błysk (krok = okres pulsara, `tempoFloor: 160`) | strój z wielokrotności 11,19 Hz | muzyka eksperymentalna, data music | Ryoji Ikeda (data.matrix), opis autora |
-| Krab (od 18.11.2026) | Eksperymentalna | bez bitu, siatka 111,1 BPM | iskra co 4. obrót | strój z wielokrotności 29,6 Hz | fourth world, muzyka eksperymentalna | Jon Hassell, Nils Petter Molvær |
+| Krab (od 18.11.2026) | Eksperymentalna | bez bitu, siatka 111,1 BPM | iskra co 4. obrót | strój z wielokrotności 29,5 Hz | fourth world, muzyka eksperymentalna | Jon Hassell, Nils Petter Molvær |
 | B2255+58 (od 17.11.2026, wcześniej J0437) | Liquid | 162,9 BPM | każdy błysk | D | liquid drum and bass, jungle | LTJ Bukem (łamany bit, melodyczne tło, wyraźny, melodyczny bas), Calibre |
 | B1706−16 (od 19.11.2026) | Hip-hop | 91,9 BPM | każdy błysk (ćwierćnuta) | D, stała | boom bap, lo-fi hip-hop | J Dilla (swing), A Tribe Called Quest (wibrafon), lo-fi beats |
 | B1508+55 (od 19.11.2026) | Trip-hop | 81,1 BPM | każdy błysk (ćwierćnuta) | D, stała, zawsze molowa | trip-hop, Bristol | Massive Attack, Tricky (cechy stylu, bez kopiowania) |

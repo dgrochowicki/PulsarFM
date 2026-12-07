@@ -625,13 +625,13 @@ const GENRES = {
   },
 
   // Krab, próba (autor, 18.11.2026): hipnotyczne pady w tle, niski terkot pulsara, melodia na trąbce. Wzór: Jon Hassell, Nils Petter Molvær.
-  // Bez perkusji. Terkot to sam pulsar: wąskie impulsy 29,6 na sekundę, na granicy słyszalności. Wszystkie wysokości to wielokrotności
+  // Bez perkusji. Terkot to sam pulsar: wąskie impulsy 29,5 na sekundę, na granicy słyszalności. Wszystkie wysokości to wielokrotności
   // częstotliwości Kraba, więc trąbka i pady grają trochę „obok” naszych nut. Trąbka z próbek (autor: syntetyczna brzmiała jak syntezator).
   crab: {
     label: "Experimental", level: -1.5, pulseBurst: true, flashes: true, scales: ["dorian", "phrygian"],
     how: (psr) => `No drums. Every fourth turn of the pulsar is a high electric spark, ${fmt(1 / psr.P / 4, 1)} a second, circling slowly around you. Soft, detuned pads drift far behind it and breathe once every ${fmt(psr.P * 256, 1)} seconds, the spin slowed down 256 times. A muted trumpet plays the melody written by the solar wind, in long notes with echo. Every pitch is a whole multiple of the spin.`,
     make(B) {
-      const F = 1 / psr.P; // 29,6 Hz
+      const F = 1 / psr.P; // 29,5 Hz (dziś, z ATNF; wcześniej 29,6)
       const mood = () => (E.dark() ? "dark" : "bright");
       // Impuls jak w Veli (autor: terkot 30 razy na sekundę „pierdział”), ale wyżej i rzadziej: iskra co 4. obrót (7,4 na sekundę),
       // akcent co 4. iskrę, a stereo krąży powoli wokół środka z By zamiast skakać lewo-prawo. Prędkość wiatru: jasność iskry.

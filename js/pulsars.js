@@ -26,9 +26,11 @@ const PULSARS = [
   // każdy błysk to stopa. dev: tylko pod ?dev. Dane z ATNF 2.6.1 (P0, odległość z paralaksy, wiek, VTRANS, odkryty 1978).
   { id: "B0919", genre: "indus", name: "PSR B0919+06", short: "B0919+06", P: 0.430632, ra: 9.3706, dec: 6.64,
     dist: 1.1, desc: "A pulsar near the celestial equator, about 3,600 light years away, moving through the Galaxy at some 460 km/s. Found in 1978, it is known for a strange habit: every so often its pulses arrive a little early for a few seconds, then slide back into place." },
-  { id: "Vela", genre: "vela", name: "Vela Pulsar", short: "Vela", P: 0.089328, ra: 8.589, dec: -45.18,
+  // Vela i Krab zwalniają szybko, więc okres przeliczony na grudzień 2026 z ATNF 2.6.1 (F0, F1, F2 z epoki pomiaru; bez glitchy):
+  // Vela F0 11,19465 Hz w 2000 r. → dziś 11,1814 Hz; Krab F0 29,94692 Hz w 1991 r. → dziś 29,532 Hz (wcześniej 0,03374 s z pamięci).
+  { id: "Vela", genre: "vela", name: "Vela Pulsar", short: "Vela", P: 0.089435, ra: 8.589, dec: -45.18,
     dist: 0.28, desc: "Born in a supernova about 11,000 years ago, it sits inside the Vela supernova remnant. It is the brightest pulsar in gamma rays and famous for its glitches: every few years it suddenly spins a little faster." },
-  { id: "Crab", genre: "crab", name: "Crab Pulsar", short: "Crab", P: 0.03374, ra: 5.576, dec: 22.01,
+  { id: "Crab", genre: "crab", name: "Crab Pulsar", short: "Crab", P: 0.033862, ra: 5.576, dec: 22.01,
     dist: 2.0, desc: "The heart of the Crab Nebula, left by a supernova that Chinese astronomers recorded in 1054. It shines from radio waves to gamma rays and powers the glow of the whole nebula." },
   // Liquid przeniesiony z J0437 (autor, 17.11.2026): wolne pulsary grają zwykłe gatunki, szybkie dostaną muzykę eksperymentalną.
   // Sam błyska 162,9 razy na minutę, bez mnożenia (autor: 81 BPM to hip-hop, nie liquid).
@@ -41,12 +43,12 @@ const PULSARS = [
   { id: "B1508", genre: "triphop", name: "PSR B1508+55", short: "B1508+55", P: 0.739682, ra: 15.157, dec: 55.53,
     dist: 2.1, desc: "So far north that it never sets over Europe. It races through the Galaxy at nearly 1,000 km/s, one of the fastest-moving stars known. It turns 81 times a minute and is about 2.3 million years old." },
   // Downtempo (autor, 19.11.2026): 63,6 błysku na minutę, każdy błysk to ćwierćnuta. Okres i odległość z ATNF 2.6.0 (zapytanie z 19.11.2026).
-  { id: "B0031", genre: "downtempo", name: "PSR B0031−07", short: "B0031−07", P: 0.94295, ra: 0.574, dec: -7.35,
+  { id: "B0031", genre: "downtempo", name: "PSR B0031−07", short: "B0031−07", P: 0.942951, ra: 0.5691, dec: -7.364, // sprawdzone w ATNF 2.6.1 (7.12.2026), wcześniej z pamięci
     dist: 1.03, desc: "A pulsar in Cetus, famous for switching off: it often falls silent for a while, and when it shines, its pulses drift across the beam in a few distinct patterns. It turns 64 times a minute." },
   // Na mapie zostaje, ale nie gra, dopóki nie ma swojej eksperymentalnej muzyki.
   { id: "J0437", genre: "orbit", name: "PSR J0437−4715", short: "J0437", P: 0.005757452, ra: 4.621, dec: -47.25, orbit: { pb: 5.7410459, t0: 54530.1722 }, // orbita z ATNF: okres w dniach, T0 w MJD
     dist: 0.157, desc: "The nearest and brightest millisecond pulsar, spinning 174 times a second. It circles a white dwarf every 5.7 days and keeps time so precisely that astronomers use it to listen for gravitational waves." },
-  { id: "Ter5", genre: "terzan", name: "PSR J1748−2446ad", short: "Terzan 5", P: 0.00139595, ra: 17.810, dec: -24.77,
+  { id: "Ter5", genre: "terzan", name: "PSR J1748−2446ad", short: "Terzan 5", P: 0.00139595, ra: 17.8013, dec: -24.779,
     dist: 6.62, desc: "The fastest-spinning pulsar known: 716 turns a second. It lives in Terzan 5, a dense cluster of stars near the centre of our Galaxy, and circles a companion star every 26 hours." },
 ].filter((p) => !p.dev || new URLSearchParams(location.search).has("dev")); // nowe stacje najpierw tylko pod ?dev (autor, 6.12.2026)
 // Gdzie na orbicie jest teraz pulsar podwójny: 0–1 od periastronu, z prawdziwego czasu (MJD).
