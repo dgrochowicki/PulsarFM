@@ -426,7 +426,7 @@ const GENRES = {
       const ohat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.002, decay: 0.2, sustain: 0 } }), -21).connect(hf);
       const cf = new Tone.Filter({ type: "bandpass", frequency: 1500, Q: 1 });
       cf.connect(B.lim); cf.connect(B.rev);
-      const clap = vol(new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.003, decay: 0.15, sustain: 0 } }), -4).connect(cf);
+      const clap = vol(new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.003, decay: 0.15, sustain: 0 } }), -7).connect(cf); // −3 dB ze słuchu (autor, 7.12.2026: „werbel ciut za głośno, wcześniej był bardziej w tle, teraz mocno uderza”)
       // Akordy w echu (deepwarm2 pod ?dev, autor 7.12.2026: wrócić do „powtarzających się akordów” ze starego Deep): krótkie
       // akordy jak w dub techno, w nieregularnych miejscach (wzór losowany co frazę, gęstszy przy gęstym wietrze), całe w echu,
       // więc każdy wraca kilka razy i cichnie. Cieplej niż stare prostokąty: gruba piła przez ciemny filtr i wolny chorus.
