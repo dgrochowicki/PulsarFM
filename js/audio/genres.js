@@ -1507,9 +1507,9 @@ const GENRES = {
       // Bas: niski i łagodny, miękkie wejście i poślizg między nutami.
       const subSat = new Tone.Chebyshev(2).connect(B.lim);
       subSat.wet.value = 0.22;
-      const sub = vol(new Tone.Synth({ portamento: 0.07, oscillator: { type: "sine" }, envelope: { attack: 0.03, decay: 0.15, sustain: 0.85, release: 0.2 } }), -13).connect(subSat);
+      const sub = vol(new Tone.Synth({ portamento: 0.07, oscillator: { type: "sine" }, envelope: { attack: 0.03, decay: 0.15, sustain: 0.85, release: 0.2 } }), -13.5).connect(subSat); // −0,5 dB ze słuchu (autor, 7.12.2026: bas „po chwili może być męczący”)
       // Ciepły bas nad sinusem: gruba piła przez filtr, który przy każdej nucie lekko się otwiera (jak w liquidowych liniach basu).
-      const warm = vol(new Tone.MonoSynth({ portamento: 0.07, oscillator: { type: "fatsawtooth", count: 2, spread: 12 }, filter: { type: "lowpass", rolloff: -24, Q: 1.5 }, envelope: { attack: 0.02, decay: 0.3, sustain: 0.6, release: 0.2 }, filterEnvelope: { attack: 0.03, decay: 0.35, sustain: 0.3, release: 0.3, baseFrequency: 110, octaves: 1.7 } }), -20).connect(subSat);
+      const warm = vol(new Tone.MonoSynth({ portamento: 0.07, oscillator: { type: "fatsawtooth", count: 2, spread: 12 }, filter: { type: "lowpass", rolloff: -24, Q: 1.5 }, envelope: { attack: 0.02, decay: 0.3, sustain: 0.6, release: 0.2 }, filterEnvelope: { attack: 0.03, decay: 0.35, sustain: 0.3, release: 0.3, baseFrequency: 110, octaves: 1.7 } }), -20.5).connect(subSat); // −0,5 dB ze słuchu, jak wyżej
       // Tło melodyczne: to samo miękkie brzmienie co chór, wolno idzie po dźwiękach akordu.
       const strHp = new Tone.Filter({ type: "highpass", frequency: 150 });
       strHp.connect(pumped(B.rev, 0.6)); strHp.connect(pumped(B.lim, 0.6));
