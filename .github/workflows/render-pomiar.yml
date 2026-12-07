@@ -1,0 +1,35 @@
+# Pomiar czasu liczenia samego dźwięku przy różnych długościach (7.12.2026: godzina dźwięku nie skończyła się w 5 h).
+# Liczy tylko dźwięk (bez obrazu), równolegle 2, 4, 8 i 16 minut; czas każdego etapu w adnotacji przebiegu.
+# Rusza po wysłaniu gałęzi techno, gdy zmienił się sam ten plik albo tools/render.mjs.
+name: Render – pomiar dźwięku
+on:
+  push:
+    branches: [techno]
+    paths: ["tools/render.mjs", ".github/workflows/render-pomiar.yml"]
+  workflow_dispatch:
+jobs:
+  pomiar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        min: [2, 4, 8, 16]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright i Google Chrome
+        run: |
+          npm i --no-save playwright
+          google-chrome --version || npx playwright install --with-deps chrome
+      - name: Dźwięk ${{ matrix.min }} min
+        run: |
+          set -o pipefail
+          /usr/bin/time -v node tools/render.mjs --psr B2106 --min ${{ matrix.min }} --audio-only --name pomiar 2> czas.txt | tee out.txt
+          code=$?
+          grep -E "etapy|dźwięk:" out.txt | while IFS= read -r l; do echo "::notice title=${{ matrix.min }} min::$l"; done
+          echo "::notice title=${{ matrix.min }} min pamięć::$(grep -E 'Maximum resident|Elapsed' czas.txt | tr '\n' ' ')"
+          tail -5 czas.txt
+          exit $code

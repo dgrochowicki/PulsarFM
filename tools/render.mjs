@@ -272,7 +272,14 @@ audio = await page.evaluate(async ([dur, mute, lufs, tl, seed]) => {
   for (const [key, name, node] of layerEntries()) if (mute.includes(name)) node.output.volume.value = -Infinity;
   Tone.Transport.start(0);
   const t0 = performance.now();
-  const buf = (await ctx.render()).get();
+  // ctx.render() rozbity na etapy z pomiarem czasu (godzina dźwięku nie skończyła się w 5 h, 7.12.2026: szukamy, co rośnie
+  // szybciej niż długość): zegar Tone (planowanie nut takt po takcie) i właściwe liczenie dźwięku przez przeglądarkę.
+  await ctx.workletsAreReady();
+  await ctx._renderClock(true);
+  const t1 = performance.now();
+  const buf = new Tone.ToneAudioBuffer(await ctx._context.startRendering()).get();
+  const t2 = performance.now();
+  window.__phases = { clock: (t1 - t0) / 1000, native: (t2 - t1) / 1000, vis: document.visibilityState };
   window.__rec = false; Date.now = realNow; vis.flare = realFlare;
   // Obraz zaczyna od pierwszej minuty (po liczeniu dźwięku w target została ostatnia).
   if (tl) { const r0 = tl[30], v0 = { wind: r0.wind, dens: r0.dens, bz: r0.bz, by: r0.by, kp: r0.kp }; Object.assign(target, v0, { xray: r0.xray ?? null }); Object.assign(cur, v0); }
@@ -296,7 +303,7 @@ audio = await page.evaluate(async ([dur, mute, lufs, tl, seed]) => {
     pcm[2 * i] = l * 32767; pcm[2 * i + 1] = r * 32767;
   }
   window.__pcm = new Uint8Array(pcm.buffer);
-  return { fed: window.__fed, bytes: window.__pcm.length, secs: (performance.now() - t0) / 1000, events: window.__events.length, peak, loud };
+  return { fed: window.__fed, bytes: window.__pcm.length, secs: (performance.now() - t0) / 1000, events: window.__events.length, peak, loud, phases: { ...window.__phases, post: (performance.now() - t2) / 1000 } };
 
   // Głośność wg ITU-R BS.1770 (LUFS): filtr K (półka + górnoprzepustowy, współczynniki dla 48 kHz), bloki 400 ms co 100 ms, bramki −70 i −10 LU.
   function loudness(L, R) {
@@ -337,6 +344,7 @@ audio = await page.evaluate(async ([dur, mute, lufs, tl, seed]) => {
   }
 }, [DUR, MUTE, LUFS, TL, SEED]);
 }
+if (audio) log(`etapy dźwięku: zegar Tone ${audio.phases.clock.toFixed(1)} s, liczenie przeglądarki ${audio.phases.native.toFixed(1)} s, po liczeniu ${audio.phases.post.toFixed(1)} s (strona: ${audio.phases.vis})`);
 if (audio) log(`dźwięk: ${audio.secs.toFixed(1)} s liczenia, szczyt ${(20 * Math.log10(audio.peak || 1e-9)).toFixed(1)} dBFS, głośność ${audio.loud.before.toFixed(1)}${audio.loud.after != null ? " → " + audio.loud.after.toFixed(1) : ""} LUFS, ${audio.events} zdarzeń obrazu, ${audio.fed} pomiarów NOAA`);
 
 async function pull(name, total) {
