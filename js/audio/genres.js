@@ -125,14 +125,16 @@ const GENRES = {
       const vib = new Tone.Vibrato(5.2, 0.05);
       vib.fan(f1, f2, f3);
       const choir = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 4, spread: 26 }, envelope: { attack: 1.2, decay: 0.5, sustain: 0.8, release: 3 } }), -21).connect(vib);
-      const timp = vol(sampler({ "A#1": "ch-kociol-As1", "C#2": "ch-kociol-Cs2", E2: "ch-kociol-E2", "F#2": "ch-kociol-Fs2" }, 1.2), -12);
+      // Kocioł z syntezy jak w starym Chorale (autor, 7.12.2026: kocioł z próbki za wysoki, stary „mocny, niższy i lepiej pasował”).
+      // −16 zamiast −17: level stacji niższy o 2 dB, a proporcje z pomiaru mają zostać.
+      const timp = vol(new Tone.MembraneSynth({ pitchDecay: 0.08, octaves: 2, envelope: { attack: 0.002, decay: 0.8, sustain: 0, release: 0.5 } }), -16);
       timp.connect(B.rev); timp.connect(B.lim);
       const prog = [0, 3, 4, 0, 5, 3, 1, 4];
       const melody = new Motif(8, [7, 12], 0.85);
       let k = 0, lastTop = 7;
       return {
         mix: { Melodia: choir, Akordy: organ, Bas: pedal, Stopa: timp },
-        nodes: [orgCh, orgDry, organ, pedSat, pedal, vHp, vCh, f1, f2, f3g, f3, vib, choir, timp], tun: [choir],
+        nodes: [orgCh, orgDry, organ, pedSat, pedal, vHp, vCh, f1, f2, f3g, f3, vib, choir, timp], tun: [choir, timp],
         step(t, s, bar) {
           const br = E.bright();
           f1.frequency.rampTo(map(br, 0, 1, 600, 820), 2); f2.frequency.rampTo(map(br, 0, 1, 1000, 1300), 2);
@@ -153,7 +155,7 @@ const GENRES = {
           k++;
           if (k % 8 === 0) melody.mutate(0.9);
         },
-        pulse(t) { if (timp.loaded) timp.triggerAttackRelease(E.n(0, -2), 1.2, t, 0.62 + Math.random() * 0.13); },
+        pulse(t) { timp.triggerAttackRelease(E.n(0, -2), "8n", t, 0.7); },
       };
     },
   },
