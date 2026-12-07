@@ -62,25 +62,28 @@ const GENRES = {
   // Drone w nowej jakości (7.12.2026, pod ?dev na J2144): te same warstwy; tło przez wolny chorus i z cichym trzecim tonem
   // (nona w jasnej skali, kwinta w mrocznej), bit nasycony (D1 słychać też na małych głośnikach), dzwon też w pogłosie,
   // szum wiatru wolno krąży w stereo.
+  // Warstwy z pomiaru 7.12.2026 do proporcji starego Drone (chorus zjadał ok. 3 dB tła, krążenie w stereo 6 dB szumu,
+  // pogłos dodał dzwonowi 3 dB): Tło 1 −1, Tło 2 +3, Szum +6, Melodia −3,5 dB względem pierwszej wersji.
   drone2: {
-    label: "Drone", level: 2.5, pulseRole: "Stopa", scales: ["lydian", "phrygian"],
+    label: "Drone", level: 4, // z pomiaru 7.12.2026 (przy 2,5: −3,5 dB pod medianą)
+     pulseRole: "Stopa", scales: ["lydian", "phrygian"],
     make(B) {
       const f = new Tone.Filter(300, "lowpass", -24);
       const fCh = new Tone.Chorus(0.3, 4, 0.5).start();
       f.connect(fCh); fCh.connect(B.rev);
       const lfo = new Tone.LFO(0.03, 150, 700).connect(f.frequency).start();
-      const o1 = vol(new Tone.FatOscillator(nn(E.m(0, -2)), "sawtooth", 18), -29).connect(f).start();
-      const o2 = vol(new Tone.FatOscillator(nn(E.m(4, -2)), "sine", 10), -25).connect(f).start(); // tło o 3 dB ciszej (autor, 16.11.2026)
-      const o3 = vol(new Tone.FatOscillator(nn(E.m(8, -2)), "sine", 14), -31).connect(f).start(); // trzeci ton: nona (w mrocznej kwinta)
+      const o1 = vol(new Tone.FatOscillator(nn(E.m(0, -2)), "sawtooth", 18), -28).connect(f).start();
+      const o2 = vol(new Tone.FatOscillator(nn(E.m(4, -2)), "sine", 10), -22).connect(f).start(); // tło o 3 dB ciszej (autor, 16.11.2026)
+      const o3 = vol(new Tone.FatOscillator(nn(E.m(8, -2)), "sine", 14), -32.5).connect(f).start(); // trzeci ton: nona (w mrocznej kwinta)
       const nPan = new Tone.AutoPanner({ frequency: 0.04, depth: 0.6 }).connect(B.rev).start();
       const nf = new Tone.Filter({ frequency: 600, type: "bandpass", Q: 2 }).connect(nPan);
-      const noise = vol(new Tone.Noise("pink"), -33).connect(nf).start();
+      const noise = vol(new Tone.Noise("pink"), -27).connect(nf).start();
       // Głęboki, długo ciągnący się bit na każdy błysk zamiast gongu (autor, 16.11.2026): uderzenie w D1 opada przez kilka sekund.
       const boom = vol(new Tone.MembraneSynth({ pitchDecay: 0.6, octaves: 2.5, oscillator: { type: "sine" }, envelope: { attack: 0.004, decay: 7, sustain: 0, release: 2 } }), -13); // ciszej o 3 dB (autor, 16.11.2026)
       const boomSat = new Tone.Chebyshev(2).connect(B.lim);
       boomSat.wet.value = 0.3;
       boom.connect(boomSat); boom.connect(B.rev);
-      const bell = vol(new Tone.FMSynth({ harmonicity: 5.07, modulationIndex: 8, envelope: { attack: 0.001, decay: 5, sustain: 0, release: 5 } }), -23).connect(B.side(B.delay)); // melodia o 3 dB głośniej (autor, 16.11.2026)
+      const bell = vol(new Tone.FMSynth({ harmonicity: 5.07, modulationIndex: 8, envelope: { attack: 0.001, decay: 5, sustain: 0, release: 5 } }), -26.5).connect(B.side(B.delay)); // melodia o 3 dB głośniej (autor, 16.11.2026)
       const bellRev = new Tone.Gain(0.5).connect(B.side(B.rev));
       bell.connect(bellRev);
       // Szepty tam, gdzie tło przycicha (autor, 17.11.2026): krótkie kawałki prawdziwego szeptu (CC0), część od tyłu,
