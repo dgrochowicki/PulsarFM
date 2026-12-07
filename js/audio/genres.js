@@ -65,7 +65,7 @@ const GENRES = {
   // Warstwy z pomiaru 7.12.2026 do proporcji starego Drone (chorus zjadał ok. 3 dB tła, krążenie w stereo 6 dB szumu,
   // pogłos dodał dzwonowi 3 dB): Tło 1 −1, Tło 2 +3, Szum +6, Melodia −3,5 dB względem pierwszej wersji.
   drone2: {
-    label: "Drone", level: 4, // z pomiaru 7.12.2026 (przy 2,5: −3,5 dB pod medianą)
+    label: "Drone", level: 6, // z pomiaru 7.12.2026 (2,5 → 4 → 6)
      pulseRole: "Stopa", scales: ["lydian", "phrygian"],
     make(B) {
       const f = new Tone.Filter(300, "lowpass", -24);
