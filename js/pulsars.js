@@ -14,7 +14,7 @@ const PULSARS = [
   // Dane z ATNF 2.9.0: P z F0, położenie i odległość z paralaksy (dgb+19).
   // Folktronica (B0823+26) i Space rock (B2224+65) zdjęte z mapy 6.12.2026 (autor: „to się nie nadaje”); kod gatunków folk i space
   // zostaje w GENRES nieużywany, opisy na kartę w historii gita.
-  { id: "B0626", genre: "techno", name: "PSR B0626+24", short: "B0626+24", P: 0.476623, ra: 6.4849, dec: 24.26,
+  { id: "B0626", genre: "techno", devGenre: "minimal", name: "PSR B0626+24", short: "B0626+24", P: 0.476623, ra: 6.4849, dec: 24.26,
     dist: 2.9, desc: "A pulsar in Gemini, a few degrees from Geminga. It turns 126 times a minute, the tempo of a techno track, and is about 3.8 million years old, judging by how slowly its spin winds down." },
   { id: "B0727", genre: "deepwarm", // od 7.12.2026 ciepła wersja dla wszystkich (autor: „brzmi pięknie”); stary Deep w GENRES.deep
     name: "PSR B0727−18", short: "B0727−18", P: 0.510176, ra: 7.4923, dec: -18.61,
