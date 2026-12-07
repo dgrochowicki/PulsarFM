@@ -9,7 +9,7 @@ const PULSARS = [
   { id: "B1919", genre: "choral2", // od 7.12.2026 nowa jakość dla wszystkich (autor: „chorale są ok, puszczamy”); stary w GENRES.choral
     name: "PSR B1919+21", short: "B1919+21", P: 1.337302, ra: 19.362, dec: 21.88,
     dist: 0.3, desc: "The first pulsar ever found. Jocelyn Bell Burnell spotted its pulses in 1967 at Cambridge; they were so regular that it was nicknamed LGM-1, for “little green men”. A plot of its pulses became the cover of Joy Division’s Unknown Pleasures." },
-  { id: "J2144", genre: "drone", name: "PSR J2144−3933", short: "J2144", P: 8.509827, ra: 21.737, dec: -39.57,
+  { id: "J2144", genre: "drone", devGenre: "drone2", name: "PSR J2144−3933", short: "J2144", P: 8.509827, ra: 21.737, dec: -39.57,
     dist: 0.16, desc: "One of the slowest radio pulsars known: it turns once every 8.5 seconds. By theory a neutron star this slow should have stopped shining in radio waves long ago, yet it still does." },
   // Techno i Deep od 3.12.2026 (autor: 1:1, błysk to puls i tempo): pulsary, które same błyskają w tempie gatunku.
   // Wcześniej grały je Geminga (253/min) i B0950+08 (237/min) z dzieleniem przez 2; czekają na coś innego (CLAUDE.md).

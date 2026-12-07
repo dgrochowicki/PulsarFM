@@ -59,6 +59,76 @@ const GENRES = {
     },
   },
 
+  // Drone w nowej jakości (7.12.2026, pod ?dev na J2144): te same warstwy; tło przez wolny chorus i z cichym trzecim tonem
+  // (nona w jasnej skali, kwinta w mrocznej), bit nasycony (D1 słychać też na małych głośnikach), dzwon też w pogłosie,
+  // szum wiatru wolno krąży w stereo.
+  drone2: {
+    label: "Drone", level: 2.5, pulseRole: "Stopa", scales: ["lydian", "phrygian"],
+    make(B) {
+      const f = new Tone.Filter(300, "lowpass", -24);
+      const fCh = new Tone.Chorus(0.3, 4, 0.5).start();
+      f.connect(fCh); fCh.connect(B.rev);
+      const lfo = new Tone.LFO(0.03, 150, 700).connect(f.frequency).start();
+      const o1 = vol(new Tone.FatOscillator(nn(E.m(0, -2)), "sawtooth", 18), -29).connect(f).start();
+      const o2 = vol(new Tone.FatOscillator(nn(E.m(4, -2)), "sine", 10), -25).connect(f).start(); // tło o 3 dB ciszej (autor, 16.11.2026)
+      const o3 = vol(new Tone.FatOscillator(nn(E.m(8, -2)), "sine", 14), -31).connect(f).start(); // trzeci ton: nona (w mrocznej kwinta)
+      const nPan = new Tone.AutoPanner({ frequency: 0.04, depth: 0.6 }).connect(B.rev).start();
+      const nf = new Tone.Filter({ frequency: 600, type: "bandpass", Q: 2 }).connect(nPan);
+      const noise = vol(new Tone.Noise("pink"), -33).connect(nf).start();
+      // Głęboki, długo ciągnący się bit na każdy błysk zamiast gongu (autor, 16.11.2026): uderzenie w D1 opada przez kilka sekund.
+      const boom = vol(new Tone.MembraneSynth({ pitchDecay: 0.6, octaves: 2.5, oscillator: { type: "sine" }, envelope: { attack: 0.004, decay: 7, sustain: 0, release: 2 } }), -13); // ciszej o 3 dB (autor, 16.11.2026)
+      const boomSat = new Tone.Chebyshev(2).connect(B.lim);
+      boomSat.wet.value = 0.3;
+      boom.connect(boomSat); boom.connect(B.rev);
+      const bell = vol(new Tone.FMSynth({ harmonicity: 5.07, modulationIndex: 8, envelope: { attack: 0.001, decay: 5, sustain: 0, release: 5 } }), -23).connect(B.side(B.delay)); // melodia o 3 dB głośniej (autor, 16.11.2026)
+      const bellRev = new Tone.Gain(0.5).connect(B.side(B.rev));
+      bell.connect(bellRev);
+      // Szepty tam, gdzie tło przycicha (autor, 17.11.2026): krótkie kawałki prawdziwego szeptu (CC0), część od tyłu,
+      // obniżone, każdy w innym miejscu stereo, prawie cały w pogłosie, więc słów nie słychać.
+      // Dołek to druga, odwrócona fala tej samej częstotliwości co filtr tła; czytamy ją co krok.
+      const wBus = new Tone.Volume(-26), wHi = new Tone.Filter(350, "highpass").connect(wBus); // szepty jeszcze ciszej (autor, 17.11.2026)
+      wBus.connect(B.rev); wBus.connect(B.delay);
+      const whispers = [false, false, false, true, true, true].map((reverse) => {
+        // Każdy głos z własnym filtrem pasmowym: inne „gardło” przy każdym kawałku, mniej powtarzalnie.
+        const pan = new Tone.Panner(0).connect(wHi), bp = new Tone.Filter({ type: "bandpass", frequency: 1500, Q: 1.2 }).connect(pan);
+        return { pan, bp, pl: new Tone.Player({ url: "audio/szept.m4a", reverse, fadeIn: 0.06, fadeOut: 0.12 }).connect(bp) };
+      });
+      const dip = new Tone.LFO(0.03, 1, 0).start(), dipRead = new Tone.Waveform(32);
+      dip.connect(dipRead);
+      let wk = 0;
+      const motif = new Motif(8, [7, 14], 0.6);
+      return {
+        mix: { Melodia: bell, "Tło 1": o1, "Tło 2": o2, "Tło 3": o3, Szum: noise, Stopa: boom, Szepty: { output: wBus } },
+        nodes: [f, fCh, lfo, o1, o2, o3, nPan, nf, noise, boomSat, boom, bell, bellRev, wBus, wHi, ...whispers.flatMap((w) => [w.pan, w.bp, w.pl]), dip, dipRead], tun: [o1, o2, o3, boom, bell],
+        step(t, s, bar) {
+          if (s === 0 && bar % 8 === 0) {
+            const second = E.dark() ? 2 : 4;
+            o1.frequency.rampTo(Tone.Frequency(E.n(0, -2)).toFrequency(), 6, t);
+            o2.frequency.rampTo(Tone.Frequency(E.n(second, -2)).toFrequency(), 6, t);
+            o3.frequency.rampTo(Tone.Frequency(E.n(E.dark() ? 4 : 8, -2)).toFrequency(), 6, t);
+            E.chord([E.n(0, -1), E.n(second, -1), E.n(4, 0)], t);
+          }
+          nf.frequency.rampTo(map(E.bright(), 0, 1, 250, 2200), 2);
+          const mel = windMelody(), mi = (bar % 8) * 2 + (s >> 3); // jedna nuta melodii na półnutę
+          if (mel ? s % 8 === 0 && mel[mi] != null : s % 4 === 0 && chance(0.03 + E.busy() * 0.08)) { const n = E.n(mel ? 7 + mel[mi] : motif.at(bar * 4 + s / 4), 0); bell.triggerAttackRelease(n, "2n", t, 0.5); E.note(n, t); if (mel) E.mel(mi, t, n); }
+          if (s === 0 && bar % 4 === 3) motif.mutate(0.6);
+          // Im głębszy dołek tła, tym częściej szept; poza dołkiem cisza.
+          const deep = Math.max(0, dipRead.getValue()[0]) ** 2;
+          const w = whispers[wk % whispers.length];
+          if (w.pl.loaded && chance(deep * 0.2)) {
+            wk++;
+            const len = w.pl.buffer.duration, dur = 0.18 + Math.random() * 0.3;
+            w.pl.playbackRate = 0.6 + Math.random() * 0.35;
+            w.bp.frequency.setValueAtTime(600 * 5 ** Math.random(), t);
+            w.pan.pan.setValueAtTime(Math.random() * 1.6 - 0.8, t);
+            w.pl.start(t, Math.random() * Math.max(0, len - dur), dur);
+          }
+        },
+        pulse(t) { boom.triggerAttackRelease(E.n(0, -3), 7, t, 0.9); },
+      };
+    },
+  },
+
   // B1919+21: chorał. Organy i chór, akord co uderzenie pulsara, melodia w sopranie.
   choral: {
     label: "Chorale", level: 4.5, pulseRole: "Stopa", scales: ["major", "aeolian"],
@@ -387,7 +457,7 @@ const GENRES = {
   // Deep house: akordy jak pianino elektryczne (FM) na „i” z długim ogonem w pogłosie, miękkie tło, bas na „i”, hi-hat z lekkim
   // swingiem, otwarty hi-hat między stopami, cichy klaps; melodia z wiatru miękkim, krótkim dźwiękiem z echem.
   // Deep house z akordami w echu (7.12.2026, pod ?dev na B0727): ten sam gatunek plus warstwa „Akordy w echu”.
-  deepwarm2: { label: "Deep house", level: -3, pulseRole: "Stopa", thin: true, scales: ["dorian", "aeolian"], make(B) { return GENRES.deepwarm.make(B, true); } },
+  deepwarm2: { label: "Deep house", level: -3.5, pulseRole: "Stopa", thin: true, scales: ["dorian", "aeolian"], make(B) { return GENRES.deepwarm.make(B, true); } },
 
   deepwarm: {
     label: "Deep house", level: -3, pulseRole: "Stopa", thin: true, scales: ["dorian", "aeolian"], // nazwa: autor, 7.12.2026 („teraz brzmi jak house”)
@@ -434,7 +504,7 @@ const GENRES = {
       const dubF = dub ? new Tone.Filter({ type: "lowpass", frequency: 1300, Q: 1.5, rolloff: -24 }) : null;
       const dubCh = dub ? new Tone.Chorus(0.5, 2.5, 0.3).start() : null;
       if (dub) { dubF.connect(dubCh); dubCh.connect(pumped(B.delay, 0.5)); dubCh.connect(pumped(B.lim, 0.5)); dubCh.connect(B.rev); }
-      const dubStab = dub ? vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 2, spread: 14 }, envelope: { attack: 0.003, decay: 0.1, sustain: 0, release: 0.08 } }), -24).connect(dubF) : null;
+      const dubStab = dub ? vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 2, spread: 14 }, envelope: { attack: 0.003, decay: 0.1, sustain: 0, release: 0.08 } }), -17).connect(dubF) : null; // z pomiaru 7.12.2026: przy −24 było −20 względem stopy, cel ok. −13
       let dubR = dub ? rhythm(16, 0.18, [3]) : null;
       const prog = [0, 5, 3, 4];
       const leadMotif = new Motif(16, [0, 7], 0.4);
