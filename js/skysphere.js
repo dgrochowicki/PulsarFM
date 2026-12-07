@@ -128,7 +128,9 @@ function sphereDraw() {
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   // Gwiazdozbiory i gwiazdy (pod horyzontem gasną).
   const g = sctx; g.clearRect(0, 0, W, H);
-  const zk = clamp(75 / cam.fov, 0.75, 2), hide = SPH.hz > 0.5, far = Math.cos(Math.min(170, cam.fov) * RAD);
+  // Na komputerze (szeroki kąt, duży ekran) gwiazdy większe i najsłabsze nie znikają (autor, 7.12.2026: na telefonie niebo
+  // wyglądało na gęstsze; przy 110° kropki malały o 25% i ginęły na dużym ekranie).
+  const wide = sphWide(), zk = wide ? clamp(100 / cam.fov, 1, 2) : clamp(75 / cam.fov, 0.75, 2), rMin = wide ? 0.55 : 0.35 * zk, hide = SPH.hz > 0.5, far = Math.cos(Math.min(170, cam.fov) * RAD);
   g.strokeStyle = "rgba(215,220,235,0.13)"; g.lineWidth = 0.8; g.beginPath();
   for (const l of SPH.lines) { let prev = null; for (const v of l) { const p = P(v); if (p && prev) { g.moveTo(prev[0], prev[1]); g.lineTo(p[0], p[1]); } prev = p; } }
   g.stroke();
@@ -137,7 +139,7 @@ function sphereDraw() {
     for (const st of SPH.stars) {
       if (st.mag < m0 || st.mag >= m1 || sphDot(st.v, B.f) < far || (hide && sphDot(st.v, Z) < -0.01)) continue;
       const p = P(st.v); if (!p || p[0] < -4 || p[0] > W + 4 || p[1] < -4 || p[1] > H + 4) continue;
-      const r = Math.max(0.35, (6.2 - st.mag) * 0.36) * zk; g.moveTo(p[0] + r, p[1]); g.arc(p[0], p[1], r, 0, 6.283);
+      const r = Math.max(rMin, (6.2 - st.mag) * 0.36 * zk); g.moveTo(p[0] + r, p[1]); g.arc(p[0], p[1], r, 0, 6.283);
     }
     g.fillStyle = `rgba(232,236,246,${Math.min(0.9, 0.22 + (6.5 - b + 1.5) * 0.126)})`; g.fill();
   }

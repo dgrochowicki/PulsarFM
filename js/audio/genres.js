@@ -65,7 +65,7 @@ const GENRES = {
   // Warstwy z pomiaru 7.12.2026 do proporcji starego Drone (chorus zjadał ok. 3 dB tła, krążenie w stereo 6 dB szumu,
   // pogłos dodał dzwonowi 3 dB): Tło 1 −1, Tło 2 +3, Szum +6, Melodia −3,5 dB względem pierwszej wersji.
   drone2: {
-    label: "Drone", level: 6, // z pomiaru 7.12.2026 (2,5 → 4 → 6)
+    label: "Drone", level: 7, // z pomiaru 7.12.2026 (2,5 → 4 → 6 → 7)
      pulseRole: "Stopa", scales: ["lydian", "phrygian"],
     make(B) {
       const f = new Tone.Filter(300, "lowpass", -24);
@@ -1266,6 +1266,96 @@ const GENRES = {
     },
   },
 
+
+  // B2255+58 (od 17.11.2026, wcześniej J0437): 162,9 błysku na minutę, każdy błysk to uderzenie, tempo liquid drum and bass. Szybki rytm pod wolnym chórem i szkłem.
+  // Liquid w nowej jakości (7.12.2026, pod ?dev na B2255): te same instrumenty i rytm; chór z noną, przez wolny chorus
+  // i trochę wprost (nie tylko w pogłosie), akordy i tło pompują pod stopą i werblem, bas nasycony, szkło też w echu,
+  // hi-hat i shaker z losową siłą.
+  glass2: {
+    label: "Liquid drum and bass", level: -7, melShift: 5, thin: true, tempoFloor: 100, pulseBurst: true, scales: ["lydian", "aeolian"],
+    make(B) {
+      const pumps = [];
+      const pumped = (dest, depth) => { const g = new Tone.Gain(1).connect(dest); pumps.push([g, depth]); return g; };
+      const duck = (t, k = 1) => { for (const [g, depth] of pumps) { const d = 1 - (1 - depth) * k; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(d, t); g.gain.linearRampToValueAtTime(1, t + 0.25); } };
+      const vf = new Tone.Filter({ frequency: 900, type: "bandpass", Q: 0.8 });
+      const vCh = new Tone.Chorus(0.6, 3.5, 0.45).start();
+      vf.connect(vCh); vCh.connect(pumped(B.rev, 0.55)); vCh.connect(pumped(B.lim, 0.55));
+      const choir = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsine", count: 4, spread: 25 }, envelope: { attack: 3, decay: 1, sustain: 0.8, release: 6 } }), -23).connect(vf);
+      const vib = new Tone.Vibrato(5.5, 0.06).connect(B.rev);
+      const glassEcho = new Tone.Gain(0.35).connect(B.side(B.delay));
+      // Kilka głosów: nuta melodii wybrzmiewa, zamiast urywać się na następnej.
+      const glass = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "sine" }, envelope: { attack: 0.03, decay: 3, sustain: 0, release: 3 } }), -22).connect(B.side(vib));
+      glass.connect(glassEcho);
+      // Perkusja z prawdziwych próbek. Dwa pliki pod różnymi nutami: uderzenia nie są identyczne, a wysokość się nie zmienia.
+      const kick = vol(sampler({ C2: "dnb-stopa" }, 0.1), -13).connect(B.lim);
+      const snare = vol(sampler({ C3: "dnb-werbel-1", D3: "dnb-werbel-2" }, 0.1), -17);
+      snare.connect(B.lim); snare.connect(B.rev);
+      const ghost = vol(sampler({ C3: "dnb-ghost" }, 0.05), -18).connect(B.lim);
+      const hat = vol(sampler({ C3: "dnb-hat-1", D3: "dnb-hat-2" }, 0.03), -25).connect(B.lim);
+      const ohat = vol(sampler({ C3: "dnb-ohat" }, 0.1), -24).connect(B.lim);
+      const shaker = vol(sampler({ C3: "dnb-shaker" }, 0.03), -26).connect(B.lim);
+      // Bas: niski i łagodny, miękkie wejście i poślizg między nutami.
+      const subSat = new Tone.Chebyshev(2).connect(B.lim);
+      subSat.wet.value = 0.22;
+      const sub = vol(new Tone.Synth({ portamento: 0.07, oscillator: { type: "custom", partials: [1, 0.12] }, envelope: { attack: 0.035, decay: 0.15, sustain: 0.85, release: 0.2 } }), -11).connect(subSat);
+      // Tło melodyczne: to samo miękkie brzmienie co chór, wolno idzie po dźwiękach akordu.
+      const pad2 = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsine", count: 3, spread: 18 }, envelope: { attack: 0.5, decay: 1, sustain: 0.5, release: 3 } }), -25).connect(vf);
+      const motif = new Motif(16, [5, 12], 0.4);
+      // Stopa prosta i cicha, łamie się werbel: co drugi takt mocne uderzenie spóźnia się o ósemkę, a między nimi grają ciche. Pozycje to szesnastki.
+      const BREAK = [{ kick: [0, 10], snare: [4, 12], ghost: [7, 9, 15] }, { kick: [0, 10], snare: [4, 14], ghost: [7, 9, 12, 15] }];
+      // Bas na dwa takty: buum buum bum bum bum buum, pozycja w szesnastkach i długość.
+      const BASS = [[0, 6], [6, 6], [12, 2], [14, 2], [16, 2], [20, 8]];
+      const padTones = [4, 6, 7, 9, 7, 6];
+      const prog = [0, 3, 5, 4];
+      let chordDeg = prog[0];
+      const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
+      return {
+        mix: { Melodia: glass, Akordy: choir, "Tło": pad2, Bas: sub, Stopa: kick, Werbel: snare, "Werbel cichy": ghost, "Hi-hat": hat, "Otwarty hi-hat": ohat, Shaker: shaker },
+        nodes: [vf, vCh, choir, pad2, vib, glassEcho, glass, kick, snare, ghost, hat, ohat, shaker, subSat, sub, ...pumps.map(([g]) => g)], tun: [choir, pad2, glass, sub],
+        step(t, s, bar) {
+          vf.frequency.rampTo(map(E.bright(), 0, 1, 600, 1600), 2, t);
+          // Impuls pulsara nie gra ciągle: krótki błysk co 4 takty.
+          if (M.kind === "tone" && s === 0 && bar % 4 === 0) { A.starVol.volume.setValueAtTime(-30, t); A.starVol.volume.linearRampToValueAtTime(-80, t + 0.3); }
+          // Akord co 8 taktów, około 11 s: pod szybkim rytmem chór ma płynąć wolno.
+          if (s === 0 && bar % 8 === 0) {
+            const part = (bar / 8) % 4;
+            chordDeg = windChord(part) ?? prog[part];
+            const notes = [...chordDegs(chordDeg, 4).map((x) => E.n(x, -1)), E.n(chordDeg + 8, -1)]; // z noną
+            choir.releaseAll(t); choir.triggerAttack(notes, t, 0.5); E.chord(notes, t);
+          }
+          // Co 32 takty dwa takty samego chóru i melodii.
+          if (bar % 32 < 30) {
+            if (s === 0) Tone.Draw.schedule(() => vis.beat(), t);
+            const br = BREAK[bar % 2];
+            if (br.kick.includes(s)) { fire(kick, "C2", t, 1); duck(t); }
+            if (br.snare.includes(s)) { fire(snare, bar % 4 === 3 ? "D3" : "C3", t, 0.9); duck(t, 0.6); }
+            if (br.ghost.includes(s) || (E.busy() > 0.3 && s === 13)) fire(ghost, "C3", t, 0.5 + Math.random() * 0.3);
+            if (s % 2 === 0 && s !== 14) fire(hat, s % 4 ? "D3" : "C3", t, (s % 4 ? 0.72 : 0.5) + Math.random() * 0.15);
+            if (s === 14) fire(ohat, "C3", t, 0.7);
+            if (s % 2 === 1) fire(shaker, "C3", t, 0.35 + E.busy() * 0.4 + Math.random() * 0.1);
+            // Wysokości basu pisze wiatr, pierwsza nuta to zawsze podstawa akordu. Co drugi raz ostatnia nuta jest dłuższa.
+            const pos = (bar % 2) * 16 + s, nb = BASS.findIndex(([at]) => at === pos);
+            if (nb >= 0) {
+              const w = windDegrees(0, 4), last = nb === BASS.length - 1;
+              const deg = chordDeg + (nb === 0 || !w ? [0, 0, 2, 4, 2, 0][nb] : [0, 2, 4, 6, 7][w[nb * 2]]); // tylko dźwięki akordu, żeby bas nie gryzł się z melodią
+              sub.triggerAttackRelease(E.n(deg, -3), (BASS[nb][1] + (last && bar % 4 === 3 ? 3 : 0)) * Tone.Time("16n").toSeconds(), t, nb < 2 || last ? 0.9 : 0.75);
+            }
+          }
+          if (s === 0 && bar % 2 === 0) pad2.triggerAttackRelease(E.n(chordDeg + padTones[(bar / 2) % padTones.length], 0), 2.5, t, 0.5);
+          // Melodia ćwierćnutami, fraza na 4 takty: jeden pomiar wiatru na ćwierćnutę.
+          if (s % 4 === 0) {
+            const i = (bar % 4) * 4 + (s >> 2), mel = windMelody(), d = mel ? (mel[i] != null ? 5 + mel[i] : null) : motif.at(i);
+            if (d != null) {
+              const n = E.n(d, 0);
+              glass.triggerAttackRelease(n, "2n", t, 0.5 + Math.min(windChange(i) / 12, 1) * 0.3);
+              E.note(n, t); if (mel) E.mel(i, t, n);
+            }
+          }
+          if (s === 0 && bar % 4 === 3) motif.mutate(0.5);
+        },
+      };
+    },
+  },
   // B1706−16 (od 19.11.2026): 91,9 błysku na minutę, każdy błysk to ćwierćnuta, tempo hip-hopu bez mnożenia. Boom bap w stylu lo-fi:
   // perkusja z próbek ze swingiem, głęboki bas 808, akordy na pianinie przez filtr i falowanie taśmy, melodia z wiatru na wibrafonie, trzaski płyty.
   hiphop: {
