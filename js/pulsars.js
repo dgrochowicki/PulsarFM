@@ -39,7 +39,8 @@ const PULSARS = [
     dist: 2.0, desc: "The heart of the Crab Nebula, left by a supernova that Chinese astronomers recorded in 1054. It shines from radio waves to gamma rays and powers the glow of the whole nebula." },
   // Liquid przeniesiony z J0437 (autor, 17.11.2026): wolne pulsary grają zwykłe gatunki, szybkie dostaną muzykę eksperymentalną.
   // Sam błyska 162,9 razy na minutę, bez mnożenia (autor: 81 BPM to hip-hop, nie liquid).
-  { id: "B2255", genre: "glass", devGenre: "glass2", name: "PSR B2255+58", short: "B2255+58", P: 0.368246, ra: 22.966, dec: 59.15,
+  { id: "B2255", genre: "glass2", // od 7.12.2026 nowa jakość dla wszystkich (autor: „jest spoko”); stary w GENRES.glass
+    name: "PSR B2255+58", short: "B2255+58", P: 0.368246, ra: 22.966, dec: 59.15,
     dist: 3.0, desc: "A pulsar in Cepheus, so far north that it never sets over Europe. Found in 1972, it is about a million years old." },
   // Hip-hop (autor, 19.11.2026): 91,9 błysku na minutę, każdy błysk to ćwierćnuta, bez mnożenia. Dane z ATNF 2.6.0.
   { id: "B1706", genre: "hiphop", name: "PSR B1706−16", short: "B1706−16", P: 0.653061, ra: 17.157, dec: -16.68,

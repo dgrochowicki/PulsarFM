@@ -30,7 +30,7 @@ const NOTE = {
   B0919: ["częściowo (miks z pomiaru)", "industrialne, metaliczne perkusjonalia"],
   Vela: ["nie", "eksperymentalna, Ryoji Ikeda"],
   Crab: ["nie", "eksperymentalna, trąbka z tłumikiem"],
-  B2255: ["nie", "liquid drum and bass"],
+  B2255: ["tak (7.12)", "liquid drum and bass; chór z noną i chorusem, pompowanie"],
   B1706: ["próbki", "boom bap lo-fi z próbek VCSL"],
   B1508: ["próbki", "smyczki i klawesyn"],
   B0031: ["próbki", "kalimba, flet, kongi"],
