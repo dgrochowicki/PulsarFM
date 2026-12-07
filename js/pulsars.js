@@ -16,7 +16,7 @@ const PULSARS = [
   // zostaje w GENRES nieużywany, opisy na kartę w historii gita.
   { id: "B0626", genre: "techno", name: "PSR B0626+24", short: "B0626+24", P: 0.476623, ra: 6.4849, dec: 24.26,
     dist: 2.9, desc: "A pulsar in Gemini, a few degrees from Geminga. It turns 126 times a minute, the tempo of a techno track, and is about 3.8 million years old, judging by how slowly its spin winds down." },
-  { id: "B0727", genre: "deep", name: "PSR B0727−18", short: "B0727−18", P: 0.510176, ra: 7.4923, dec: -18.61,
+  { id: "B0727", genre: "deep", devGenre: "deepwarm", name: "PSR B0727−18", short: "B0727−18", P: 0.510176, ra: 7.4923, dec: -18.61,
     dist: 2.0, desc: "A pulsar about ten degrees east of Sirius, low in the winter sky over Europe. It turns 118 times a minute and is young for a pulsar, about 430,000 years old. Its distance was measured directly, from the tiny shift of its position as the Earth goes round the Sun." },
   // Hipnotyczne techno (autor, 6.12.2026, wzór: nagranie z Instagrama „Altinbas, Cirkle – Time in Motion”): 144,6 błysku na minutę,
   // każdy błysk to stopa. dev: tylko pod ?dev, dopóki autor nie przyjmie brzmienia. Dane z ATNF 2.6.1 (P0, DIST, AGE, odkryty 1973).
@@ -50,7 +50,9 @@ const PULSARS = [
     dist: 0.157, desc: "The nearest and brightest millisecond pulsar, spinning 174 times a second. It circles a white dwarf every 5.7 days and keeps time so precisely that astronomers use it to listen for gravitational waves." },
   { id: "Ter5", genre: "terzan", name: "PSR J1748−2446ad", short: "Terzan 5", P: 0.00139595, ra: 17.8013, dec: -24.779,
     dist: 6.62, desc: "The fastest-spinning pulsar known: 716 turns a second. It lives in Terzan 5, a dense cluster of stars near the centre of our Galaxy, and circles a companion star every 26 hours." },
-].filter((p) => !p.dev || new URLSearchParams(location.search).has("dev")); // nowe stacje najpierw tylko pod ?dev (autor, 6.12.2026)
+].filter((p) => !p.dev || new URLSearchParams(location.search).has("dev")) // nowe stacje najpierw tylko pod ?dev (autor, 6.12.2026)
+  // Nowa wersja brzmienia istniejącej stacji (devGenre) gra tylko pod ?dev, bez ?dev stara: porównanie w dwóch kartach (7.12.2026).
+  .map((p) => (p.devGenre && new URLSearchParams(location.search).has("dev") ? { ...p, genre: p.devGenre } : p));
 // Gdzie na orbicie jest teraz pulsar podwójny: 0–1 od periastronu, z prawdziwego czasu (MJD).
 const orbitPhase = (o) => (((Date.now() / 864e5 + 40587 - o.t0) / o.pb) % 1 + 1) % 1;
 const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];

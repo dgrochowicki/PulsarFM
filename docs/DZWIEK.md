@@ -154,3 +154,18 @@ Zmiany są celowo wygładzane, więc przy spokojnym Słońcu są subtelne. Żeby
 - Instrumenty „akustyczne” (organy, chór, pozytywka) brzmią syntetycznie, bo syntezą trudno je udać. Rozwiązanie: `Tone.Sampler` z darmowymi samplami (np. chór, celesta). Jedyny wyjątek od zasady „bez nagrań”, do decyzji autora.
 - Zmiany z danych mogłyby być słyszalne wyraźniej: przejście przy zmianie nastroju, „podmuch” przy skoku prędkości wiatru, zmiana instrumentu prowadzącego przy wysokim Kp.
 - Alternatywa: model AI Lyria RealTime jako tło (opis w `CLAUDE.md`, sekcja „Później”).
+
+## Deep, wersja ciepła (`deepwarm`, pod ?dev na B0727, 7.12.2026)
+
+Do porównania ze starym Deep (bez `?dev`). Wzór: przykład autora (Zven – Laguna): ok. 120 BPM, energia poniżej 150 Hz, ciepłe zgodne akordy w molu.
+
+| Warstwa | Instrument |
+|---|---|
+| Stopa | okrągła membrana, długi niski sub, na każdy błysk |
+| Bas | sinus z lekkim nasyceniem (Chebyshev), na „i” między stopami, czasem kwinta |
+| Akordy | pianino elektryczne z FM (PolySynth FMSynth, harmonicity 1), akord bez prymy (tercja, kwinta, septyma, nona), chorus, filtr 1,8 kHz, pogłos; na „i” 2. i 4. ćwierćnuty, przy gęstszym wietrze więcej |
+| Tło | pad z trójkątów, filtr 900 Hz, wolne wejście |
+| Melodia | trójkąt, krótki, z echem, filtr jaśnieje z prędkością wiatru; krok wiatru = ósemka |
+| Hi-hat, Otwarty hi-hat, Klaps | szum; hi-hat szesnastkami z lekkim swingiem, otwarty między stopami, klaps cicho na 2 i 4 |
+
+Skale: dorycka (jasno), eolska (Bz na południe; zamiast frygijskiej, żeby zostało ciepło). Akordy, tło i bas pompują pod stopą.

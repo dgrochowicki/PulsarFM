@@ -257,12 +257,12 @@ await devPage.addInitScript(() => localStorage.setItem("pfm.seen", "1"));
 await devPage.goto("http://localhost:4174/?dev");
 await devPage.click("#modeBtn");
 const devTools = await devPage.isVisible("[data-mode=storm]") && await devPage.isVisible("#flare");
-// Nowe stacje (pole dev w js/pulsars.js) są tylko pod ?dev i tam grają.
+// Nowe stacje i nowe wersje brzmienia (pola dev i devGenre w js/pulsars.js) są tylko pod ?dev i tam grają.
 const devOnly = await devPage.evaluate(async () => {
-  const p = PULSARS.find((x) => x.dev);
+  const p = PULSARS.find((x) => x.dev || x.devGenre);
   if (!p) return { none: true };
   selectPulsar(p); await initAudio(); await Tone.loaded();
-  return { id: p.id, layers: layerEntries().length, ok: layerEntries().every(([, , n]) => n.output && n.output.volume) };
+  return { id: p.id, genre: p.genre, layers: layerEntries().length, ok: layerEntries().every(([, , n]) => n.output && n.output.volume) };
 });
 const devHidden = await page.evaluate(() => !PULSARS.some((p) => p.dev));
 check(devHidden && (devOnly.none || devOnly.ok), `nowe stacje tylko pod ?dev: ${JSON.stringify(devOnly)}, ukryte bez ?dev: ${devHidden}`);

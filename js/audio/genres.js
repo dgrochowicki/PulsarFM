@@ -251,6 +251,88 @@ const GENRES = {
     make(B) { return GENRES.techno.make(B, true); },
   },
 
+  // Deep, wersja ciepła (autor, 7.12.2026: „chcę zobaczyć tę zmianę, może będzie lepsza”): na B0727 tylko pod ?dev (devGenre
+  // w js/pulsars.js), bez ?dev gra stary Deep, więc da się porównać w dwóch kartach. Kierunek z przykładu autora (Zven – Laguna,
+  // nagranie z 6.12.2026; cechy, bez kopiowania): ok. 120 BPM, prawie cała energia poniżej 150 Hz (okrągła stopa i sub),
+  // nad tym ciepłe, zgodne akordy w molu (septymy i nony, bez dysonansów), środek ciężkości barwy ok. 650 Hz, równa głośność.
+  // Deep house: akordy jak pianino elektryczne (FM) na „i” z długim ogonem w pogłosie, miękkie tło, bas na „i”, hi-hat z lekkim
+  // swingiem, otwarty hi-hat między stopami, cichy klaps; melodia z wiatru miękkim, krótkim dźwiękiem z echem.
+  deepwarm: {
+    label: "Deep", level: 0, pulseRole: "Stopa", thin: true, scales: ["dorian", "aeolian"],
+    make(B) {
+      const pumps = [];
+      const pumped = (dest, depth) => { const g = new Tone.Gain(1).connect(dest); pumps.push([g, depth]); return g; };
+      // Stopa: okrągła i długa, niski sub; to ona i bas niosą prawie całą energię.
+      // decay + release krótsze niż odstęp błysków (0,51 s), inaczej Tone 14 rzuca „Start time must be strictly greater…”.
+      const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.06, octaves: 5, envelope: { attack: 0.002, decay: 0.42, sustain: 0, release: 0.04 } }), -3).connect(B.lim);
+      // Bas: sinus z odrobiną nasycenia (słychać go na małych głośnikach), na „i” między stopami, czasem kwinta.
+      const bassSat = new Tone.Chebyshev(2).connect(pumped(B.lim, 0.35));
+      bassSat.wet.value = 0.2;
+      const bass = vol(new Tone.MonoSynth({ oscillator: { type: "sine" }, filter: { type: "lowpass", frequency: 300 }, envelope: { attack: 0.01, decay: 0.25, sustain: 0.6, release: 0.12 }, filterEnvelope: { baseFrequency: 300, octaves: 0 } }), -6).connect(bassSat);
+      // Akordy: pianino elektryczne z FM (miękki atak, dzwoniący ogon), przez chorus i filtr; septymy i nony bez prymy.
+      const chF = new Tone.Filter({ type: "lowpass", frequency: 1800, rolloff: -12 });
+      const chorus = new Tone.Chorus(0.6, 3, 0.4).start();
+      chF.connect(chorus); chorus.connect(pumped(B.lim, 0.5)); chorus.connect(pumped(B.rev, 0.5));
+      const keys = vol(new Tone.PolySynth(Tone.FMSynth, { harmonicity: 1, modulationIndex: 2.2, oscillator: { type: "sine" }, modulation: { type: "sine" }, envelope: { attack: 0.004, decay: 1.4, sustain: 0.25, release: 0.9 }, modulationEnvelope: { attack: 0.002, decay: 0.35, sustain: 0.1, release: 0.5 } }), -16).connect(chF);
+      // Tło: ciepły, ciemny pad z trójkątów, wolno wchodzi, lekko pompuje.
+      const padF = new Tone.Filter({ type: "lowpass", frequency: 900, rolloff: -24 });
+      padF.connect(pumped(B.rev, 0.4)); padF.connect(pumped(B.lim, 0.4));
+      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fattriangle", count: 3, spread: 25 }, envelope: { attack: 1.6, decay: 0.5, sustain: 0.8, release: 2.5 } }), -26).connect(padF);
+      // Melodia: krótki, miękki dźwięk (trójkąt) z echem, w głosie z By.
+      const melF = new Tone.Filter({ type: "lowpass", frequency: 2600 });
+      melF.connect(B.side(B.lim)); melF.connect(B.side(B.delay));
+      const melody = vol(new Tone.Synth({ oscillator: { type: "triangle" }, envelope: { attack: 0.004, decay: 0.3, sustain: 0.1, release: 0.3 } }), -15).connect(melF);
+      // Perkusja: hi-hat szesnastkami z lekkim swingiem, otwarty między stopami, klaps cicho na 2 i 4 w pogłosie.
+      const hf = new Tone.Filter(7500, "highpass").connect(B.lim);
+      const hat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.03, sustain: 0 } }), -22).connect(hf);
+      const ohat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.002, decay: 0.2, sustain: 0 } }), -21).connect(hf);
+      const cf = new Tone.Filter({ type: "bandpass", frequency: 1500, Q: 1 });
+      cf.connect(B.lim); cf.connect(B.rev);
+      const clap = vol(new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.003, decay: 0.15, sustain: 0 } }), -14).connect(cf);
+      const prog = [0, 5, 3, 4];
+      const leadMotif = new Motif(16, [0, 7], 0.4);
+      let chordDeg = 0, voicing = [], keysAt = [2, 10];
+      return {
+        mix: { Melodia: melody, Akordy: keys, "Tło": pad, Bas: bass, Stopa: kick, Klaps: clap, "Hi-hat": hat, "Otwarty hi-hat": ohat },
+        nodes: [kick, bassSat, bass, chF, chorus, keys, padF, pad, melF, melody, hf, hat, ohat, cf, clap, ...pumps.map(([g]) => g)],
+        tun: [kick, bass, keys, pad, melody],
+        step(t, s, bar) {
+          if (s === 0 && bar % 4 === 0) {
+            const part = (bar / 4) % 4;
+            chordDeg = windChord(part) ?? prog[part];
+            // Akord bez prymy (tercja, kwinta, septyma, nona), oktawę niżej: ciepło i miękko, prymę gra bas.
+            voicing = chordDegs(chordDeg, 5).slice(1).map((x) => E.n(x, -1));
+            pad.releaseAll(t); pad.triggerAttack(chordDegs(chordDeg, 3).map((x) => E.n(x, -1)), t + 0.02, 0.6);
+            E.chord(voicing, t);
+            // Rytm akordów na nową frazę: zawsze na „i” drugiej i czwartej ćwierćnuty, przy gęstszym wietrze więcej.
+            keysAt = E.busy() > 0.35 ? [2, 7, 10, 14] : E.busy() > 0.15 ? [2, 10, 13] : [2, 10];
+          }
+          if (s === 0) Tone.Draw.schedule(() => vis.beat(), t);
+          const six = Tone.Time("16n").toSeconds(), at = s % 2 ? t + six * 0.14 : t; // lekki swing
+          hat.triggerAttackRelease("32n", at, s % 2 ? 0.35 + Math.random() * 0.15 : 0.6);
+          if (s % 4 === 2) ohat.triggerAttackRelease("16n", t, 0.6);
+          if (s === 4 || s === 12) clap.triggerAttackRelease("16n", t, 0.7);
+          if (s % 4 === 2) bass.triggerAttackRelease(E.n(chordDeg + (s === 14 && bar % 2 ? 4 : 0), -2), "8n", t, 0.9);
+          if (keysAt.includes(s)) keys.triggerAttackRelease(voicing, s === keysAt[0] ? "4n" : "8n", t, s === keysAt[0] ? 0.55 : 0.4);
+          // Melodia jak w starym Deep: każdy pomiar wiatru to ósemka, fraza trwa dwa takty. Bez danych gra motyw.
+          const i = (bar % 2) * 8 + (s >> 1), mel = windMelody(), md = leadMotif.at(s);
+          if (mel ? s % 2 === 0 && mel[i] != null : md != null) {
+            melF.frequency.setValueAtTime(1600 + E.bright() * 2200, t);
+            const n = E.n(mel ? mel[i] : md, 0);
+            melody.triggerAttackRelease(n, "16n", t, mel ? 0.5 + Math.min(windChange(i) / 12, 1) * 0.35 : 0.6);
+            E.note(n, t); if (mel) E.mel(i, t, n);
+          }
+          if (s === 0 && bar % 4 === 0) leadMotif.mutate(0.5);
+        },
+        // Stopa na każdy błysk (1:1); akordy, tło i bas lekko przysiadają.
+        pulse(t) {
+          kick.triggerAttackRelease(E.n(0, -3), "8n", t, 1);
+          for (const [g, depth] of pumps) { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(depth, t); g.gain.linearRampToValueAtTime(1, t + 0.35); }
+        },
+      };
+    },
+  },
+
   // B2106+44 (autor, 6.12.2026, tylko pod ?dev): 144,6 błysku na minutę, każdy błysk to stopa, bez mnożenia. Hipnotyczne techno,
   // nastrój z nagrania autora (Altinbas, Cirkle – Time in Motion; cechy stylu, bez kopiowania): ciemno, moll, prawie cała energia
   // w basie 60–400 Hz, równo, bez dropów. Wersja 2 (autor po odsłuchu v1: „bardzo zachowawczo, brak mocy, ciemności, elektroniki,
