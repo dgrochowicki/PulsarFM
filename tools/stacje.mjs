@@ -22,7 +22,7 @@ for (const m of gsrc.matchAll(/\n  ([a-z0-9_]+): \{ label: "([^"]+)"/g)) label[m
 // Ręcznie: czy stacja ma już „nową jakość” (zasada z 7.12.2026 w CLAUDE.md) i krótka uwaga.
 const NOTE = {
   B0329: ["tak (7.12)", "domyślna stacja; harfa, kontrabas pizzicato, tło z barwą z wiatru"],
-  B1919: ["pod ?dev (7.12)", "pierwszy odkryty pulsar; chór i kotły z syntezy"],
+  B1919: ["tak (7.12)", "pierwszy odkryty pulsar; chór i kotły z syntezy"],
   J2144: ["nie", "najwolniejszy, bit co 8,5 s"],
   B0626: ["tak (7.12)", "organy z wiatru, szepty, płynące tło"],
   B0727: ["tak (7.12)", "pianino elektryczne FM, akordy w echu"],
