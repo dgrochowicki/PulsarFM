@@ -19,7 +19,7 @@ concurrency:
   group: render-${{ github.ref }}
   cancel-in-progress: false
 env:
-  CRF: "21"
+  CRF: "27" # 7.12.2026: przy 21 godzina miała 4,3 GB (autor: „strasznie długo będzie się ściągało”); +6 to ok. połowa, YouTube i tak przekodowuje
 jobs:
   dzwiek:
     runs-on: ubuntu-latest
