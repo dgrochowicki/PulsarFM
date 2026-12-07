@@ -131,7 +131,25 @@ document.addEventListener("keydown", (e) => {
   else if (sunOpen) toggleSun(false);
   else if ($("aboutPop").classList.contains("open")) toggleAbout(false);
   else if ($("infoPop").classList.contains("open")) toggleInfoPop(false);
-  else if (sheetOpen) closeSheet();
+  // Mapy Esc już nie zamyka (autor, 7.12.2026: „esc zmienia mapę na wizual, to specjalnie?”); do tego są M i V.
+});
+// Skróty klawiszowe (autor, 7.12.2026): spacja Play/Pauza, M mapa, V obraz, ← → styl obrazu, N następna stacja,
+// B poprzednia, S Shuffle, A Auto, D dane ze Słońca. Nie działają przy wciśniętym Cmd/Ctrl/Alt i w polach tekstowych.
+document.addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, stop = () => e.preventDefault();
+  if (k === " ") { stop(); $("play").onclick(); }
+  else if (k === "m") { if (!sheetOpen) openSheet(); }
+  else if (k === "v") { if (sheetOpen) closeSheet(); }
+  else if ((k === "ArrowRight" || k === "ArrowLeft") && !sheetOpen) {
+    stop(); const i = STYLE_LIST.findIndex(([x]) => x === vis.style), n = STYLE_LIST.length;
+    pickStyle(STYLE_LIST[(i + (k === "ArrowRight" ? 1 : n - 1)) % n][0]);
+  }
+  else if (k === "n") $("npNext").onclick();
+  else if (k === "b") $("npPrev").onclick();
+  else if (k === "s") setPlayMode(shuffleOn ? null : "shuffle");
+  else if (k === "a") setPlayMode(autoPulsar ? null : "auto");
+  else if (k === "d") setDataOn(!document.body.classList.contains("data-on"));
 });
 setInterval(refreshAutoPulsar, 60000);
 
