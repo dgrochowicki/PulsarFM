@@ -98,6 +98,65 @@ const GENRES = {
     },
   },
 
+  // Chorale w nowej jakości (7.12.2026, najpierw pod ?dev): te same role i ten sam przebieg akordów, ale prawdziwe
+  // organy piszczałkowe i kotły z VCSL (próbki ch-*), pedał organowy jako bas (nasycony), organy w wolnym chorusie
+  // i pogłosie, nona w I i IV stopniu, chór z syntezy przez trzy formanty samogłoski „a” zamiast jednego filtra.
+  choral2: {
+    label: "Chorale", level: 4.5, pulseRole: "Stopa", scales: ["major", "aeolian"],
+    make(B) {
+      const orgCh = new Tone.Chorus(0.5, 3, 0.25).start();
+      orgCh.connect(B.rev);
+      const orgDry = new Tone.Gain(0.45).connect(B.lim); // trochę wprost, żeby piszczałki nie tonęły w pogłosie
+      const organ = vol(sampler({ C3: "ch-organy-C3", "D#3": "ch-organy-Ds3", "F#3": "ch-organy-Fs3", A3: "ch-organy-A3", C4: "ch-organy-C4", "D#4": "ch-organy-Ds4", "F#4": "ch-organy-Fs4", A4: "ch-organy-A4", C5: "ch-organy-C5", "D#5": "ch-organy-Ds5", "F#5": "ch-organy-Fs5", A5: "ch-organy-A5", C6: "ch-organy-C6" }, 1.4), -24);
+      organ.connect(orgCh); organ.connect(orgDry);
+      const pedSat = new Tone.Chebyshev(2).connect(B.lim);
+      pedSat.wet.value = 0.25;
+      const pedal = vol(sampler({ C2: "ch-pedal-C2", "D#2": "ch-pedal-Ds2", "F#2": "ch-pedal-Fs2", A2: "ch-pedal-A2", C3: "ch-pedal-C3" }, 1.6), -20);
+      pedal.connect(pedSat); pedal.connect(B.rev);
+      // Chór: gruba piła przez trzy formanty „a” (700, 1150, 2700 Hz) i wolny chorus.
+      const vHp = new Tone.Filter({ type: "highpass", frequency: 180 });
+      const vCh = new Tone.Chorus(0.7, 3.5, 0.4).start();
+      vHp.connect(vCh); vCh.connect(B.side(B.rev));
+      const f1 = new Tone.Filter({ frequency: 700, type: "bandpass", Q: 3 }).connect(vHp);
+      const f2 = new Tone.Filter({ frequency: 1150, type: "bandpass", Q: 4 }).connect(vHp);
+      const f3g = new Tone.Gain(0.35).connect(vHp);
+      const f3 = new Tone.Filter({ frequency: 2700, type: "bandpass", Q: 5 }).connect(f3g);
+      const vib = new Tone.Vibrato(5.2, 0.05);
+      vib.fan(f1, f2, f3);
+      const choir = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 4, spread: 26 }, envelope: { attack: 1.2, decay: 0.5, sustain: 0.8, release: 3 } }), -16).connect(vib);
+      const timp = vol(sampler({ "A#1": "ch-kociol-As1", "C#2": "ch-kociol-Cs2", E2: "ch-kociol-E2", "F#2": "ch-kociol-Fs2" }, 1.2), -12);
+      timp.connect(B.rev); timp.connect(B.lim);
+      const prog = [0, 3, 4, 0, 5, 3, 1, 4];
+      const melody = new Motif(8, [7, 12], 0.85);
+      let k = 0, lastTop = 7;
+      return {
+        mix: { Melodia: choir, Akordy: organ, Bas: pedal, Stopa: timp },
+        nodes: [orgCh, orgDry, organ, pedSat, pedal, vHp, vCh, f1, f2, f3g, f3, vib, choir, timp], tun: [choir],
+        step(t, s, bar) {
+          const br = E.bright();
+          f1.frequency.rampTo(map(br, 0, 1, 600, 820), 2); f2.frequency.rampTo(map(br, 0, 1, 1000, 1300), 2);
+          if (s % 8 !== 0) return;
+          const deg = prog[k % prog.length];
+          const mel = windMelody(), own = mel && mel[k % 16];
+          const top = mel ? (own != null ? (lastTop = 7 + own) : lastTop) : melody.at(k);
+          const voices = [E.n(deg, -1), E.n(deg + 2, -1), E.n(deg + 4, -1)];
+          if (deg === 0 || deg === 3) voices.push(E.n(deg + 8, -1)); // nona w I i IV: jaśniej, jak u Pärta
+          const sop = E.m(top, -1), tones = [deg, deg + 2, deg + 4, deg + 7, deg + 9].map((d) => E.m(d, -1));
+          const snap = tones.reduce((a, b) => (Math.abs(b - sop) < Math.abs(a - sop) ? b : a));
+          const s0 = mel ? nn(sop) : nn(snap);
+          organ.releaseAll(t); if (organ.loaded) organ.triggerAttack([...voices, s0], t, 0.6);
+          pedal.releaseAll(t); if (pedal.loaded) pedal.triggerAttack(E.n(deg, -2), t, 0.7);
+          if (own != null) E.mel(k % 16, t, s0);
+          choir.releaseAll(t); choir.triggerAttack([E.n(deg + 2, -1), E.n(deg + 4, -1), s0], t, 0.4 + E.busy() * 0.3);
+          E.chord([E.n(deg, -2), ...voices, s0], t); E.note(s0, t);
+          k++;
+          if (k % 8 === 0) melody.mutate(0.9);
+        },
+        pulse(t) { if (timp.loaded) timp.triggerAttackRelease(E.n(0, -2), 1.2, t, 0.62 + Math.random() * 0.13); },
+      };
+    },
+  },
+
   // B0329+54: ambient z arpeggio, ale motywem zamiast losowych nut.
   ambient: {
     label: "Ambient", level: 1.5, melShift: 4, pulseRole: "Stopa", scales: ["lydian", "aeolian"],
