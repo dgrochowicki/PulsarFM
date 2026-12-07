@@ -34,7 +34,7 @@ const NOTE = {
   B1706: ["próbki", "boom bap lo-fi z próbek VCSL"],
   B1508: ["próbki", "smyczki i klawesyn"],
   B0031: ["próbki", "kalimba, flet, kongi"],
-  J0437: ["pod ?dev (7.12)", "ton pulsara jako oś, forma z orbity"],
+  J0437: ["tak (7.12)", "ton pulsara jako oś, forma z orbity"],
   Ter5: ["nie", "akord co 4096 obrotów"],
 };
 

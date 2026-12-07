@@ -81,7 +81,7 @@ for (const id of ["B0329", "B1919", "J2144", "B0626", "B0727", "Vela", "Crab", "
 }
 
 // Pulsar bez muzyki (gatunek `soon`) jest cicho, a po nim następny znowu gra.
-await page.evaluate(() => { const p = PULSARS.find((p) => p.id === "J0437"); p.genre = "soon"; selectPulsar(p); p.genre = "orbit"; });
+await page.evaluate(() => { const p = PULSARS.find((p) => p.id === "J0437"), g = p.genre; p.genre = "soon"; selectPulsar(p); p.genre = g; });
 await page.waitForTimeout(3000);
 const silentRms = await rms();
 await page.evaluate(() => selectPulsar(PULSARS.find((p) => p.id === "B0329")));
