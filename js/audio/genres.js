@@ -258,7 +258,7 @@ const GENRES = {
   // Deep house: akordy jak pianino elektryczne (FM) na „i” z długim ogonem w pogłosie, miękkie tło, bas na „i”, hi-hat z lekkim
   // swingiem, otwarty hi-hat między stopami, cichy klaps; melodia z wiatru miękkim, krótkim dźwiękiem z echem.
   deepwarm: {
-    label: "Deep house", level: -2.5, pulseRole: "Stopa", thin: true, scales: ["dorian", "aeolian"], // nazwa: autor, 7.12.2026 („teraz brzmi jak house”)
+    label: "Deep house", level: -3, pulseRole: "Stopa", thin: true, scales: ["dorian", "aeolian"], // nazwa: autor, 7.12.2026 („teraz brzmi jak house”)
     make(B) {
       // Miks z pomiaru warstw solo (LUFS względem stopy, 7.12.2026): bas −3, akordy −8, melodia −10, tło −12, otwarty hi-hat −12,
       // klaps −12, hi-hat −14 (pierwsza wersja: bas +6 nad stopą, klaps −22).
@@ -346,7 +346,7 @@ const GENRES = {
   // z chorusem (jak obrotowy głośnik) i pogłosem, tło szersze (chorus) bez błota w dole, hi-hat z lekkim swingiem i otwarty
   // między stopami; akordy tła z septymą. Miks z pomiaru warstw względem stopy.
   minimal: {
-    label: "Minimal techno", level: -2.5, pulseRole: "Stopa", thin: true, scales: ["dorian", "phrygian"],
+    label: "Minimal techno", level: -1.5, pulseRole: "Stopa", thin: true, scales: ["dorian", "phrygian"],
     make(B) {
       // Miks z pomiaru warstw solo (7.12.2026), względem stopy: bas −3, melodia −10, tło −13, otwarty hi-hat −13, klaps −12,
       // hi-hat −14, szepty ok. −20 (pojawiają się tylko przy zmianie wiatru, więc w LUFS wychodzą ciszej).
