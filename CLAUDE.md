@@ -86,6 +86,15 @@ Okresy, położenia i odległości wszystkich stacji sprawdzone z ATNF 2.6.1 (7.
 
 Pełny opis syntezy i instrumentów: `docs/DZWIEK.md` (aktualizować przy zmianach w `GENRES`). Muzyka to reguły, nie model AI: każdy gatunek w `GENRES` ma `make(B)` zwracające `{ nodes, tun, step(t, s, bar), pulse?(t) }`. Melodie to klasa `Motif` (fraza, która się powtarza i co kilka taktów mutuje), żeby było słychać melodię, a nie losowe nuty.
 
+**Zasada autora (7.12.2026): każda nowa stacja i każda przeróbka w jakości Deep house** (autor o nowym Deep house i Minimalu: „brzmi pięknie”, „mega lepiej”). Przy budowie gatunku od razu:
+1. miks z pomiaru warstw solo (`tests/loudness.mjs --layers`, `STACJA` w `loudness.yml`), proporcje względem stopy wg gatunku (np. house i techno: bas −3, akordy −8, melodia −10, tło, klaps i otwarty hi-hat ok. −12, hi-hat −14); po nim `level` stacji, zwykle dwie rundy;
+2. przestrzeń: chorus albo pogłos na akordach, tle i melodii, żeby nic nie było suche (chorus wolny, ok. 0,5–1 Hz; szybki faluje wysokością, „kaczkowo”);
+3. nasycenie basu (Chebyshev, przester), żeby był słyszalny na małych głośnikach;
+4. pełne akordy (septyma, nona; w house bez prymy, prymę gra bas), tło bez błota (górnoprzepustowy ok. 150 Hz);
+5. mniej maszynowo: lekki swing i losowa siła uderzeń w hi-hacie, pompowanie pod stopą;
+6. syntezatory z sustain 0 krótsze niż odstęp uderzeń (Tone 14 rzuca „Start time must be strictly greater…”).
+Przeróbka istniejącej stacji najpierw pod `?dev` (pole `devGenre` w `js/pulsars.js`), autor porównuje w dwóch kartach.
+
 **Zasada autora (3.11.2026): jedne dane, jedna melodia.** Nuty i pauzy melodii są wspólne dla wszystkich gatunków (`windMelody()`) i zmieniają się przy nowym pomiarze; styl należy do gatunku.
 
 **Zasada autora (3.11.2026): każdy pulsar to inna muzyka.** Gatunki mogą być podobne, ale zawsze coś musi być inne, poza tempem przede wszystkim instrumenty.

@@ -362,7 +362,8 @@ const GENRES = {
       const bass = vol(new Tone.MonoSynth({ oscillator: { type: "sine" }, filter: { type: "lowpass", frequency: 260 }, envelope: { attack: 0.005, decay: 0.25, sustain: 0.5, release: 0.12 }, filterEnvelope: { baseFrequency: 260, octaves: 0 } }), -12).connect(bassSat);
       // Organy: te same alikwoty co w starym, ale przez chorus (jak obrotowy głośnik), filtr z wiatrem, echo i pogłos.
       const melF = new Tone.Filter(3200, "lowpass");
-      const orgCh = new Tone.Chorus(5, 2, 0.35).start();
+      // Chorus wolny jak obrotowy głośnik na wolnym biegu (autor, 7.12.2026: przy 5 Hz melodia była „kaczkowa”).
+      const orgCh = new Tone.Chorus(0.8, 2.5, 0.3).start();
       melF.connect(orgCh); orgCh.connect(B.side(B.lim)); orgCh.connect(B.side(B.delay)); orgCh.connect(B.rev);
       const melody = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "custom", partials: [1, 0.7, 0.5, 0.25, 0.15, 0.1] }, envelope: { attack: 0.006, decay: 0.2, sustain: 0.15, release: 0.12 } }), -18).connect(melF);
       // Szepty jak w starym: szum przez wąski filtr, który w każdej sylabie stoi gdzie indziej.
