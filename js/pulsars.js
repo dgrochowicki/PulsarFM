@@ -51,7 +51,7 @@ const PULSARS = [
   { id: "B0031", genre: "downtempo", name: "PSR B0031−07", short: "B0031−07", P: 0.942951, ra: 0.5691, dec: -7.364, // sprawdzone w ATNF 2.6.1 (7.12.2026), wcześniej z pamięci
     dist: 1.03, desc: "A pulsar in Cetus, famous for switching off: it often falls silent for a while, and when it shines, its pulses drift across the beam in a few distinct patterns. It turns 64 times a minute." },
   // Na mapie zostaje, ale nie gra, dopóki nie ma swojej eksperymentalnej muzyki.
-  { id: "J0437", genre: "orbit", name: "PSR J0437−4715", short: "J0437", P: 0.005757452, ra: 4.621, dec: -47.25, orbit: { pb: 5.7410459, t0: 54530.1722 }, // orbita z ATNF: okres w dniach, T0 w MJD
+  { id: "J0437", genre: "orbit", devGenre: "orbit2", name: "PSR J0437−4715", short: "J0437", P: 0.005757452, ra: 4.621, dec: -47.25, orbit: { pb: 5.7410459, t0: 54530.1722 }, // orbita z ATNF: okres w dniach, T0 w MJD
     dist: 0.157, desc: "The nearest and brightest millisecond pulsar, spinning 174 times a second. It circles a white dwarf every 5.7 days and keeps time so precisely that astronomers use it to listen for gravitational waves." },
   { id: "Ter5", genre: "terzan", name: "PSR J1748−2446ad", short: "Terzan 5", P: 0.00139595, ra: 17.8013, dec: -24.779,
     dist: 6.62, desc: "The fastest-spinning pulsar known: 716 turns a second. It lives in Terzan 5, a dense cluster of stars near the centre of our Galaxy, and circles a companion star every 26 hours." },

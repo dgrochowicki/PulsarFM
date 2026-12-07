@@ -121,6 +121,7 @@ void main(){ vec2 p=gl_FragCoord.xy; float s=min(R.x,R.y)/560., k=mod(floor(T*12
   vec3 f=ink*(.93+.12*n(p/(60.*s))); f=mix(f,hot,clamp(hit*.55+pulse*.12,0.,.8)); f*=.95+.1*h(p*1.3+k);
   c=mix(c,f,i); c=mix(c,mix(f,paper*.5,i),inv); gl_FragColor=vec4(c,1.); }`;
 const LIFT = { drone: 0.45, deep: 0.35, deepwarm: 0.35 }; // ciemne farby rozjaśnione własnym jasnym kolorem
+for (const g of Object.keys(GENRES)) { const base = g.replace(/\d+$/, ""); if (LIFT[g] == null && LIFT[base] != null) LIFT[g] = LIFT[base]; } // nowe wersje jak stare
 const S = makeShader(FRAG, ["ga", "hit", "inv", "south", "pulse", "lift", "M", "G"]);
 if (S) {
   const { gl, U } = S;

@@ -273,6 +273,9 @@ const tracks = await devPage.evaluate(async () => {
   vis.style = "tracks"; drawTracks(0.03, 1);
   return { lanes: TRK.lanes.length, own, notes: i >= 0 ? TRK.lanes[i].notes.length : -1, listed: STYLE_LIST.some(([k]) => k === "tracks") };
 });
+// Każda stacja (także nowe wersje gatunków pod ?dev) ma własne kolory Marmuru, a nie zapasowe z Ambientu.
+const palettes = await devPage.evaluate(() => PULSARS.filter((p) => !MARBLE_PAL[p.genre]).map((p) => p.genre));
+check(!palettes.length, `kolory stacji: ${palettes.length ? "brak dla " + palettes.join(", ") : "wszystkie"}`);
 const tracksHidden = await page.evaluate(() => !STYLE_LIST.some(([k]) => k === "tracks"));
 check(tracks.lanes === tracks.own && tracks.notes === 1 && tracks.listed && tracksHidden, `ścieżki pod ?dev: ${JSON.stringify(tracks)}, ukryte bez ?dev: ${tracksHidden}`);
 const devHidden = await page.evaluate(() => !PULSARS.some((p) => p.dev));

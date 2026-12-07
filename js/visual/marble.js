@@ -13,6 +13,8 @@ const MARBLE_PAL = {
   space: ["#020308", "#0e1838", "#4a6aa8", "#f2c46a"], hypno: ["#050305", "#2c0b1e", "#b02a52", "#ffe8d8"], indus: ["#030303", "#1c1a18", "#8a8478", "#f0e6d0"],
   terzan: ["#04020c", "#2a0a48", "#9a2ad8", "#ff9ae0"], dub: ["#020a04", "#0c3a14", "#3aa048", "#e8f0a0"],
 };
+// Nowe wersje gatunków (choral2, drone2, glass2…) grają w kolorach starych (7.12.2026: Chorale i Drone dostały kolory Ambientu).
+for (const g of Object.keys(GENRES)) { const base = g.replace(/\d+$/, ""); if (!MARBLE_PAL[g] && MARBLE_PAL[base]) MARBLE_PAL[g] = MARBLE_PAL[base]; }
 const MARBLE_FRAG = `precision highp float;
 uniform vec2 R; uniform float T, beat, warp, dark, flare; uniform vec3 c0, c1, c2, c3;
 // Losowanie bez sin(): sin() z dużych liczb jest na części kart (i w Safari) niedokładne i rysuje pasy.
