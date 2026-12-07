@@ -1107,6 +1107,72 @@ const GENRES = {
     },
   },
 
+  // Krab w nowej jakości (7.12.2026, najpierw pod ?dev): te same role i proporcje co w starym, a do tego przestrzeń i dół.
+  // Tło przez wolny chorus, trochę wprost; trąbka dostaje cichy cień oktawę niżej (przesunięcie wysokości, znak rozpoznawczy
+  // Jona Hassella) i wolny chorus w echu; nowa warstwa Bas: niski ton 2 × F (59 Hz) przez nasycenie, narasta z każdym akordem
+  // i oddycha razem z tłem. Iskry z losową siłą.
+  crab2: {
+    label: "Experimental", level: -1.5, pulseBurst: true, flashes: true, scales: ["dorian", "phrygian"],
+    how: (psr) => `No drums. Every fourth turn of the pulsar is a high electric spark, ${fmt(1 / psr.P / 4, 1)} a second, circling slowly around you. Soft, detuned pads drift far behind it and breathe once every ${fmt(psr.P * 256, 1)} seconds, the spin slowed down 256 times, over a deep tone at twice the spin. A muted trumpet plays the melody written by the solar wind, in long notes with echo and a quiet shadow an octave below. Every pitch is a whole multiple of the spin.`,
+    make(B) {
+      const F = 1 / psr.P;
+      const mood = () => (E.dark() ? "dark" : "bright");
+      const zPan = new Tone.Panner(0).connect(B.lim);
+      const zf = new Tone.Filter({ frequency: 11000, type: "bandpass", Q: 1.5 }).connect(zPan);
+      const crush = new Tone.BitCrusher(4).connect(zf);
+      const zap = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.0003, decay: 0.004, sustain: 0 } }), 3).connect(crush);
+      let spark = 0;
+      // Tło: te same rozstrojone sinusy, przez wolny chorus, w pogłosie i trochę wprost.
+      const PADS = { bright: [[4, 6, 11, 15], [3, 7, 10, 14], [5, 8, 11, 13], [3, 6, 10, 13]], dark: [[4, 7, 13, 17], [3, 8, 11, 16], [5, 7, 12, 17], [3, 7, 11, 13]] };
+      const pOut = new Tone.Volume(-16).connect(B.rev);
+      const pDry = new Tone.Volume(-24).connect(B.lim); pOut.connect(pDry);
+      const pCh = new Tone.Chorus(0.5, 4, 0.5).start().connect(pOut);
+      const pf = new Tone.Filter({ frequency: 600, type: "lowpass", rolloff: -24 }).connect(pCh);
+      const breathe = new Tone.LFO(F / 256, 260, 950).connect(pf.frequency).start();
+      const pad = new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsine", count: 4, spread: 32 }, envelope: { attack: 5, decay: 2, sustain: 0.8, release: 8 } }).connect(pf);
+      // Bas: niski ton 2 × F, nasycony, żeby był słyszalny na małych głośnikach; narasta z akordem, oddycha z tłem.
+      const bassBus = new Tone.Volume(-15).connect(B.lim);
+      const bSat = new Tone.Chebyshev({ order: 2, wet: 0.5 }).connect(bassBus);
+      const bAmp = new Tone.Gain(1).connect(bSat);
+      new Tone.LFO(F / 256, 0.6, 1).connect(bAmp.gain).start();
+      const bass = new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 2.5, decay: 1, sustain: 0.8, release: 4 } }).connect(bAmp);
+      // Trąbka: te same próbki; echo przez wolny chorus, cichy cień oktawę niżej w pogłosie.
+      const echo = new Tone.FeedbackDelay({ delayTime: "4n.", feedback: 0.42, wet: 1 }).connect(B.rev);
+      const eCh = new Tone.Chorus(0.7, 3, 0.4).start().connect(echo);
+      const shadowV = new Tone.Volume(-11).connect(B.rev);
+      const shadow = new Tone.PitchShift({ pitch: -12, windowSize: 0.12 }).connect(shadowV);
+      const tpt = vol(sampler({ "A#3": "trabka-As3", C4: "trabka-C4", "D#4": "trabka-Ds4", "G#4": "trabka-Gs4", "A#4": "trabka-As4", D5: "trabka-D5", F5: "trabka-F5", A5: "trabka-A5" }, 0.9), -18);
+      tpt.connect(B.lim); tpt.connect(B.side(eCh)); tpt.connect(B.rev); tpt.connect(shadow);
+      const TPT = { bright: [8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 21, 22, 24], dark: [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 21, 22, 23] };
+      let fallback = 0;
+      const blow = (hz, dur, t) => { if (!tpt.loaded) return; tpt.triggerAttackRelease(hz, dur, t, 0.72 + Math.random() * 0.16); E.note(Tone.Frequency(hz).toNote(), t); };
+      return {
+        melHz: (d) => F * TPT[mood()][clamp(d + 3, 0, 13)],
+        mix: { Melodia: tpt, "Tło": { output: pOut }, Bas: { output: bassBus }, Impuls: zap },
+        nodes: [zPan, zf, crush, zap, pOut, pDry, pCh, pf, breathe, pad, bassBus, bSat, bAmp, bass, echo, eCh, shadowV, shadow, tpt], tun: [],
+        step(t, s, bar) {
+          const k = spark++;
+          zf.frequency.setValueAtTime(lerp(9000, 13000, E.bright()), t);
+          zPan.pan.setValueAtTime(clamp(byPan() + 0.6 * Math.sin(k * Math.PI / 16), -1, 1), t);
+          zap.triggerAttackRelease(0.004, t, (k % 4 ? 0.35 + Math.random() * 0.3 : 0.9 + Math.random() * 0.1));
+          if (s === 0 && bar % 4 === 0) {
+            const ch = PADS[mood()][(bar >> 2) % 4].slice(0, E.busy() > 0.5 ? 4 : 3).map((h) => F * h);
+            pad.releaseAll(t); pad.triggerAttack(ch, t + 0.05, 0.5); E.chord(ch.map((f) => Tone.Frequency(f).toNote()), t);
+            bass.triggerAttackRelease(F * 2, Tone.Time("1m").toSeconds() * 3.5, t + 0.05, 0.9);
+          }
+          if (s % 8 !== 0) return;
+          const mel = windMelody(), mi = (bar % 8) * 2 + (s >> 3);
+          let d = mel ? mel[mi] : null;
+          if (!mel && chance(0.35)) d = [2, 4, 3, 5, 1, 4][fallback++ % 6];
+          if (d == null) return;
+          const long = mel ? mel[(mi + 1) % 16] == null : chance(0.5);
+          if (mel) E.mel(mi, t, F * TPT[mood()][clamp(d + 3, 0, 13)]);
+          blow(F * TPT[mood()][clamp(d + 3, 0, 13)], long ? Tone.Time("1m").toSeconds() * 0.9 : Tone.Time("2n").toSeconds() * 0.85, t);
+        },
+      };
+    },
+  },
+
   // Krab, próba (autor, 18.11.2026): hipnotyczne pady w tle, niski terkot pulsara, melodia na trąbce. Wzór: Jon Hassell, Nils Petter Molvær.
   // Bez perkusji. Terkot to sam pulsar: wąskie impulsy 29,5 na sekundę, na granicy słyszalności. Wszystkie wysokości to wielokrotności
   // częstotliwości Kraba, więc trąbka i pady grają trochę „obok” naszych nut. Trąbka z próbek (autor: syntetyczna brzmiała jak syntezator).
