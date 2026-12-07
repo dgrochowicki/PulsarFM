@@ -1272,7 +1272,7 @@ const GENRES = {
   // i trochę wprost (nie tylko w pogłosie), akordy i tło pompują pod stopą i werblem, bas nasycony, szkło też w echu,
   // hi-hat i shaker z losową siłą.
   glass2: {
-    label: "Liquid drum and bass", level: -7, melShift: 5, thin: true, tempoFloor: 100, pulseBurst: true, scales: ["lydian", "aeolian"],
+    label: "Liquid drum and bass", level: -7.5, melShift: 5, thin: true, tempoFloor: 100, pulseBurst: true, scales: ["lydian", "aeolian"],
     make(B) {
       const pumps = [];
       const pumped = (dest, depth) => { const g = new Tone.Gain(1).connect(dest); pumps.push([g, depth]); return g; };
@@ -1280,7 +1280,7 @@ const GENRES = {
       const vf = new Tone.Filter({ frequency: 900, type: "bandpass", Q: 0.8 });
       const vCh = new Tone.Chorus(0.6, 3.5, 0.45).start();
       vf.connect(vCh); vCh.connect(pumped(B.rev, 0.55)); vCh.connect(pumped(B.lim, 0.55));
-      const choir = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsine", count: 4, spread: 25 }, envelope: { attack: 3, decay: 1, sustain: 0.8, release: 6 } }), -23).connect(vf);
+      const choir = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsine", count: 4, spread: 25 }, envelope: { attack: 3, decay: 1, sustain: 0.8, release: 6 } }), -27.5).connect(vf); // z pomiaru 7.12.2026: przy −23 akordy wyszły −7,5 względem stopy (stary −16), cel ok. −12
       const vib = new Tone.Vibrato(5.5, 0.06).connect(B.rev);
       const glassEcho = new Tone.Gain(0.35).connect(B.side(B.delay));
       // Kilka głosów: nuta melodii wybrzmiewa, zamiast urywać się na następnej.
@@ -1299,7 +1299,7 @@ const GENRES = {
       subSat.wet.value = 0.22;
       const sub = vol(new Tone.Synth({ portamento: 0.07, oscillator: { type: "custom", partials: [1, 0.12] }, envelope: { attack: 0.035, decay: 0.15, sustain: 0.85, release: 0.2 } }), -11).connect(subSat);
       // Tło melodyczne: to samo miękkie brzmienie co chór, wolno idzie po dźwiękach akordu.
-      const pad2 = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsine", count: 3, spread: 18 }, envelope: { attack: 0.5, decay: 1, sustain: 0.5, release: 3 } }), -25).connect(vf);
+      const pad2 = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsine", count: 3, spread: 18 }, envelope: { attack: 0.5, decay: 1, sustain: 0.5, release: 3 } }), -27.5).connect(vf); // tło: przy −25 było −12,8 (stary −17,8), cel ok. −15
       const motif = new Motif(16, [5, 12], 0.4);
       // Stopa prosta i cicha, łamie się werbel: co drugi takt mocne uderzenie spóźnia się o ósemkę, a między nimi grają ciche. Pozycje to szesnastki.
       const BREAK = [{ kick: [0, 10], snare: [4, 12], ghost: [7, 9, 15] }, { kick: [0, 10], snare: [4, 14], ghost: [7, 9, 12, 15] }];
