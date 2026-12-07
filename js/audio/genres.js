@@ -1198,7 +1198,7 @@ const GENRES = {
   // filtra (raz na 8–14 s), więc moment otwierania wraca w trakcie nuty; dźwięki pływają mocniej (bliżej 5–14 centów
   // z pomiaru wzoru), szum wokół akordu głośniej (więcej powietrza), bas nasycony.
   orbit2: {
-    label: "Experimental", level: -0.5, pulseBurst: true, flashes: true, scales: ["lydian", "aeolian"],
+    label: "Experimental", level: 0, pulseBurst: true, flashes: true, scales: ["lydian", "aeolian"],
     tuning: (psr) => `pure intervals from ${fmt(1 / psr.P, 2)} Hz`,
     how: (psr) => {
       const rate = bpmFor(psr) * 4 / 60, turns = Math.round(1 / rate / psr.P), o = psr.orbit;
@@ -1472,7 +1472,8 @@ const GENRES = {
   // zamiast padu, ciepły bas: gruba piła przez filtr, który lekko się otwiera, z sinusem pod spodem. Akord co 4 takty.
   // Perkusja, melodia (szkło) i rytm bez zmian. Pod ?dev na B2255.
   glass3: {
-    label: "Liquid drum and bass", level: -7.5, melShift: 5, thin: true, tempoFloor: 100, pulseBurst: true, scales: ["lydian", "aeolian"],
+    label: "Liquid drum and bass", level: -6, // z pomiaru 7.12.2026 (−1,6 dB przy −7,5)
+    melShift: 5, thin: true, tempoFloor: 100, pulseBurst: true, scales: ["lydian", "aeolian"],
     make(B) {
       const pumps = [];
       const pumped = (dest, depth) => { const g = new Tone.Gain(1).connect(dest); pumps.push([g, depth]); return g; };
@@ -1507,7 +1508,7 @@ const GENRES = {
       // Tło melodyczne: to samo miękkie brzmienie co chór, wolno idzie po dźwiękach akordu.
       const strHp = new Tone.Filter({ type: "highpass", frequency: 150 });
       strHp.connect(pumped(B.rev, 0.6)); strHp.connect(pumped(B.lim, 0.6));
-      const strings = new Tone.Volume(-4).connect(strHp);
+      const strings = new Tone.Volume(-8).connect(strHp); // z pomiaru 7.12.2026: przy −4 smyczki −8,8 względem stopy, tło ma być ok. −13
       const cello = vol(sampler({ D3: "th-wiolonczela-D3", F3: "th-wiolonczela-F3", A3: "th-wiolonczela-A3", C4: "th-wiolonczela-C4", E4: "th-wiolonczela-E4", G4: "th-wiolonczela-G4" }, 2.5), -24).connect(strings);
       const violin = vol(sampler({ G3: "th-skrzypce-G3", B3: "th-skrzypce-B3", D4: "th-skrzypce-D4", "F#4": "th-skrzypce-Fs4", A4: "th-skrzypce-A4", C5: "th-skrzypce-C5", E5: "th-skrzypce-E5" }, 2.5), -28).connect(strings);
       const motif = new Motif(16, [5, 12], 0.4);
@@ -1577,7 +1578,7 @@ const GENRES = {
   // B1706−16 (od 19.11.2026): 91,9 błysku na minutę, każdy błysk to ćwierćnuta, tempo hip-hopu bez mnożenia. Boom bap w stylu lo-fi:
   // perkusja z próbek ze swingiem, głęboki bas 808, akordy na pianinie przez filtr i falowanie taśmy, melodia z wiatru na wibrafonie, trzaski płyty.
   hiphop: {
-    label: "Hip-hop", level: -0.5, melShift: 4, pulseRole: "Hi-hat", thin: true, scales: ["dorian", "aeolian"],
+    label: "Hip-hop", level: -1, melShift: 4, pulseRole: "Hi-hat", thin: true, scales: ["dorian", "aeolian"],
     make(B) {
       const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
       const kick = vol(sampler({ C2: "hh-stopa-1", D2: "hh-stopa-2" }, 0.2), -12).connect(B.lim);
