@@ -258,7 +258,7 @@ const GENRES = {
   // Deep house: akordy jak pianino elektryczne (FM) na „i” z długim ogonem w pogłosie, miękkie tło, bas na „i”, hi-hat z lekkim
   // swingiem, otwarty hi-hat między stopami, cichy klaps; melodia z wiatru miękkim, krótkim dźwiękiem z echem.
   deepwarm: {
-    label: "Deep house", level: -2, pulseRole: "Stopa", thin: true, scales: ["dorian", "aeolian"], // nazwa: autor, 7.12.2026 („teraz brzmi jak house”)
+    label: "Deep house", level: -2.5, pulseRole: "Stopa", thin: true, scales: ["dorian", "aeolian"], // nazwa: autor, 7.12.2026 („teraz brzmi jak house”)
     make(B) {
       // Miks z pomiaru warstw solo (LUFS względem stopy, 7.12.2026): bas −3, akordy −8, melodia −10, tło −12, otwarty hi-hat −12,
       // klaps −12, hi-hat −14 (pierwsza wersja: bas +6 nad stopą, klaps −22).
@@ -346,8 +346,10 @@ const GENRES = {
   // z chorusem (jak obrotowy głośnik) i pogłosem, tło szersze (chorus) bez błota w dole, hi-hat z lekkim swingiem i otwarty
   // między stopami; akordy tła z septymą. Miks z pomiaru warstw względem stopy.
   minimal: {
-    label: "Minimal techno", level: -3, pulseRole: "Stopa", thin: true, scales: ["dorian", "phrygian"],
+    label: "Minimal techno", level: -2.5, pulseRole: "Stopa", thin: true, scales: ["dorian", "phrygian"],
     make(B) {
+      // Miks z pomiaru warstw solo (7.12.2026), względem stopy: bas −3, melodia −10, tło −13, otwarty hi-hat −13, klaps −12,
+      // hi-hat −14, szepty ok. −20 (pojawiają się tylko przy zmianie wiatru, więc w LUFS wychodzą ciszej).
       const pumps = [];
       const pumped = (dest, depth) => { const g = new Tone.Gain(1).connect(dest); pumps.push([g, depth]); return g; };
       // Stopa: okrągła, krótsza niż odstęp błysków (0,48 s), z cichym klikiem.
@@ -362,24 +364,24 @@ const GENRES = {
       const melF = new Tone.Filter(3200, "lowpass");
       const orgCh = new Tone.Chorus(5, 2, 0.35).start();
       melF.connect(orgCh); orgCh.connect(B.side(B.lim)); orgCh.connect(B.side(B.delay)); orgCh.connect(B.rev);
-      const melody = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "custom", partials: [1, 0.7, 0.5, 0.25, 0.15, 0.1] }, envelope: { attack: 0.006, decay: 0.2, sustain: 0.15, release: 0.12 } }), -21).connect(melF);
+      const melody = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "custom", partials: [1, 0.7, 0.5, 0.25, 0.15, 0.1] }, envelope: { attack: 0.006, decay: 0.2, sustain: 0.15, release: 0.12 } }), -18).connect(melF);
       // Szepty jak w starym: szum przez wąski filtr, który w każdej sylabie stoi gdzie indziej.
       const whF = new Tone.Filter({ type: "bandpass", frequency: 2600, Q: 2.5 }).connect(B.delay);
-      const whisper = vol(new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.012, decay: 0.09, sustain: 0 } }), -8).connect(whF);
+      const whisper = vol(new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.012, decay: 0.09, sustain: 0 } }), 2).connect(whF);
       // Tło: płynące piły z filtrem na wolnym LFO, szersze (chorus), bez dołu, pompowane stopą.
       const plF = new Tone.Filter({ type: "lowpass", frequency: 800, Q: 2.5, rolloff: -24 });
       const plHp = new Tone.Filter({ type: "highpass", frequency: 150 });
       const plCh = new Tone.Chorus(0.4, 4, 0.5).start();
       plF.connect(plHp); plHp.connect(plCh); plCh.connect(pumped(B.rev, 0.55)); plCh.connect(pumped(B.lim, 0.55));
       const plLfo = new Tone.LFO({ frequency: "8m", min: 300, max: 2400 }).connect(plF.frequency).start();
-      const plama = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 22 }, envelope: { attack: 1.2, decay: 0.5, sustain: 0.8, release: 3 } }), -40).connect(plF);
+      const plama = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 22 }, envelope: { attack: 1.2, decay: 0.5, sustain: 0.8, release: 3 } }), -35).connect(plF);
       // Perkusja: hi-hat na ósemkach z lekkim swingiem szesnastek, otwarty między stopami, klaps na 2 i 4 w pogłosie.
       const hf = new Tone.Filter(8000, "highpass").connect(B.lim);
-      const hat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.035, sustain: 0 } }), -20).connect(hf);
-      const ohat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.002, decay: 0.17, sustain: 0 } }), -22).connect(hf);
+      const hat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.035, sustain: 0 } }), -18).connect(hf);
+      const ohat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.002, decay: 0.17, sustain: 0 } }), -17).connect(hf);
       const cf = new Tone.Filter({ frequency: 1600, type: "bandpass", Q: 1.2 });
       cf.connect(B.lim); cf.connect(B.rev);
-      const clap = vol(new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.002, decay: 0.13, sustain: 0 } }), -10).connect(cf);
+      const clap = vol(new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.002, decay: 0.13, sustain: 0 } }), -1).connect(cf);
       const plProg = [0, 0, 5, 3];
       let inBreakdown = false, chordDeg = 0, whKey = null, whBars = 0;
       const leadMotif = new Motif(16, [0, 7], 0.4);
