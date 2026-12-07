@@ -53,6 +53,7 @@ function selectPulsar(p, manual = false, back = false) {
   renderCard();
   applyPulsarAudio();
   syncPsrUrl();
+  if (typeof mediaSync === "function") mediaSync();
 }
 // Link do stacji (autor, 7.12.2026): ?psr=B2106 (albo B2106+44, Vela, Terzan 5) wybiera stację przy wejściu. Adres w pasku
 // zmienia się razem ze stacją, bez przeładowania i bez wpisów w historii, żeby dało się go po prostu skopiować i wysłać.

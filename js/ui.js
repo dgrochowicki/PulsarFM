@@ -309,6 +309,8 @@ setInterval(() => {
 $("play").onclick = async () => {
   try {
     if (!window.Tone) throw new Error("The sound library (Tone.js) didn't load.");
+    // Safari 16.4+: strona mówi „to odtwarzacz muzyki”, nie dźwięki strony (próba grania przy zablokowanym telefonie, 7.12.2026).
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
     if (!A) await initAudio();
     if (!playing) {
       clearTimeout(suspendTimer);
@@ -325,10 +327,38 @@ $("play").onclick = async () => {
     $("play").innerHTML = playing ? ICONS.stop : ICONS.play;
     $("play").title = $("play").ariaLabel = playing ? "Pause" : "Play";
     $("play").classList.toggle("on", playing);
+    mediaSync();
   } catch (e) {
     $("status").innerHTML = `<span class="err">${e.message}</span>`; $("status").classList.add("show");
   }
 };
+// Ekran blokady (autor, 7.12.2026, próba): Media Session daje kartę z nazwą pulsara, gatunkiem, okładką w kolorach pulsara
+// i Play/Pauza/Następny. Czy muzyka gra dalej po zablokowaniu telefonu, sprawdza autor na iPhonie; Android do sprawdzenia.
+const coverArtCache = {};
+function coverArt() {
+  if (coverArtCache[psr.genre]) return coverArtCache[psr.genre];
+  const c = document.createElement("canvas"); c.width = c.height = 256;
+  const x = c.getContext("2d"), pal = MARBLE_PAL[psr.genre] || MARBLE_PAL.ambient, g = x.createRadialGradient(128, 128, 4, 128, 128, 180);
+  g.addColorStop(0, pal[3]); g.addColorStop(0.18, pal[2]); g.addColorStop(0.55, pal[1]); g.addColorStop(1, pal[0]);
+  x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+  x.fillStyle = "#fff"; x.beginPath(); x.arc(128, 128, 7, 0, 7); x.fill();
+  return (coverArtCache[psr.genre] = c.toDataURL("image/png"));
+}
+function mediaSync() {
+  const ms = navigator.mediaSession;
+  if (!ms || !window.MediaMetadata) return;
+  try {
+    ms.metadata = new MediaMetadata({ title: psrTitle(), artist: GENRES[psr.genre].label, album: "Pulsar.fm", artwork: [{ src: coverArt(), sizes: "256x256", type: "image/png" }] });
+    ms.playbackState = playing ? "playing" : "paused";
+  } catch (e) {}
+}
+if (navigator.mediaSession) {
+  const act = (name, fn) => { try { navigator.mediaSession.setActionHandler(name, fn); } catch (e) {} };
+  act("play", () => { if (!playing) $("play").click(); });
+  act("pause", () => { if (playing) $("play").click(); });
+  act("stop", () => { if (playing) $("play").click(); });
+  act("nexttrack", () => $("mNext").click());
+}
 // iOS przerywa dźwięk (telefon, blokada) i sam go nie wznawia. Wznowienie po powrocie lub po dotknięciu ekranu.
 function resumeAudio() { if (playing && Tone.context.state !== "running") Tone.context.resume(); }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) resumeAudio(); });
