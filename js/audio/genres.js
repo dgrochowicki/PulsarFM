@@ -154,6 +154,73 @@ const GENRES = {
     },
   },
 
+  // Ambient w jakości Deep house (autor, 7.12.2026: „popraw kolejnego pulsara, może ambient”; zasada jakości w CLAUDE.md), na B0329
+  // tylko pod ?dev (devGenre), bez ?dev gra stary. Bez odejścia: te same instrumenty, role i proporcje (ustawione z autorem),
+  // tylko przestrzeń i ciepło: tło przez wolny chorus i bez błota w dole, akord tła z noną, harfa także w pogłosie (dotąd tylko echo),
+  // bas z lekkim nasyceniem (słychać go na małych głośnikach), nuty harfy minimalnie nierówno w czasie, jak grane ręką.
+  ambient2: {
+    label: "Ambient", level: 1.5, melShift: 4, pulseRole: "Stopa", scales: ["lydian", "aeolian"],
+    make(B) {
+      const pf = new Tone.Filter(900, "lowpass", -24);
+      const padHp = new Tone.Filter({ type: "highpass", frequency: 110 });
+      const padCh = new Tone.Chorus(0.25, 3.5, 0.5).start();
+      pf.connect(padHp); padHp.connect(padCh); padCh.connect(B.rev);
+      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatcustom", partials: windPartials(), count: 3, spread: 22 }, envelope: { attack: 4, decay: 1, sustain: 0.75, release: 8 } }), -32).connect(pf); // tło ciszej (autor, 16.11.2026)
+      const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.09, octaves: 1.6, envelope: { attack: 0.012, decay: 0.95, sustain: 0, release: 0.6 } }), -10).connect(B.lim);
+      const bassSat = new Tone.Chebyshev(2).connect(B.lim);
+      bassSat.wet.value = 0.2;
+      const bass = vol(new Tone.MonoSynth({ oscillator: { type: "sine" }, envelope: { attack: 0.6, decay: 0.5, sustain: 0.8, release: 2 } }), -24).connect(bassSat); // dużo ciszej, „bas szczególnie” (autor, 16.11.2026)
+      // Kontrabas pizzicato niesie rytm, harfa gra melodię z wiatru.
+      const low = vol(sampler({ D2: "bas-D2", E2: "bas-E2", "F#2": "bas-Fs2", "G#2": "bas-Gs2", "C#3": "bas-Cs3", E3: "bas-E3", "G#3": "bas-Gs3", B3: "bas-B3" }, 0.2), -21); // oktawę niżej (D1–A2) jest głośniejszy, więc −4 dB (autor, 16.11.2026)
+      low.connect(B.lim); low.connect(B.rev);
+      const harp = vol(sampler({ D4: "harp-D4", F4: "harp-F4", A4: "harp-A4", C5: "harp-C5", E5: "harp-E5", G5: "harp-G5", B5: "harp-B5", D6: "harp-D6" }, 1.5), -18).connect(B.side(B.delay)); // melodia lekko głośniej (autor, 16.11.2026)
+      const harpRev = new Tone.Gain(0.5).connect(B.side(B.rev));
+      harp.connect(harpRev);
+      // Najcichszy werbel raz na takt, między uderzeniami bitu, żeby go nie przykrywał.
+      const snare = vol(sampler({ C3: "werbel-pppp" }, 0.2), -35).connect(B.lim);
+      const prog = [0, 5, 3, 4];
+      let chordDeg = prog[0];
+      const motif = new Motif(16, [4, 12], 0.45);
+      return {
+        mix: { Melodia: harp, "Tło": pad, Bas: bass, "Bas rytmiczny": low, Stopa: kick, Werbel: snare },
+        nodes: [pf, padHp, padCh, pad, harp, harpRev, kick, bassSat, bass, low, snare], tun: [pad, kick, bass],
+        step(t, s, bar) {
+          pf.frequency.rampTo(map(E.bright(), 0, 1, 700, 4200), 1.5);
+          // Akord trwa 4 takty, około 11 s: ciągłe, gęste tło zamiast widocznej kolejki akordów.
+          if (s === 0 && bar % 4 === 0) {
+            const deg = chordDeg = prog[(bar / 4) % 4];
+            const notes = chordDegs(deg, 4).map((d) => E.n(d, -1));
+            const ninth = E.n(deg + 8, -1); // nona: jaśniej i ciepłej, bez dysonansu
+            pad.releaseAll(t); pad.set({ oscillator: { partials: windPartials() } });
+            pad.triggerAttack([...notes, ninth, E.n(deg, 0), E.n(deg + 4, 0)], t + 0.05, 0.55);
+            bass.triggerAttackRelease(E.n(deg, -2), "3m", t, 0.6);
+            E.chord(notes, t);
+          }
+          if (s === 0 && bar % 4 === 3) motif.mutate(0.3 + E.busy() * 0.5);
+          if (s === 0 && bar % 16 === 15) motif.gen(0.3 + E.busy() * 0.5);
+          const d = motif.at(s);
+          // Każdy pomiar to ósemka, więc fraza trwa dwa takty.
+          if (s === 10 && snare.loaded) snare.triggerAttack("C3", t, 0.9);
+          const i = (bar % 2) * 8 + (s >> 1), wind = windDegrees(4, 12), gust = windChange(i);
+          // Na każdą ćwierćnutę, a między nimi tylko przy wyraźnej zmianie wiatru. Dźwięk akordu wybiera wiatr.
+          if (s % 4 === 0 || (wind && s % 2 === 0 && gust >= lerp(4, 2, E.busy()))) {
+            const tones = chordDegs(chordDeg, 4), pick = wind ? wind[i] : s / 4;
+            if (low.loaded) low.triggerAttackRelease(E.n(tones[pick % 4], -3), 0.3, t, s % 4 === 0 ? 0.75 : 0.5);
+          }
+          // Spokojna minuta to cisza, gęstszy wiatr łatwiej wywołuje nutę. Bez danych zostaje motyw.
+          const mel = windMelody();
+          if (mel ? s % 2 === 0 && mel[i] != null : d != null && chance(0.5 + E.busy() * 0.5)) {
+            const n = E.n((mel ? 4 + mel[i] : d) + (E.bright() > 0.6 ? 7 : 0), 0);
+            const v = wind ? 0.35 + Math.min(gust / 12, 1) * 0.45 : 0.35 + Math.random() * 0.45;
+            if (harp.loaded) harp.triggerAttackRelease(n, "2n", t + Math.random() * 0.012, v); // do 12 ms później, jak grane ręką
+            E.note(n, t); if (mel) E.mel(i, t, n);
+          }
+        },
+        pulse(t) { kick.triggerAttack(E.n(0, -3), t, 0.8); }, // bez puszczania: „4n” kończyło się 0,2 ms przed następnym błyskiem i zderzenie obwiedni trzaskało (4.12.2026)
+      };
+    },
+  },
+
   // B0626+24 (od 3.12.2026, wcześniej Geminga z dzieleniem przez 2): 125,9 błysku na minutę, każdy błysk to stopa.
   techno: {
     label: "Minimal techno", level: -3, pulseRole: "Stopa", thin: true, scales: ["dorian", "phrygian"],

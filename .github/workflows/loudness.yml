@@ -32,12 +32,14 @@ jobs:
       # Pełny pomiar przed wypuszczeniem stacji na mapę: wyczyścić STACJA (albo uruchomić ręcznie z pustym polem).
       - name: Pomiar
         env:
-          STACJA: ${{ github.event.inputs.stacja || 'B0626' }}
+          STACJA: ${{ github.event.inputs.stacja || 'B0329' }}
           MEDIANA: "-13.9"
         run: |
           set +e
           if [ -n "$STACJA" ] && [ "$STACJA" != "wszystkie" ]; then
             node tests/loudness.mjs --psr "$STACJA" --target "$MEDIANA" --layers --cond gęsto --sec 20 2>&1 | tee loud.log
+            # Dla porównania warstwy obecnej wersji (bez ?dev): przy przeróbce stacji (devGenre) proporcje mają zostać jak w niej.
+            { echo; echo "== Obecna wersja (bez ?dev) =="; PFM_QUERY= node tests/loudness.mjs --psr "$STACJA" --target "$MEDIANA" --layers --cond gęsto --sec 20 2>&1 | sed -n '/^Warstwy/,$p'; } | tee -a loud.log
           else
             node tests/loudness.mjs 2>&1 | tee loud.log
           fi
