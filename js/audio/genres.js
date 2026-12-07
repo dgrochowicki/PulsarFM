@@ -1020,7 +1020,7 @@ const GENRES = {
       const bassBus = new Tone.Volume(-7).connect(B.lim);
       const cheb = new Tone.Chebyshev({ order: 2, wet: 0.7 }).connect(bassBus);
       const purr = new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.006, decay: 0.7, sustain: 0.62, release: 1.8 } }).connect(cheb);
-      const body = vol(new Tone.MonoSynth({ oscillator: { type: "fatsawtooth", count: 2, spread: 14 }, filter: { type: "lowpass", rolloff: -24, Q: 2 }, envelope: { attack: 0.01, decay: 0.8, sustain: 0.5, release: 1.4 }, filterEnvelope: { attack: 0.05, decay: 1.2, sustain: 0.15, release: 1.2, baseFrequency: 90, octaves: 2.2 } }), -14).connect(cheb);
+      const body = vol(new Tone.MonoSynth({ oscillator: { type: "fatsawtooth", count: 2, spread: 14 }, filter: { type: "lowpass", rolloff: -24, Q: 2 }, envelope: { attack: 0.04, decay: 0.8, sustain: 0.5, release: 1.4 }, filterEnvelope: { attack: 0.35, decay: 1.4, sustain: 0.2, release: 1.2, baseFrequency: 90, octaves: 1.7 } }), -14).connect(cheb); // autor: „poo” na początku dziwne, więc filtr otwiera się wolniej i mniej
       // Tło: te same akordy z wielokrotności pulsara, przez wolny chorus, bez dołu, w pogłosie i trochę wprost.
       const CLOUD = { bright: [[16, 19, 24, 34], [17, 24, 26, 34], [19, 24, 29, 38], [16, 21, 24, 32]], dark: [[16, 19, 23, 34], [17, 23, 25, 34], [19, 23, 27, 38], [16, 22, 23, 32]] };
       const cHp = new Tone.Filter(150, "highpass").connect(B.rev);
