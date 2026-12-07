@@ -173,7 +173,7 @@ const GENRES = {
       // Kontrabas pizzicato niesie rytm, harfa gra melodię z wiatru.
       const low = vol(sampler({ D2: "bas-D2", E2: "bas-E2", "F#2": "bas-Fs2", "G#2": "bas-Gs2", "C#3": "bas-Cs3", E3: "bas-E3", "G#3": "bas-Gs3", B3: "bas-B3" }, 0.2), -21); // oktawę niżej (D1–A2) jest głośniejszy, więc −4 dB (autor, 16.11.2026)
       low.connect(B.lim); low.connect(B.rev);
-      const harp = vol(sampler({ D4: "harp-D4", F4: "harp-F4", A4: "harp-A4", C5: "harp-C5", E5: "harp-E5", G5: "harp-G5", B5: "harp-B5", D6: "harp-D6" }, 1.5), -18).connect(B.side(B.delay)); // melodia lekko głośniej (autor, 16.11.2026)
+      const harp = vol(sampler({ D4: "harp-D4", F4: "harp-F4", A4: "harp-A4", C5: "harp-C5", E5: "harp-E5", G5: "harp-G5", B5: "harp-B5", D6: "harp-D6" }, 1.5), -21).connect(B.side(B.delay)); // −21 zamiast −18: z pogłosem harfa wyszła o 3 dB głośniej niż w starym Ambiencie (pomiar warstw 7.12.2026), wyrównane do starych proporcji
       const harpRev = new Tone.Gain(0.5).connect(B.side(B.rev));
       harp.connect(harpRev);
       // Najcichszy werbel raz na takt, między uderzeniami bitu, żeby go nie przykrywał.

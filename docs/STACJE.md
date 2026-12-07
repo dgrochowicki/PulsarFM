@@ -7,7 +7,7 @@ Wolne pulsary (okres od 0,2 s) grają zwykłe gatunki, jedno uderzenie na błysk
 
 | Pulsar | Okres | Błyski | Gatunek | Kod (`GENRES`) | Dostęp | Jakość | Uwagi |
 |---|---|---|---|---|---|---|---|
-| PSR B0329+54 | 0,7145 s | 84,0/min | Ambient | `ambient (?dev: ambient2)` | wszyscy | pod ?dev | domyślna stacja; harfa, kontrabas pizzicato, tło z barwą z wiatru |
+| PSR B0329+54 | 0,7145 s | 84,0/min | Ambient | `ambient (?dev: ambient2)` | wszyscy | pod ?dev (7.12) | domyślna stacja; harfa, kontrabas pizzicato, tło z barwą z wiatru |
 | PSR B1919+21 | 1,3373 s | 44,9/min | Chorale | `choral` | wszyscy | nie | pierwszy odkryty pulsar; chór i kotły z syntezy |
 | PSR J2144−3933 | 8,5098 s | 7,1/min | Drone | `drone` | wszyscy | nie | najwolniejszy, bit co 8,5 s |
 | PSR B0626+24 | 0,4766 s | 125,9/min | Minimal techno | `minimal` | wszyscy | tak (7.12) | organy z wiatru, szepty, płynące tło |
