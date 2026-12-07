@@ -237,7 +237,9 @@ log("dźwięk: liczenie…");
 audio = await page.evaluate(async ([dur, mute, lufs, tl, seed]) => {
   window.__rec = true;
   if (seed) window.__reseed(seed); // to samo losowanie w każdym kawałku
-  const ctx = new Tone.OfflineContext(2, dur, 48000);
+  // Kontekst przeglądarki bez pośrednika (standardized-audio-context): tylko on ma suspend(), potrzebne do liczenia po kawałku.
+  const native = new OfflineAudioContext(2, Math.ceil(dur * 48000), 48000);
+  const ctx = new Tone.OfflineContext(native);
   Tone.setContext(ctx);
   // Zegar ścienny silnika (np. odstęp dropów z Bz) idzie czasem muzyki, nie czasem liczenia.
   const realNow = Date.now, t0ms = tl ? Date.parse(tl[30].t + ":00Z") : realNow();
@@ -272,14 +274,23 @@ audio = await page.evaluate(async ([dur, mute, lufs, tl, seed]) => {
   for (const [key, name, node] of layerEntries()) if (mute.includes(name)) node.output.volume.value = -Infinity;
   Tone.Transport.start(0);
   const t0 = performance.now();
-  // ctx.render() rozbity na etapy z pomiarem czasu (godzina dźwięku nie skończyła się w 5 h, 7.12.2026: szukamy, co rośnie
-  // szybciej niż długość): zegar Tone (planowanie nut takt po takcie) i właściwe liczenie dźwięku przez przeglądarkę.
+  // Liczenie po kawałku (7.12.2026). ctx.render() Tone najpierw planuje nuty całego nagrania, a dopiero potem przeglądarka liczy
+  // dźwięk; wszystkie przyszłe nuty (tysiące węzłów) wiszą wtedy w grafie i każdy ułamek sekundy przegląda je wszystkie, więc czas
+  // rośnie z kwadratem długości (pomiar: 2 min dźwięku = 15 min liczenia, godzina nie skończyła się w 5 h). Tu zegar Tone idzie
+  // tylko o pół sekundy przed liczeniem: przeglądarka zatrzymuje się co sekundę (suspend), zegar planuje następną, liczenie rusza dalej.
   await ctx.workletsAreReady();
-  await ctx._renderClock(true);
-  const t1 = performance.now();
-  const buf = new Tone.ToneAudioBuffer(await ctx._context.startRendering()).get();
+  const Q = 128 / 48000, LEAD = 0.5;
+  let clockMs = 0;
+  const advance = (until) => {
+    const a = performance.now();
+    while (ctx._currentTime < until && ctx._duration - ctx._currentTime >= 0) { ctx.emit("tick"); ctx._currentTime += Q; }
+    clockMs += performance.now() - a;
+  };
+  advance(1 + LEAD);
+  for (let s = 1; s < dur; s++) native.suspend(s).then(() => { advance(s + 1 + LEAD); native.resume(); });
+  const buf = await native.startRendering();
   const t2 = performance.now();
-  window.__phases = { clock: (t1 - t0) / 1000, native: (t2 - t1) / 1000, vis: document.visibilityState };
+  window.__phases = { clock: clockMs / 1000, native: (t2 - t0 - clockMs) / 1000, vis: document.visibilityState };
   window.__rec = false; Date.now = realNow; vis.flare = realFlare;
   // Obraz zaczyna od pierwszej minuty (po liczeniu dźwięku w target została ostatnia).
   if (tl) { const r0 = tl[30], v0 = { wind: r0.wind, dens: r0.dens, bz: r0.bz, by: r0.by, kp: r0.kp }; Object.assign(target, v0, { xray: r0.xray ?? null }); Object.assign(cur, v0); }
