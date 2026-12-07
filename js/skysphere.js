@@ -15,8 +15,9 @@ const sphCross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2]
 const sphNorm = (a) => { const l = Math.hypot(a[0], a[1], a[2]); return [a[0] / l, a[1] / l, a[2] / l]; };
 const sphEase = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const sphStill = matchMedia("(prefers-reduced-motion: reduce)");
-// Próba (autor, 3.12.2026): ?kula włącza niebo od środka także na komputerze. Tam szerszy kąt i kółko myszy przybliża.
-const SPH_DESK = new URLSearchParams(location.search).has("kula");
+// Komputer (autor, 7.12.2026: „dodaj koło, normalnie już”; od 3.12.2026 próba pod ?kula): niebo od środka także tu, szerszy kąt,
+// kółko myszy przybliża. Płaska mapa zostaje pod ?plaska (na później przełącznik „spłaszcz niebo”).
+const SPH_DESK = !new URLSearchParams(location.search).has("plaska");
 const sphWide = () => innerWidth > 640;
 
 // Raz, przy pierwszym otwarciu mapy na telefonie: shader, tekstura Drogi Mlecznej, gwiazdy jako wektory.
