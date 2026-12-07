@@ -258,7 +258,7 @@ const GENRES = {
   // Deep house: akordy jak pianino elektryczne (FM) na „i” z długim ogonem w pogłosie, miękkie tło, bas na „i”, hi-hat z lekkim
   // swingiem, otwarty hi-hat między stopami, cichy klaps; melodia z wiatru miękkim, krótkim dźwiękiem z echem.
   deepwarm: {
-    label: "Deep", level: -1, pulseRole: "Stopa", thin: true, scales: ["dorian", "aeolian"],
+    label: "Deep", level: -2, pulseRole: "Stopa", thin: true, scales: ["dorian", "aeolian"],
     make(B) {
       // Miks z pomiaru warstw solo (LUFS względem stopy, 7.12.2026): bas −3, akordy −8, melodia −10, tło −12, otwarty hi-hat −12,
       // klaps −12, hi-hat −14 (pierwsza wersja: bas +6 nad stopą, klaps −22).
