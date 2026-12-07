@@ -35,7 +35,7 @@ const srv = http.createServer((q, r) => {
   if (!f.startsWith(ROOT)) { r.writeHead(403); r.end(); return; }
   fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { "content-type": types[u.split(".").pop()] || "application/octet-stream" }); r.end(d); });
 }).listen(0);
-const URL0 = `http://localhost:${srv.address().port}/?dev`; // ?dev: także nowe stacje, które jeszcze nie są na mapie
+const URL0 = `http://localhost:${srv.address().port}/?${process.env.PFM_QUERY || "dev"}`; // ?dev: także nowe stacje, które jeszcze nie są na mapie; PFM_QUERY=dev&proba: próby brzmienia
 
 const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--autoplay-policy=no-user-gesture-required", "--mute-audio"] });
 

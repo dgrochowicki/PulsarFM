@@ -93,7 +93,7 @@ Pełny opis syntezy i instrumentów: `docs/DZWIEK.md` (aktualizować przy zmiana
 4. pełne akordy (septyma, nona; w house bez prymy, prymę gra bas), tło bez błota (górnoprzepustowy ok. 150 Hz);
 5. mniej maszynowo: lekki swing i losowa siła uderzeń w hi-hacie, pompowanie pod stopą;
 6. syntezatory z sustain 0 krótsze niż odstęp uderzeń (Tone 14 rzuca „Start time must be strictly greater…”).
-Przeróbka istniejącej stacji najpierw pod `?dev` (pole `devGenre` w `js/pulsars.js`), autor porównuje w dwóch kartach.
+Przeróbka istniejącej stacji najpierw pod `?dev` (pole `devGenre` w `js/pulsars.js`), autor porównuje w dwóch kartach; trzecia wersja pod `?proba` (`probaGenre`, ma pierwszeństwo). 7.12.2026 pod `?proba`: Deep house bardziej house (akordy w echu z przodu, kongi, bongosy, shaker; `deepwarm_b`) i Minimal bardziej minimal (suchy, tło ciszej i z przerwami, rimshot i kliki w przesuwającym się rytmie euklidesowym; `minimal_b`), bo autor uznał obie za zbyt podobne; pomiar głośności z `PFM_QUERY=dev&proba`.
 
 **Zasada autora (3.11.2026): jedne dane, jedna melodia.** Nuty i pauzy melodii są wspólne dla wszystkich gatunków (`windMelody()`) i zmieniają się przy nowym pomiarze; styl należy do gatunku.
 

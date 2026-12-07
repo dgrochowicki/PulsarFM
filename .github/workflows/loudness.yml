@@ -34,6 +34,7 @@ jobs:
         env:
           STACJA: ${{ github.event.inputs.stacja || 'B0626,B0727' }}
           MEDIANA: "-13.9"
+          PFM_QUERY: "dev&proba" # próby brzmienia (?proba) Deep house i Minimala, 7.12.2026
         run: |
           set +e
           if [ -n "$STACJA" ] && [ "$STACJA" != "wszystkie" ]; then
