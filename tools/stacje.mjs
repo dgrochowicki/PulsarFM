@@ -25,7 +25,7 @@ const NOTE = {
   B1919: ["tak (7.12)", "pierwszy odkryty pulsar; chór i kotły z syntezy"],
   J2144: ["nie", "najwolniejszy, bit co 8,5 s"],
   B0626: ["tak (7.12)", "organy z wiatru, szepty, płynące tło"],
-  B0727: ["tak (7.12)", "pianino elektryczne FM, akordy w echu"],
+  B0727: ["tak (7.12)", "pianino elektryczne FM; pod ?dev akordy w echu jak w starym Deep"],
   B2106: ["częściowo (miks z pomiaru)", "hipnotyczne, brudny acid"],
   B0919: ["częściowo (miks z pomiaru)", "industrialne, metaliczne perkusjonalia"],
   Vela: ["nie", "eksperymentalna, Ryoji Ikeda"],

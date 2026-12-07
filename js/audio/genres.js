@@ -386,9 +386,12 @@ const GENRES = {
   // nad tym ciepłe, zgodne akordy w molu (septymy i nony, bez dysonansów), środek ciężkości barwy ok. 650 Hz, równa głośność.
   // Deep house: akordy jak pianino elektryczne (FM) na „i” z długim ogonem w pogłosie, miękkie tło, bas na „i”, hi-hat z lekkim
   // swingiem, otwarty hi-hat między stopami, cichy klaps; melodia z wiatru miękkim, krótkim dźwiękiem z echem.
+  // Deep house z akordami w echu (7.12.2026, pod ?dev na B0727): ten sam gatunek plus warstwa „Akordy w echu”.
+  deepwarm2: { label: "Deep house", level: -3, pulseRole: "Stopa", thin: true, scales: ["dorian", "aeolian"], make(B) { return GENRES.deepwarm.make(B, true); } },
+
   deepwarm: {
     label: "Deep house", level: -3, pulseRole: "Stopa", thin: true, scales: ["dorian", "aeolian"], // nazwa: autor, 7.12.2026 („teraz brzmi jak house”)
-    make(B) {
+    make(B, dub = false) {
       // Miks z pomiaru warstw solo (LUFS względem stopy, 7.12.2026): bas −3, akordy −8, melodia −10, tło −12, otwarty hi-hat −12,
       // klaps −12, hi-hat −14 (pierwsza wersja: bas +6 nad stopą, klaps −22).
       const pumps = [];
@@ -424,13 +427,22 @@ const GENRES = {
       const cf = new Tone.Filter({ type: "bandpass", frequency: 1500, Q: 1 });
       cf.connect(B.lim); cf.connect(B.rev);
       const clap = vol(new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.003, decay: 0.15, sustain: 0 } }), -4).connect(cf);
+      // Akordy w echu (deepwarm2 pod ?dev, autor 7.12.2026: wrócić do „powtarzających się akordów” ze starego Deep): krótkie
+      // akordy jak w dub techno, w nieregularnych miejscach (wzór losowany co frazę, gęstszy przy gęstym wietrze), całe w echu,
+      // więc każdy wraca kilka razy i cichnie. Cieplej niż stare prostokąty: gruba piła przez ciemny filtr i wolny chorus.
+      // Bas i stopa bez zmian (próba z 7.12.2026 przykryła bas).
+      const dubF = dub ? new Tone.Filter({ type: "lowpass", frequency: 1300, Q: 1.5, rolloff: -24 }) : null;
+      const dubCh = dub ? new Tone.Chorus(0.5, 2.5, 0.3).start() : null;
+      if (dub) { dubF.connect(dubCh); dubCh.connect(pumped(B.delay, 0.5)); dubCh.connect(pumped(B.lim, 0.5)); dubCh.connect(B.rev); }
+      const dubStab = dub ? vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 2, spread: 14 }, envelope: { attack: 0.003, decay: 0.1, sustain: 0, release: 0.08 } }), -24).connect(dubF) : null;
+      let dubR = dub ? rhythm(16, 0.18, [3]) : null;
       const prog = [0, 5, 3, 4];
       const leadMotif = new Motif(16, [0, 7], 0.4);
       let chordDeg = 0, voicing = [], keysAt = [2, 10];
       return {
-        mix: { Melodia: melody, Akordy: keys, "Tło": pad, Bas: bass, Stopa: kick, Klaps: clap, "Hi-hat": hat, "Otwarty hi-hat": ohat },
-        nodes: [kick, bassSat, bass, chF, chorus, keysEcho, keys, padF, pad, melF, melody, hf, hat, ohat, cf, clap, ...pumps.map(([g]) => g)],
-        tun: [kick, bass, keys, pad, melody],
+        mix: { Melodia: melody, Akordy: keys, ...(dub ? { "Akordy w echu": dubStab } : {}), "Tło": pad, Bas: bass, Stopa: kick, Klaps: clap, "Hi-hat": hat, "Otwarty hi-hat": ohat },
+        nodes: [kick, bassSat, bass, chF, chorus, keysEcho, keys, padF, pad, melF, melody, hf, hat, ohat, cf, clap, ...pumps.map(([g]) => g), dubF, dubCh, dubStab].filter(Boolean),
+        tun: [kick, bass, keys, pad, melody, dubStab].filter(Boolean),
         step(t, s, bar) {
           if (s === 0 && bar % 4 === 0) {
             const part = (bar / 4) % 4;
@@ -441,6 +453,7 @@ const GENRES = {
             E.chord(voicing, t);
             // Rytm akordów na nową frazę: zawsze na „i” drugiej i czwartej ćwierćnuty, przy gęstszym wietrze więcej.
             keysAt = E.busy() > 0.35 ? [2, 7, 10, 14] : E.busy() > 0.15 ? [2, 10, 13] : [2, 10];
+            if (dub) dubR = rhythm(16, 0.1 + E.busy() * 0.25, [3]);
           }
           if (s === 0) Tone.Draw.schedule(() => vis.beat(), t);
           const six = Tone.Time("16n").toSeconds(), at = s % 2 ? t + six * 0.14 : t; // lekki swing
@@ -448,6 +461,7 @@ const GENRES = {
           if (s % 4 === 2) ohat.triggerAttackRelease("16n", t, 0.6);
           if (s === 4 || s === 12) clap.triggerAttackRelease("16n", t, 0.7);
           if (s % 4 === 2) bass.triggerAttackRelease(E.n(chordDeg + (s === 14 && bar % 2 ? 4 : 0), -2), "8n", t, 0.9);
+          if (dub && dubR[s] && s % 4 !== 0) dubStab.triggerAttackRelease(chordDegs(chordDeg, 4).map((x) => E.n(x, -1)), "16n", t, 0.45 + Math.random() * 0.15);
           if (keysAt.includes(s)) keys.triggerAttackRelease(voicing, s === keysAt[0] ? "4n" : "8n", t, s === keysAt[0] ? 0.55 : 0.4);
           // Melodia jak w starym Deep: każdy pomiar wiatru to ósemka, fraza trwa dwa takty. Bez danych gra motyw.
           const i = (bar % 2) * 8 + (s >> 1), mel = windMelody(), md = leadMotif.at(s);

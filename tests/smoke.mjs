@@ -265,7 +265,8 @@ const devOnly = await devPage.evaluate(async () => {
   return { id: p.id, genre: p.genre, layers: layerEntries().length, ok: layerEntries().every(([, , n]) => n.output && n.output.volume) };
 });
 // Ścieżki (szkic pod ?dev): każda warstwa ma pas, zagrana nuta trafia do swojego pasa, rysowanie bez błędu.
-const tracks = await devPage.evaluate(() => {
+const tracks = await devPage.evaluate(async () => {
+  if (!G) { await initAudio(); await Tone.loaded(); } // bez stacji pod ?dev dźwięk jeszcze nie wystartował
   const own = Object.keys(G.inst.mix).length, i = TRK.lanes.findIndex((L, k) => Object.values(G.inst.mix)[k].triggerAttack);
   const node = Object.values(G.inst.mix)[i];
   if (i >= 0) node.triggerAttackRelease(node instanceof Tone.NoiseSynth ? 0.1 : "C4", 0.1, Tone.now() + 0.05, 0.5);
