@@ -127,7 +127,7 @@ const GENRES = {
       const choir = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 4, spread: 26 }, envelope: { attack: 1.2, decay: 0.5, sustain: 0.8, release: 3 } }), -21).connect(vib);
       // Kocioł z syntezy jak w starym Chorale (autor, 7.12.2026: kocioł z próbki za wysoki, stary „mocny, niższy i lepiej pasował”).
       // −16 zamiast −17: level stacji niższy o 2 dB, a proporcje z pomiaru mają zostać.
-      const timp = vol(new Tone.MembraneSynth({ pitchDecay: 0.08, octaves: 2, envelope: { attack: 0.002, decay: 0.8, sustain: 0, release: 0.5 } }), -16);
+      const timp = vol(new Tone.MembraneSynth({ pitchDecay: 0.08, octaves: 2, envelope: { attack: 0.002, decay: 0.8, sustain: 0, release: 0.5 } }), -16.5); // −0,5 dB ze słuchu (autor, 7.12.2026: „przycisz o 0,5 dB”)
       timp.connect(B.rev); timp.connect(B.lim);
       const prog = [0, 3, 4, 0, 5, 3, 1, 4];
       const melody = new Motif(8, [7, 12], 0.85);
