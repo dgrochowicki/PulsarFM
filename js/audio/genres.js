@@ -102,16 +102,16 @@ const GENRES = {
   // organy piszczałkowe i kotły z VCSL (próbki ch-*), pedał organowy jako bas (nasycony), organy w wolnym chorusie
   // i pogłosie, nona w I i IV stopniu, chór z syntezy przez trzy formanty samogłoski „a” zamiast jednego filtra.
   choral2: {
-    label: "Chorale", level: 4.5, pulseRole: "Stopa", scales: ["major", "aeolian"],
+    label: "Chorale", level: 3.5, // z pomiaru 7.12.2026 (−9,9 LUFS przy 4,5 i głośniejszych warstwach) pulseRole: "Stopa", scales: ["major", "aeolian"],
     make(B) {
       const orgCh = new Tone.Chorus(0.5, 3, 0.25).start();
       orgCh.connect(B.rev);
       const orgDry = new Tone.Gain(0.45).connect(B.lim); // trochę wprost, żeby piszczałki nie tonęły w pogłosie
-      const organ = vol(sampler({ C3: "ch-organy-C3", "D#3": "ch-organy-Ds3", "F#3": "ch-organy-Fs3", A3: "ch-organy-A3", C4: "ch-organy-C4", "D#4": "ch-organy-Ds4", "F#4": "ch-organy-Fs4", A4: "ch-organy-A4", C5: "ch-organy-C5", "D#5": "ch-organy-Ds5", "F#5": "ch-organy-Fs5", A5: "ch-organy-A5", C6: "ch-organy-C6" }, 1.4), -24);
+      const organ = vol(sampler({ C3: "ch-organy-C3", "D#3": "ch-organy-Ds3", "F#3": "ch-organy-Fs3", A3: "ch-organy-A3", C4: "ch-organy-C4", "D#4": "ch-organy-Ds4", "F#4": "ch-organy-Fs4", A4: "ch-organy-A4", C5: "ch-organy-C5", "D#5": "ch-organy-Ds5", "F#5": "ch-organy-Fs5", A5: "ch-organy-A5", C6: "ch-organy-C6" }, 1.4), -28); // warstwy z pomiaru 7.12.2026, proporcje starego Chorale: akordy ok. −1 dB względem kotła, chór ok. −13, pedał −4
       organ.connect(orgCh); organ.connect(orgDry);
       const pedSat = new Tone.Chebyshev(2).connect(B.lim);
       pedSat.wet.value = 0.25;
-      const pedal = vol(sampler({ C2: "ch-pedal-C2", "D#2": "ch-pedal-Ds2", "F#2": "ch-pedal-Fs2", A2: "ch-pedal-A2", C3: "ch-pedal-C3" }, 1.6), -20);
+      const pedal = vol(sampler({ C2: "ch-pedal-C2", "D#2": "ch-pedal-Ds2", "F#2": "ch-pedal-Fs2", A2: "ch-pedal-A2", C3: "ch-pedal-C3" }, 1.6), -28);
       pedal.connect(pedSat); pedal.connect(B.rev);
       // Chór: gruba piła przez trzy formanty „a” (700, 1150, 2700 Hz) i wolny chorus.
       const vHp = new Tone.Filter({ type: "highpass", frequency: 180 });
@@ -123,7 +123,7 @@ const GENRES = {
       const f3 = new Tone.Filter({ frequency: 2700, type: "bandpass", Q: 5 }).connect(f3g);
       const vib = new Tone.Vibrato(5.2, 0.05);
       vib.fan(f1, f2, f3);
-      const choir = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 4, spread: 26 }, envelope: { attack: 1.2, decay: 0.5, sustain: 0.8, release: 3 } }), -16).connect(vib);
+      const choir = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 4, spread: 26 }, envelope: { attack: 1.2, decay: 0.5, sustain: 0.8, release: 3 } }), -21).connect(vib);
       const timp = vol(sampler({ "A#1": "ch-kociol-As1", "C#2": "ch-kociol-Cs2", E2: "ch-kociol-E2", "F#2": "ch-kociol-Fs2" }, 1.2), -12);
       timp.connect(B.rev); timp.connect(B.lim);
       const prog = [0, 3, 4, 0, 5, 3, 1, 4];
