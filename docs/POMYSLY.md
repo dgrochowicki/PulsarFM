@@ -164,13 +164,13 @@ Przykład Zven – „Laguna” (6.12) był wzorem nowego Deep house.
 
 ## Wydajność: trzaski na słabszych komputerach (rozmowa 8.12.2026)
 
-Autor słyszał trzaski w nowym Terzan 5, gdy pisał w innym oknie. Obawa autora: nie wiemy, jakie komputery mają słuchacze; przy trzaskach ludzie wyłączą. Plan na potem:
+Autor słyszał trzaski w nowym Terzan 5, gdy pisał w innym oknie. Obawa autora: nie wiemy, jakie komputery mają słuchacze; przy trzaskach ludzie wyłączą. **Autor: nie ciąć muzyki** (żadnego pomiaru kosztu i odchudzania stacji pod słabe komputery). Na potem, od najtańszego:
 
-1. **Pomiar kosztu każdej stacji w chmurze.** `tests/loudness.mjs` już mierzy czas liczenia offline (`secs`), ale go nie pokazuje. Dodać kolumnę „koszt” (czas liczenia / długość nagrania, ta sama maszyna dla wszystkich) i krótki tryb tylko do kosztu (jeden stan, bez warstw, kilka minut).
-2. **Odchudzić najcięższe stacje bez zmiany brzmienia**: wspólne tory zamiast osobnych na głos (jak nona w Terzan 5, 8.12.2026), mniej źródeł szumu i LFO, `maxPolyphony` w długich padach, `fat*` (kilka oscylatorów) tylko tam, gdzie słychać. Potem budżet kosztu na stację, pilnowany w każdym pomiarze, także dla nowych stacji.
-3. **Jeśli trzeba: lżejszy tryb** na słabszym sprzęcie (telefon, mało rdzeni, `navigator.hardwareConcurrency`): bez chorusów, pływania i dodatkowych warstw. Przeglądarka nie mówi wprost o trzaskach, więc to zgadywanie po sprzęcie; dlatego dopiero na końcu.
+1. **Większy zapas bufora**: `latencyHint: "playback"` zamiast domyślnego „interactive”. Nie przez nowy kontekst (`Tone.setContext`, zob. CLAUDE.md), tylko nakładka na `AudioContext` przed załadowaniem Tone.js, żeby pierwszy kontekst powstał już z większym buforem. Play i Stop o kilkadziesiąt ms później. Sprawdzić w Safari (nie zawsze słucha `latencyHint`).
+2. **Drogie brzmienia liczone z wyprzedzeniem**: długie pady z chorusem i pływaniem policzone offline przy ładowaniu stacji (albo w tle), potem grane jak próbki. Brzmienie to samo, procesor na żywo prawie nic.
+3. **Docelowo strumień z serwera (prawdziwe radio)**: serwer gra stację z tych samych danych, słuchacz dostaje zwykły strumień audio (HLS albo Icecast). Słaby sprzęt nic nie liczy, wszyscy słyszą to samo; ⏮ ⏭ na ekranie blokady iPhone'a zaczną działać (element `<audio>`). Koszt nie rośnie jeden serwer na stację: jeden serwer gra kilka stacji naraz, a stacja gra tylko wtedy, gdy ktoś jej słucha (startuje przy pierwszym słuchaczu, gaśnie po ostatnim). Można też łączyć: strumień tylko dla słabego sprzętu, reszta liczy u siebie. Część drogi przetarta przez render filmów na YouTube (`tools/render.mjs`).
 
-Uwaga: nie zmieniać `latencyHint` przez nowy kontekst (`Tone.setContext`), zob. CLAUDE.md. Przy zgłoszeniu trzasków najpierw zapytać, czy trzeszczy też na innych stacjach i w innej przeglądarce, i o restart Safari.
+Przy zgłoszeniu trzasków najpierw zapytać, czy trzeszczy też na innych stacjach i w innej przeglądarce, i o restart Safari.
 
 ## Presety Zebralette 3 jako próbki (rozmowa 20.11.2026)
 
