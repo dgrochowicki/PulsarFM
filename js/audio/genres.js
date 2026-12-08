@@ -362,7 +362,7 @@ const GENRES = {
   // spod pedału głośności, w echu ping-pong i pogłosie; nasycony bas; szum taśmy; każdy błysk to miękkie, stłumione uderzenie.
   // Od razu w jakości Deep house (CLAUDE.md): przestrzeń, nasycenie basu, akordy z noną, tło bez dołu, nierówna siła.
   tape: {
-    label: "Ambient", level: 0, melShift: 4, pulseRole: "Stopa", tempoFloor: 40, scales: ["mixo", "dorian"],
+    label: "Ambient", level: 3.5, /* z pomiaru 8.12.2026 */ melShift: 4, pulseRole: "Stopa", tempoFloor: 40, scales: ["mixo", "dorian"],
     how: (psr) => `Warm and a little worn, like an old tape. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, muffled beat. Detuned chords drift and wobble underneath, a clean electric guitar swells in slowly with the melody written by the solar wind, and a quiet tape hiss stays in the background.`,
     make(B) {
       const fire = (node, note, dur, t, v) => { if (node.loaded) node.triggerAttackRelease(note, dur, t, v); };
@@ -387,7 +387,7 @@ const GENRES = {
       const kF = new Tone.Filter({ type: "lowpass", frequency: 320 }).connect(B.lim);
       const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.06, octaves: 1.6, envelope: { attack: 0.01, decay: 0.7, sustain: 0, release: 0.3 } }), -10).connect(kF);
       // Szum taśmy: bardzo cichy, wolno krąży w stereo.
-      const hissOut = new Tone.Volume(-44).connect(B.lim);
+      const hissOut = new Tone.Volume(-34).connect(B.lim); // z pomiaru: przy −44 był −38 dB względem stopy, niesłyszalny
       const hissPan = new Tone.AutoPanner(0.03).start().connect(hissOut);
       const hissF = new Tone.Filter({ type: "bandpass", frequency: 4200, Q: 0.5 }).connect(hissPan);
       const hiss = new Tone.Noise("pink").connect(hissF).start();
