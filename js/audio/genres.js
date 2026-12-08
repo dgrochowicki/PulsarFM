@@ -663,7 +663,7 @@ const GENRES = {
   // prawdziwego techno”; w nagraniu „bit wali porządnie”): stopa i bas niosą całość, perkusja przez przester i kompresor
   // (sklejona, gęsta), bas przesterowany i ciemny, mocne dudnienie, kwaśna sekwencja z piły zamiast grzecznego arpeggio,
   // metaliczny ride, szum narastający przed nową frazą, wszystko poza stopą mocno pompuje.
-  hypno2: { label: "Techno", level: -15.5, pulseRole: "Stopa", thin: true, scales: ["phrygian", "phrygian"], make(B) { return GENRES.hypno.make(B, true); } },
+  hypno2: { label: "Techno", level: -16.5, /* z pomiaru 8.12.2026, z zachowaniem −2 dB ze słuchu (autor 6.12) */ pulseRole: "Stopa", thin: true, scales: ["phrygian", "phrygian"], make(B) { return GENRES.hypno.make(B, true); } },
   hypno: {
     // level −2 dB ze słuchu (autor, 6.12.2026: „przy innych te dwa są głośniej”; LUFS równe, ale gęste techno brzmi głośniej).
     // Na karcie i w odtwarzaczu po prostu „Techno” (autor, 6.12.2026: osobne nazwy robią osobne kategorie; stacje techno
@@ -829,7 +829,7 @@ const GENRES = {
   // toczącego się basu, metaliczne perkusjonalia, hałas, mało melodii, dużo napięcia. Inne instrumenty niż Hypnotic techno:
   // werbel z membrany i szumu, metaliczne uderzenia z rezonujących filtrów, melodia jako metaliczny dzwon FM, tło jako niski dron
   // z trytonem i szumem. Miks od razu wg zasad techno (stopa = 0, reszta względem niej), poprawiany z pomiaru warstw solo.
-  indus2: { label: "Techno", level: -14, pulseRole: "Stopa", thin: true, scales: ["phrygian", "phrygian"], make(B) { return GENRES.indus.make(B, true); } },
+  indus2: { label: "Techno", level: -15, /* z pomiaru 8.12.2026, z zachowaniem −2 dB ze słuchu (autor 6.12) */ pulseRole: "Stopa", thin: true, scales: ["phrygian", "phrygian"], make(B) { return GENRES.indus.make(B, true); } },
   indus: {
     // level −2 dB ze słuchu (autor, 6.12.2026: „przy innych te dwa są głośniej”).
     label: "Techno", level: -14, pulseRole: "Stopa", thin: true, scales: ["phrygian", "phrygian"],
@@ -1733,7 +1733,7 @@ const GENRES = {
   },
   // B1706−16 (od 19.11.2026): 91,9 błysku na minutę, każdy błysk to ćwierćnuta, tempo hip-hopu bez mnożenia. Boom bap w stylu lo-fi:
   // perkusja z próbek ze swingiem, głęboki bas 808, akordy na pianinie przez filtr i falowanie taśmy, melodia z wiatru na wibrafonie, trzaski płyty.
-  hiphop2: { label: "Hip-hop", level: -1, melShift: 4, pulseRole: "Hi-hat", thin: true, scales: ["dorian", "aeolian"], make(B) { return GENRES.hiphop.make(B, true); } },
+  hiphop2: { label: "Hip-hop", level: 0, /* z pomiaru 8.12.2026 */ melShift: 4, pulseRole: "Hi-hat", thin: true, scales: ["dorian", "aeolian"], make(B) { return GENRES.hiphop.make(B, true); } },
   hiphop: {
     label: "Hip-hop", level: -1, melShift: 4, pulseRole: "Hi-hat", thin: true, scales: ["dorian", "aeolian"],
     make(B, q) { // q: nowa jakość (8.12.2026, pod ?dev jako hiphop2)
@@ -1822,7 +1822,7 @@ const GENRES = {
 
   // B1508+55 (od 19.11.2026): 81,1 błysku na minutę, każdy błysk to ćwierćnuta, bez mnożenia. Trip-hop, kierunek Massive Attack i Tricky
   // (cechy stylu, bez kopiowania utworów): ciężki, wolny bit jak spowolniony sampel, dubowy bas, smyczki w pogłosie, klawesyn z melodią z wiatru.
-  triphop2: { label: "Trip-hop", level: -3, melShift: 4, pulseRole: "Impuls", thin: true, scales: ["aeolian", "phrygian"], make(B) { return GENRES.triphop.make(B, true); } },
+  triphop2: { label: "Trip-hop", level: -2.5, /* z pomiaru 8.12.2026 */ melShift: 4, pulseRole: "Impuls", thin: true, scales: ["aeolian", "phrygian"], make(B) { return GENRES.triphop.make(B, true); } },
   triphop: {
     label: "Trip-hop", level: -3, melShift: 4, pulseRole: "Impuls", thin: true, scales: ["aeolian", "phrygian"],
     make(B, q) { // q: nowa jakość (8.12.2026, pod ?dev jako triphop2)
@@ -1907,7 +1907,7 @@ const GENRES = {
 
   // B0031−07 (od 19.11.2026): 63,6 błysku na minutę, każdy błysk to ćwierćnuta, bez mnożenia. Downtempo ciepłe i organiczne, w stronę Bonobo
   // i Nightmares on Wax: perkusja z rąk, kalimba w pętli, flet z melodią z wiatru, okrągły bas. Gęstość wiatru dokłada perkusję.
-  downtempo2: { label: "Downtempo", level: -1.5, pulseRole: "Stopa", thin: true, tempoFloor: 60, scales: ["mixo", "dorian"], make(B) { return GENRES.downtempo.make(B, true); } },
+  downtempo2: { label: "Downtempo", level: -1, /* z pomiaru 8.12.2026 */ pulseRole: "Stopa", thin: true, tempoFloor: 60, scales: ["mixo", "dorian"], make(B) { return GENRES.downtempo.make(B, true); } },
   downtempo: {
     label: "Downtempo", level: -1.5, pulseRole: "Stopa", thin: true, tempoFloor: 60, scales: ["mixo", "dorian"],
     make(B, q) { // q: nowa jakość (8.12.2026, pod ?dev jako downtempo2)
@@ -2327,7 +2327,7 @@ const GENRES = {
   // tło akordów bez dołu, bas przez nasycenie, melodia przez wolny chorus i w echu ping-pong z nierówną siłą,
   // cichy szum wokół akordu (jak w przykładzie Aphex Twin #3: szum wokół dźwięków), narasta i gaśnie razem z akordem.
   terzan2: {
-    label: "Experimental", level: 1, how: (psr) => GENRES.terzan.how(psr), pulseBurst: true, flashes: true, scales: ["lydian", "aeolian"],
+    label: "Experimental", level: 2, /* z pomiaru 8.12.2026 */ how: (psr) => GENRES.terzan.how(psr), pulseBurst: true, flashes: true, scales: ["lydian", "aeolian"],
     tuning: (psr) => `pure intervals from ${fmt(1 / psr.P, 1)} Hz`,
     make(B) {
       const F = 1 / psr.P; // 716,4 Hz
@@ -2364,7 +2364,7 @@ const GENRES = {
       const echo = new Tone.PingPongDelay({ delayTime: "2n.", feedback: 0.4, wet: 0.35 }).connect(B.rev);
       const leadCh = new Tone.Chorus(0.6, 3, 0.35).start().connect(B.side(echo));
       // Szum wokół akordu: wąskie pasmo przy tonie pulsara, cicho, krąży w stereo.
-      const hissOut = new Tone.Volume(-34).connect(B.rev);
+      const hissOut = new Tone.Volume(-26).connect(B.rev); // z pomiaru: przy −34 był ok. −40 dB względem basu, prawie niesłyszalny
       const hissPan = new Tone.AutoPanner(0.04).start().connect(hissOut);
       const hissEnv = new Tone.AmplitudeEnvelope({ attack: 3.5, decay: 1, sustain: 0.6, release: 5 }).connect(hissPan);
       const hissF = new Tone.Filter({ frequency: F, type: "bandpass", Q: 1.2 }).connect(hissEnv);
