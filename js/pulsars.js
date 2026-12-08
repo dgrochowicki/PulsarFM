@@ -54,9 +54,12 @@ const PULSARS = [
   { id: "B0031", genre: "downtempo3", /* od 8.12.2026 flet oktawę niżej (autor: „lepiej, wrzucamy”) */ /* od 8.12.2026 nowa jakość dla wszystkich (autor: „jest ok”); stara w GENRES.downtempo */ name: "PSR B0031−07", short: "B0031−07", P: 0.942951, ra: 0.5691, dec: -7.364, // sprawdzone w ATNF 2.6.1 (7.12.2026), wcześniej z pamięci
     dist: 1.03, desc: "A pulsar in Cetus, famous for switching off: it often falls silent for a while, and when it shines, its pulses drift across the beam in a few distinct patterns. It turns 64 times a minute." },
   // Ambient techno (autor, 8.12.2026, wzór: The Future Sound of London), najpierw tylko pod ?dev. Taśmowy Ambient na B0809+74 autor
-  // odrzucił („nie leży mi ten utwór”); kod w GENRES.tape, B0809 zostaje na „pustkę” (docs/POMYSLY.md). Dane z ATNF 2.6.1: P0 0,495370 s, DIST 0,7 kpc, wiek 4,06e4 lat, w SNR G114.3+0.3.
+  // na razie odrzucił („nie leży mi ten utwór”), zostaje pod ?dev na B0809. Dane z ATNF 2.6.1: P0 0,495370 s, DIST 0,7 kpc, wiek 4,06e4 lat, w SNR G114.3+0.3.
   { id: "B2334", genre: "amtech", dev: true, name: "PSR B2334+61", short: "B2334+61", P: 0.495370, ra: 23.6183, dec: 61.8504, dist: 0.7, // ATNF 2.6.1, 8.12.2026
     desc: "A young pulsar in Cassiopeia, only about 40,000 years old. It still sits inside the remnant of the supernova that made it, a faint shell of gas around it. It turns 121 times a minute." },
+  // Taśmowy Ambient (autor, 8.12.2026), tylko pod ?dev: autor jeszcze go posłucha. Dane z ATNF 2.6.1 (zapytanie z 8.12.2026): P0 1,292241 s, DIST 0,432 kpc, wiek 1,22e8 lat.
+  { id: "B0809", genre: "tape", dev: true, name: "PSR B0809+74", short: "B0809+74", P: 1.292241, ra: 8.2499, dec: 74.4849,
+    dist: 0.432, desc: "A pulsar in Camelopardalis, so far north that it never sets over Europe. About 120 million years old, it is one of the calmest pulsars known: its pulses march slowly and steadily across the beam. It turns 46 times a minute." },
   // Na mapie zostaje, ale nie gra, dopóki nie ma swojej eksperymentalnej muzyki.
   { id: "J0437", genre: "orbit2", // od 7.12.2026 nowa jakość dla wszystkich (autor: „zostawimy po zmianach i puszczamy”); stary w GENRES.orbit
     name: "PSR J0437−4715", short: "J0437", P: 0.005757452, ra: 4.621, dec: -47.25, orbit: { pb: 5.7410459, t0: 54530.1722 }, // orbita z ATNF: okres w dniach, T0 w MJD
