@@ -369,7 +369,7 @@ const GENRES = {
   // pompowanie, swing, losowa siła. Autor po odsłuchu (8.12.2026): to nie „Papua New Guinea”, ale „idealny utwór spokojnego
   // house, taki vibik spoko”, zostaje jako nowa stacja z melodią bardziej na wierzchu; na karcie „House”.
   amtech: {
-    label: "House", level: -3.5, /* z pomiaru 8.12.2026 (+3,1 nad medianą), melodia +6 dB */ pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
+    label: "House", level: -5, /* z pomiaru 8.12.2026 (+3,1 nad medianą), potem melodia +6 dB, w pełnym pomiarze +1,5 */ pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
     how: (psr) => `Calm, deep house. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, round kick. A deep dub bass rolls underneath and carries the track, a glassy sound repeats the melody written by the solar wind and echoes away, a distant wordless voice holds long notes, and wooden clicks bounce off the beat in a dub echo. Denser solar wind brings more shaker.`,
     make(B) {
       const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
