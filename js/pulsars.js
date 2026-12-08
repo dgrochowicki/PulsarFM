@@ -20,7 +20,7 @@ const PULSARS = [
   { id: "B0626", genre: "minimal", // od 7.12.2026 nowa jakość dla wszystkich (autor: „jest ok”, „pchaj na proda”); stary w GENRES.techno
     name: "PSR B0626+24", short: "B0626+24", P: 0.476623, ra: 6.4849, dec: 24.26,
     dist: 2.9, desc: "A pulsar in Gemini, a few degrees from Geminga. It turns 126 times a minute, the tempo of a techno track, and is about 3.8 million years old, judging by how slowly its spin winds down." },
-  { id: "B0727", genre: "deepwarm", devGenre: "deepwarm2", // od 7.12.2026 ciepła wersja dla wszystkich (autor: „brzmi pięknie”); stary Deep w GENRES.deep
+  { id: "B0727", genre: "deepwarm", devGenre: "deepwarm3", // od 7.12.2026 ciepła wersja dla wszystkich (autor: „brzmi pięknie”); stary Deep w GENRES.deep
     name: "PSR B0727−18", short: "B0727−18", P: 0.510176, ra: 7.4923, dec: -18.61,
     dist: 2.0, desc: "A pulsar about ten degrees east of Sirius, low in the winter sky over Europe. It turns 118 times a minute and is young for a pulsar, about 430,000 years old. Its distance was measured directly, from the tiny shift of its position as the Earth goes round the Sun." },
   // Hipnotyczne techno (autor, 6.12.2026, wzór: nagranie z Instagrama „Altinbas, Cirkle – Time in Motion”): 144,6 błysku na minutę,
@@ -51,7 +51,7 @@ const PULSARS = [
   { id: "B1508", genre: "triphop2", /* od 8.12.2026 nowa jakość dla wszystkich (autor: „jest ok”); stara w GENRES.triphop */ name: "PSR B1508+55", short: "B1508+55", P: 0.739682, ra: 15.157, dec: 55.53,
     dist: 2.1, desc: "So far north that it never sets over Europe. It races through the Galaxy at nearly 1,000 km/s, one of the fastest-moving stars known. It turns 81 times a minute and is about 2.3 million years old." },
   // Downtempo (autor, 19.11.2026): 63,6 błysku na minutę, każdy błysk to ćwierćnuta. Okres i odległość z ATNF 2.6.0 (zapytanie z 19.11.2026).
-  { id: "B0031", genre: "downtempo2", /* od 8.12.2026 nowa jakość dla wszystkich (autor: „jest ok”); stara w GENRES.downtempo */ name: "PSR B0031−07", short: "B0031−07", P: 0.942951, ra: 0.5691, dec: -7.364, // sprawdzone w ATNF 2.6.1 (7.12.2026), wcześniej z pamięci
+  { id: "B0031", genre: "downtempo2", devGenre: "downtempo3", /* pod ?dev: flet oktawę niżej (8.12.2026) */ /* od 8.12.2026 nowa jakość dla wszystkich (autor: „jest ok”); stara w GENRES.downtempo */ name: "PSR B0031−07", short: "B0031−07", P: 0.942951, ra: 0.5691, dec: -7.364, // sprawdzone w ATNF 2.6.1 (7.12.2026), wcześniej z pamięci
     dist: 1.03, desc: "A pulsar in Cetus, famous for switching off: it often falls silent for a while, and when it shines, its pulses drift across the beam in a few distinct patterns. It turns 64 times a minute." },
   // Na mapie zostaje, ale nie gra, dopóki nie ma swojej eksperymentalnej muzyki.
   { id: "J0437", genre: "orbit2", // od 7.12.2026 nowa jakość dla wszystkich (autor: „zostawimy po zmianach i puszczamy”); stary w GENRES.orbit

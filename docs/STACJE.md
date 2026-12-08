@@ -11,7 +11,7 @@ Wolne pulsary (okres od 0,2 s) grają zwykłe gatunki, jedno uderzenie na błysk
 | PSR B1919+21 | 1,3373 s | 44,9/min | Chorale | `choral2` | wszyscy | tak (7.12) | pierwszy odkryty pulsar; chór i kotły z syntezy |
 | PSR J2144−3933 | 8,5098 s | 7,1/min | Drone | `drone2` | wszyscy | tak (7.12) | najwolniejszy, bit co 8,5 s; nona w tle |
 | PSR B0626+24 | 0,4766 s | 125,9/min | Minimal techno | `minimal` | wszyscy | tak (7.12) | organy z wiatru, szepty, płynące tło |
-| PSR B0727−18 | 0,5102 s | 117,6/min | Deep house | `deepwarm (?dev: deepwarm2)` | wszyscy | tak (7.12) | pianino elektryczne FM; pod ?dev akordy w echu jak w starym Deep |
+| PSR B0727−18 | 0,5102 s | 117,6/min | Deep house | `deepwarm (?dev: deepwarm3)` | wszyscy | tak (7.12) | pianino elektryczne FM; pod ?dev akordy w echu jak w starym Deep |
 | PSR B2106+44 | 0,4149 s | 144,6/min | Techno | `hypno2` | wszyscy | częściowo (miks z pomiaru) | hipnotyczne, brudny acid |
 | PSR B0919+06 | 0,4306 s | 139,3/min | Techno | `indus2 (?dev: indus3)` | wszyscy | częściowo (miks z pomiaru) | industrialne, metaliczne perkusjonalia |
 | Vela Pulsar | 89,435 ms | 11,2/s | Experimental | `vela2` | wszyscy | nie | eksperymentalna, Ryoji Ikeda |
@@ -19,10 +19,10 @@ Wolne pulsary (okres od 0,2 s) grają zwykłe gatunki, jedno uderzenie na błysk
 | PSR B2255+58 | 0,3682 s | 162,9/min | Liquid drum and bass | `glass3` | wszyscy | tak (7.12) | Rhodes, smyczki z próbek, ciepły bas |
 | PSR B1706−16 | 0,6531 s | 91,9/min | Hip-hop | `hiphop2` | wszyscy | próbki | boom bap lo-fi z próbek VCSL |
 | PSR B1508+55 | 0,7397 s | 81,1/min | Trip-hop | `triphop2` | wszyscy | próbki | smyczki i klawesyn |
-| PSR B0031−07 | 0,9430 s | 63,6/min | Downtempo | `downtempo2` | wszyscy | próbki | kalimba, flet, kongi |
+| PSR B0031−07 | 0,9430 s | 63,6/min | Downtempo | `downtempo2 (?dev: downtempo3)` | wszyscy | próbki | kalimba, flet, kongi |
 | PSR J0437−4715 | 5,757 ms | 174/s | Experimental | `orbit2` | wszyscy | tak (7.12) | ton pulsara jako oś, forma z orbity |
 | PSR J1748−2446ad | 1,396 ms | 716/s | Experimental | `terzan2` | wszyscy | nie | akord co 4096 obrotów |
 
 „Jakość”: czy stacja jest już zrobiona wg zasady z 7.12.2026 (miks z pomiaru warstw, przestrzeń, nasycenie basu, pełne akordy, swing; CLAUDE.md). „Próbki”: grają z prawdziwych nagrań, do sprawdzenia.
 
-Gatunki w kodzie bez stacji (stare wersje albo odłożone): `drone`, `choral`, `ambient`, `techno`, `deep`, `hypno`, `indus`, `vela`, `dub`, `crab`, `orbit`, `glass`, `glass2`, `hiphop`, `triphop`, `downtempo`, `folk`, `space`, `breakcore`, `soon`, `terzan`.
+Gatunki w kodzie bez stacji (stare wersje albo odłożone): `drone`, `choral`, `ambient`, `techno`, `deep`, `hypno`, `indus`, `vela`, `dub`, `crab`, `orbit`, `glass`, `glass2`, `hiphop`, `triphop`, `downtempo`, `folk`, `space`, `breakcore`, `soon`, `terzan`, `deepwarm2`.

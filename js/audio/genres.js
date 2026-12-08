@@ -460,11 +460,14 @@ const GENRES = {
   // Deep house: akordy jak pianino elektryczne (FM) na „i” z długim ogonem w pogłosie, miękkie tło, bas na „i”, hi-hat z lekkim
   // swingiem, otwarty hi-hat między stopami, cichy klaps; melodia z wiatru miękkim, krótkim dźwiękiem z echem.
   // Deep house z akordami w echu (7.12.2026, pod ?dev na B0727): ten sam gatunek plus warstwa „Akordy w echu”.
+  deepwarm3: { label: "Deep house", level: -3.5, pulseRole: "Stopa", thin: true, scales: ["dorian", "aeolian"], make(B) { return GENRES.deepwarm.make(B, false, true); } },
   deepwarm2: { label: "Deep house", level: -3.5, pulseRole: "Stopa", thin: true, scales: ["dorian", "aeolian"], make(B) { return GENRES.deepwarm.make(B, true); } },
 
   deepwarm: {
     label: "Deep house", level: -3, pulseRole: "Stopa", thin: true, scales: ["dorian", "aeolian"], // nazwa: autor, 7.12.2026 („teraz brzmi jak house”)
-    make(B, dub = false) {
+    make(B, dub = false, retro = false) {
+      // retro (deepwarm3 pod ?dev, autor 8.12.2026: „dodaj te powtarzające się klawisze, dodawały vibe'u”): klawisze jak w starym Deep,
+      // ten sam dźwięk (krótki gruby prostokąt) w całości w echu, wzór losowany raz na frazę (16 taktów) i powtarzany co takt.
       // Miks z pomiaru warstw solo (LUFS względem stopy, 7.12.2026): bas −3, akordy −8, melodia −10, tło −12, otwarty hi-hat −12,
       // klaps −12, hi-hat −14 (pierwsza wersja: bas +6 nad stopą, klaps −22).
       const pumps = [];
@@ -509,13 +512,15 @@ const GENRES = {
       if (dub) { dubF.connect(dubCh); dubCh.connect(pumped(B.delay, 0.5)); dubCh.connect(pumped(B.lim, 0.5)); dubCh.connect(B.rev); }
       const dubStab = dub ? vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 2, spread: 14 }, envelope: { attack: 0.003, decay: 0.1, sustain: 0, release: 0.08 } }), -17).connect(dubF) : null; // z pomiaru 7.12.2026: przy −24 było −20 względem stopy, cel ok. −13
       let dubR = dub ? rhythm(16, 0.18, [3]) : null;
+      const oldKeys = retro ? vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsquare", count: 2, spread: 15 }, envelope: { attack: 0.003, decay: 0.12, sustain: 0, release: 0.15 } }), -17).connect(pumped(B.delay, 0.6)) : null;
+      let oldR = retro ? rhythm(16, 0.18, [3]) : null;
       const prog = [0, 5, 3, 4];
       const leadMotif = new Motif(16, [0, 7], 0.4);
       let chordDeg = 0, voicing = [], keysAt = [2, 10];
       return {
-        mix: { Melodia: melody, Akordy: keys, ...(dub ? { "Akordy w echu": dubStab } : {}), "Tło": pad, Bas: bass, Stopa: kick, Klaps: clap, "Hi-hat": hat, "Otwarty hi-hat": ohat },
-        nodes: [kick, bassSat, bass, chF, chorus, keysEcho, keys, padF, pad, melF, melody, hf, hat, ohat, cf, clap, ...pumps.map(([g]) => g), dubF, dubCh, dubStab].filter(Boolean),
-        tun: [kick, bass, keys, pad, melody, dubStab].filter(Boolean),
+        mix: { Melodia: melody, Akordy: keys, ...(dub ? { "Akordy w echu": dubStab } : {}), ...(retro ? { Klawisze: oldKeys } : {}), "Tło": pad, Bas: bass, Stopa: kick, Klaps: clap, "Hi-hat": hat, "Otwarty hi-hat": ohat },
+        nodes: [kick, bassSat, bass, chF, chorus, keysEcho, keys, padF, pad, melF, melody, hf, hat, ohat, cf, clap, ...pumps.map(([g]) => g), dubF, dubCh, dubStab, oldKeys].filter(Boolean),
+        tun: [kick, bass, keys, pad, melody, dubStab, oldKeys].filter(Boolean),
         step(t, s, bar) {
           if (s === 0 && bar % 4 === 0) {
             const part = (bar / 4) % 4;
@@ -534,6 +539,8 @@ const GENRES = {
           if (s % 4 === 2) ohat.triggerAttackRelease("16n", t, 0.6);
           if (s === 4 || s === 12) clap.triggerAttackRelease("16n", t, 0.7);
           if (s % 4 === 2) bass.triggerAttackRelease(E.n(chordDeg + (s === 14 && bar % 2 ? 4 : 0), -2), "8n", t, 0.9);
+          if (retro && s === 0 && bar % 16 === 0) oldR = rhythm(16, 0.1 + E.busy() * 0.25, [3]);
+          if (retro && oldR[s]) oldKeys.triggerAttackRelease(chordDegs(chordDeg, 4).map((x) => E.n(x, -1)), "16n", t, 0.5);
           if (dub && dubR[s] && s % 4 !== 0) dubStab.triggerAttackRelease(chordDegs(chordDeg, 4).map((x) => E.n(x, -1)), "16n", t, 0.45 + Math.random() * 0.15);
           if (keysAt.includes(s)) keys.triggerAttackRelease(voicing, s === keysAt[0] ? "4n" : "8n", t, s === keysAt[0] ? 0.55 : 0.4);
           // Melodia jak w starym Deep: każdy pomiar wiatru to ósemka, fraza trwa dwa takty. Bez danych gra motyw.
@@ -1913,9 +1920,10 @@ const GENRES = {
   // B0031−07 (od 19.11.2026): 63,6 błysku na minutę, każdy błysk to ćwierćnuta, bez mnożenia. Downtempo ciepłe i organiczne, w stronę Bonobo
   // i Nightmares on Wax: perkusja z rąk, kalimba w pętli, flet z melodią z wiatru, okrągły bas. Gęstość wiatru dokłada perkusję.
   downtempo2: { label: "Downtempo", level: -1, /* z pomiaru 8.12.2026 */ pulseRole: "Stopa", thin: true, tempoFloor: 60, scales: ["mixo", "dorian"], make(B) { return GENRES.downtempo.make(B, true); } },
+  downtempo3: { label: "Downtempo", level: -1, /* z pomiaru 8.12.2026 */ pulseRole: "Stopa", thin: true, tempoFloor: 60, scales: ["mixo", "dorian"], make(B) { return GENRES.downtempo.make(B, true, true); } },
   downtempo: {
     label: "Downtempo", level: -1.5, pulseRole: "Stopa", thin: true, tempoFloor: 60, scales: ["mixo", "dorian"],
-    make(B, q) { // q: nowa jakość (8.12.2026, pod ?dev jako downtempo2)
+    make(B, q, fluteLow) { // q: nowa jakość (8.12.2026, pod ?dev jako downtempo2); fluteLow: flet oktawę niżej (autor, 8.12.2026: „za wysoko”, downtempo3)
       const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
       const low = vol(sampler({ C2: "dt-cajon-bas" }, 0.3), -5).connect(B.lim);
       const slap = vol(sampler({ C3: "dt-cajon-slap" }, 0.2), -12);
@@ -1964,7 +1972,7 @@ const GENRES = {
           if (s % 4 === 0) {
             const i = (bar % 4) * 4 + (s >> 2), mel = windMelody(), d = mel ? mel[i] : motif.at(i);
             if (d != null) {
-              const n = E.n(d, 1);
+              const n = E.n(d, fluteLow ? 0 : 1);
               if (flute.loaded) flute.triggerAttackRelease(n, six * 7, t, 0.45 + Math.min(windChange(i) / 12, 1) * 0.3);
               E.note(n, t); if (mel) E.mel(i, t, n);
             }
