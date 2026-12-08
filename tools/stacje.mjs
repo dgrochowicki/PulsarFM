@@ -37,7 +37,7 @@ const NOTE = {
   J0437: ["tak (7.12)", "ton pulsara jako oś, forma z orbity"],
   Ter5: ["tak (8.12)", "akord co 4096 obrotów"],
   B2334: ["tak (8.12)", "spokojny house: dubowy bas, szklista melodia w echu, głos „aaa”"],
-  B0809: ["tak (8.12)", "taśmowy Ambient, tylko ?dev"],
+  B0809: ["tak (8.12)", "„pustka”: dron z subem, cicha melodia wysoko, tylko ?dev"],
 };
 
 const fmt = (v, d) => v.toFixed(d).replace(".", ",");

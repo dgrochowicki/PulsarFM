@@ -461,6 +461,81 @@ const GENRES = {
     },
   },
 
+  // B0809+74 (od 8.12.2026, pod ?dev): „pustka”, wzór z nagrania autora (Ambient, 8.12.2026; pomiar: prawie cała energia
+  // poniżej 500 Hz, najmocniej sub 20–60 Hz, jeden ton z oktawą i kwintą przez cały czas, f-moll, fala co ok. 10 s, cicha
+  // melodia wysoko nad dronem, bez perkusji). Autor: „bit możemy dodać normalnie, tak jak mamy teraz”, więc każdy błysk
+  // (46 na minutę) to miękkie, stłumione uderzenie. Taśmowy Ambient (wcześniej na B0809) w GENRES.tape.
+  void: {
+    label: "Ambient", level: 0, melShift: 4, pulseRole: "Stopa", tempoFloor: 40, scales: ["aeolian", "phrygian"],
+    how: (psr) => `Deep and dark, almost empty. A low drone holds one note with its octave and fifth the whole time and breathes in slow waves, with a sub bass you feel more than hear. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, muffled beat. High above, a quiet melody written by the solar wind appears note by note and dissolves in a long reverb, and faint chords drift in and out.`,
+    make(B) {
+      // Dron: gruba piła na podstawie, kwincie i oktawie przez ciemny filtr, który wolno pływa (jaśniej przy szybkim wietrze),
+      // wolny chorus; całość oddycha falą co ok. 10 s. W pogłosie i wprost.
+      const breath = new Tone.Gain(0.8);
+      breath.connect(B.lim); breath.connect(B.rev);
+      const breathLfo = new Tone.LFO({ frequency: 0.1, min: 0.45, max: 1 }).connect(breath.gain).start();
+      const dCh = new Tone.Chorus(0.3, 4, 0.5).start().connect(breath);
+      const dF = new Tone.Filter({ type: "lowpass", frequency: 380, rolloff: -24, Q: 0.8 }).connect(dCh);
+      const dLfo = new Tone.LFO({ frequency: 0.045, min: 200, max: 520 }).connect(dF.frequency).start();
+      const drone = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 16 }, envelope: { attack: 6, decay: 1, sustain: 1, release: 8 } }), -24).connect(dF);
+      // Bas: sub (sinus) na podstawie, nasycony, żeby było go słychać na małych głośnikach; oddycha razem z dronem.
+      const subSat = new Tone.Chebyshev({ order: 2, wet: 0.3 }).connect(breath);
+      const sub = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "sine" }, envelope: { attack: 5, decay: 1, sustain: 1, release: 8 } }), -14).connect(subSat);
+      // Akordy: bardzo ciche, wolno wchodzące tło nad dronem (tercja, kwinta, septyma), bez dołu, w pogłosie.
+      const cHp = new Tone.Filter({ type: "highpass", frequency: 220 });
+      cHp.connect(B.rev); cHp.connect(new Tone.Gain(0.3).connect(B.lim));
+      const cF = new Tone.Filter({ type: "lowpass", frequency: 900, rolloff: -24 }).connect(cHp);
+      const chords = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fattriangle", count: 3, spread: 22 }, envelope: { attack: 7, decay: 1, sustain: 0.8, release: 7 } }), -30).connect(cF);
+      // Melodia: miękki, czysty dźwięk wysoko, w długim pogłosie i trochę w echu, w głosie z By.
+      const mF = new Tone.Filter({ type: "lowpass", frequency: 2200 });
+      mF.connect(B.side(B.rev)); mF.connect(B.side(new Tone.Gain(0.35).connect(B.lim))); mF.connect(new Tone.Gain(0.4).connect(B.delay));
+      const melody = vol(new Tone.Synth({ oscillator: { type: "triangle" }, envelope: { attack: 0.25, decay: 2, sustain: 0.25, release: 3 } }), -22).connect(mF);
+      // Stopa: miękkie, stłumione uderzenie na każdy błysk (jak w taśmowym Ambiencie).
+      const kF = new Tone.Filter({ type: "lowpass", frequency: 300 }).connect(B.lim);
+      const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.07, octaves: 1.6, envelope: { attack: 0.01, decay: 0.8, sustain: 0, release: 0.3 } }), -10).connect(kF);
+      const prog = [0, 5, 3, 0];
+      let chordDeg = 0, beat = 0, held = null;
+      const motif = new Motif(16, [4, 11], 0.3);
+      return {
+        mix: { Melodia: melody, Akordy: chords, "Tło": drone, Bas: sub, Stopa: kick },
+        // Po Stop odtwarzacz woła releaseAll na węzłach: wtedy dron i sub gasną, a po Play mają wejść od nowa.
+        nodes: [breath, breathLfo, dCh, dF, dLfo, drone, subSat, sub, cHp, cF, chords, mF, melody, kF, kick, { releaseAll() { held = null; }, dispose() {} }], tun: [drone, sub, chords, melody, kick],
+        step(t, s, bar) {
+          // Dron trzyma podstawę przez cały czas; nowy dźwięk tylko, gdy zmieni się tonacja (nastrój albo nowy pulsar).
+          if (s === 0) {
+            const root = E.n(0, -2);
+            if (held !== root) {
+              if (held) { drone.releaseAll(t); sub.releaseAll(t); }
+              drone.triggerAttack([root, E.n(4, -2), E.n(0, -1)], t + 0.05, 0.6);
+              sub.triggerAttack(E.n(0, -3), t + 0.05, 0.8);
+              held = root;
+            }
+            dLfo.min = 160 + E.bright() * 150; dLfo.max = 420 + E.bright() * 400;
+            Tone.Draw.schedule(() => vis.beat(), t);
+          }
+          // Akordy nad dronem co 4 takty (ok. 21 s): z wiatru, a bez danych z kolejki.
+          if (s === 0 && bar % 4 === 0) {
+            const part = (bar / 4) % 4;
+            chordDeg = windChord(part) ?? prog[part];
+            const notes = [chordDeg + 2, chordDeg + 4, chordDeg + 6].map((d) => E.n(d, 0));
+            chords.releaseAll(t); chords.triggerAttack(notes, t + 0.1, 0.35 + E.busy() * 0.25);
+            E.chord(notes, t);
+          }
+          if (s === 0 && bar % 4 === 3) motif.mutate(0.3);
+          // Melodia: jeden pomiar wiatru na ćwierćnutę, fraza na 4 takty; nuta wybrzmiewa długo w pogłosie.
+          if (s % 4 !== 0) return;
+          const i = (bar % 4) * 4 + (s >> 2), mel = windMelody(), d = mel ? (mel[i] != null ? 4 + mel[i] : null) : chance(0.5) ? motif.at(i) : null;
+          if (d == null) return;
+          const n = E.n(d, 0), q = Tone.Time("4n").toSeconds();
+          melody.triggerAttackRelease(n, q * 1.5, t, 0.35 + (mel ? Math.min(windChange(i) / 12, 1) * 0.3 : Math.random() * 0.2));
+          E.note(n, t); if (mel) E.mel(i, t, n);
+        },
+        // Każdy błysk to miękkie uderzenie, mocniej na raz.
+        pulse(t) { kick.triggerAttackRelease(E.n(0, -3), 0.5, t, beat++ % 4 === 0 ? 0.85 : 0.55 + Math.random() * 0.15); },
+      };
+    },
+  },
+
   tape: {
     label: "Ambient", level: 3.5, /* z pomiaru 8.12.2026 */ melShift: 4, pulseRole: "Stopa", tempoFloor: 40, scales: ["mixo", "dorian"],
     how: (psr) => `Warm and a little worn, like an old tape. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, muffled beat. Detuned chords swell up like a tape played backwards and break off, a warm bass glides between notes underneath, a clean electric guitar swells in slowly with the melody written by the solar wind, and a quiet tape hiss stays in the background.`,
