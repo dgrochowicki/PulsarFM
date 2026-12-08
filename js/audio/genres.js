@@ -381,7 +381,7 @@ const GENRES = {
       // Bas: dubowy, okrągły (sinus z odrobiną trójkąta), krótkie otwarcie filtra na początku nuty, nasycony; toczy się
       // własną frazą przez takt, lekko przysiada pod stopą.
       const bSat = new Tone.Chebyshev({ order: 2, wet: 0.35 }).connect(pumped(B.lim, 0.55));
-      const bass = vol(new Tone.MonoSynth({ oscillator: { type: "custom", partials: [1, 0.3, 0.1] }, filter: { type: "lowpass", Q: 1.5, rolloff: -24 }, envelope: { attack: 0.01, decay: 0.4, sustain: 0.7, release: 0.25 }, filterEnvelope: { attack: 0.005, decay: 0.3, sustain: 0.25, release: 0.3, baseFrequency: 110, octaves: 2.2 } }), -14).connect(bSat);
+      const bass = vol(new Tone.MonoSynth({ oscillator: { type: "custom", partials: [1, 0.3, 0.1] }, filter: { type: "lowpass", Q: 1.5, rolloff: -24 }, envelope: { attack: 0.01, decay: 0.4, sustain: 0.7, release: 0.25 }, filterEnvelope: { attack: 0.005, decay: 0.3, sustain: 0.25, release: 0.3, baseFrequency: 110, octaves: 2.2 } }), -15).connect(bSat); // −1 dB ze słuchu (autor, 8.12.2026: „bas można zdjąć delikatnie 1 dB”)
       // Melodia: szklisty dźwięk z FM, krótki, w echu ping-pong (wraca kilka razy) i pogłosie, w głosie z By.
       const mEcho = new Tone.PingPongDelay({ delayTime: "8n.", feedback: 0.45, wet: 1 }).connect(B.rev);
       const mEchoIn = new Tone.Volume(-6).connect(mEcho);
@@ -478,8 +478,9 @@ const GENRES = {
       // Bas: nie stoi pod akordem jak w B0329, tylko płynie: ciepły trójkąt z długim poślizgiem między podstawą a kwintą,
       // z lekkim drżeniem jak na taśmie; nasycony, żeby był słyszalny na małych głośnikach.
       const bSat = new Tone.Chebyshev({ order: 2, wet: 0.35 }).connect(B.lim);
-      const bWow = new Tone.Vibrato({ frequency: 0.4, depth: 0.08 }).connect(bSat);
-      const bass = vol(new Tone.MonoSynth({ portamento: 0.6, oscillator: { type: "triangle" }, filter: { type: "lowpass", frequency: 260, rolloff: -24 }, envelope: { attack: 0.4, decay: 0.5, sustain: 0.9, release: 1.5 }, filterEnvelope: { baseFrequency: 260, octaves: 0 } }), -22).connect(bWow);
+      // Autor (8.12.2026): „bas wyje, jest nieznośny”: bez drżenia i z krótkim poślizgiem (0,6 → 0,08 s), 3 dB ciszej.
+      const bWow = new Tone.Gain(1).connect(bSat);
+      const bass = vol(new Tone.MonoSynth({ portamento: 0.08, oscillator: { type: "triangle" }, filter: { type: "lowpass", frequency: 260, rolloff: -24 }, envelope: { attack: 0.4, decay: 0.5, sustain: 0.9, release: 1.5 }, filterEnvelope: { baseFrequency: 260, octaves: 0 } }), -25).connect(bWow);
       // Melodia: gitara z wolnym wejściem (jak pedał głośności), chorus, echo ping-pong w tempie, pogłos.
       const gEcho = new Tone.PingPongDelay({ delayTime: "8n.", feedback: 0.4, wet: 1 }).connect(B.rev);
       const gEchoIn = new Tone.Volume(-8).connect(gEcho);
@@ -491,7 +492,7 @@ const GENRES = {
       const kF = new Tone.Filter({ type: "lowpass", frequency: 320 }).connect(B.lim);
       const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.06, octaves: 1.6, envelope: { attack: 0.01, decay: 0.7, sustain: 0, release: 0.3 } }), -10).connect(kF);
       // Szum taśmy: bardzo cichy, wolno krąży w stereo.
-      const hissOut = new Tone.Volume(-34).connect(B.lim); // z pomiaru: przy −44 był −38 dB względem stopy, niesłyszalny
+      const hissOut = new Tone.Volume(-41).connect(B.lim); // z pomiaru: przy −44 był −38 dB względem stopy, niesłyszalny; przy −34 autor (8.12.2026): „szumu jest za dużo”
       const hissPan = new Tone.AutoPanner(0.03).start().connect(hissOut);
       const hissF = new Tone.Filter({ type: "bandpass", frequency: 4200, Q: 0.5 }).connect(hissPan);
       const hiss = new Tone.Noise("pink").connect(hissF).start();
