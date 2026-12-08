@@ -466,7 +466,7 @@ const GENRES = {
   // melodia wysoko nad dronem, bez perkusji). Autor: „bit możemy dodać normalnie, tak jak mamy teraz”, więc każdy błysk
   // (46 na minutę) to miękkie, stłumione uderzenie. Taśmowy Ambient (wcześniej na B0809) w GENRES.tape.
   void: {
-    label: "Ambient", level: 0, /* do pomiaru po zmianie proporcji (8.12.2026) */ melShift: 4, pulseRole: "Stopa", tempoFloor: 40, scales: ["aeolian", "phrygian"],
+    label: "Ambient", level: 1.5, /* z pomiaru 8.12.2026 (−1,0 od mediany przy level 0), plus cichszy sub */ melShift: 4, pulseRole: "Stopa", tempoFloor: 40, scales: ["aeolian", "phrygian"],
     how: (psr) => `Deep and dark, almost empty. A low drone holds one note with its octave and fifth the whole time and breathes in slow waves, with a sub bass you feel more than hear. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, muffled beat. High above, a quiet melody written by the solar wind appears note by note and dissolves in a long reverb, and faint chords drift in and out.`,
     make(B) {
       // Dron: gruba piła na podstawie, kwincie i oktawie przez ciemny filtr, który wolno pływa (jaśniej przy szybkim wietrze),
@@ -480,7 +480,7 @@ const GENRES = {
       const drone = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 16 }, envelope: { attack: 6, decay: 1, sustain: 1, release: 8 } }), -22).connect(dF); // autor (8.12.2026): „całe tło jest cicho”; przy −24 było −2,7 względem stopy, cel ok. 0
       // Bas: sub (sinus) na podstawie, nasycony, żeby było go słychać na małych głośnikach; oddycha razem z dronem.
       const subSat = new Tone.Chebyshev({ order: 2, wet: 0.3 }).connect(breath);
-      const sub = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "sine" }, envelope: { attack: 5, decay: 1, sustain: 1, release: 8 } }), -23).connect(subSat); // z pomiaru: przy −14 był +5,4 nad stopą; cel −4 jak basy w B0329 (autor: „idealnie wyważony”)
+      const sub = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "sine" }, envelope: { attack: 5, decay: 1, sustain: 1, release: 8 } }), -27).connect(subSat); // z pomiaru: przy −14 był +5,4 nad stopą, przy −23 −0,3; cel −4 jak basy w B0329 (autor: „idealnie wyważony”)
       // Akordy: bardzo ciche, wolno wchodzące tło nad dronem (tercja, kwinta, septyma), bez dołu, w pogłosie.
       const cHp = new Tone.Filter({ type: "highpass", frequency: 220 });
       cHp.connect(B.rev); cHp.connect(new Tone.Gain(0.3).connect(B.lim));
