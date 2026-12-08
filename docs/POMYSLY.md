@@ -162,6 +162,16 @@ Kolejność: najpierw nowa jakość dla Veli, Kraba i Terzan 5 (pod `?dev`), pot
 
 Przykład Zven – „Laguna” (6.12) był wzorem nowego Deep house.
 
+## Wydajność: trzaski na słabszych komputerach (rozmowa 8.12.2026)
+
+Autor słyszał trzaski w nowym Terzan 5, gdy pisał w innym oknie. Obawa autora: nie wiemy, jakie komputery mają słuchacze; przy trzaskach ludzie wyłączą. Plan na potem:
+
+1. **Pomiar kosztu każdej stacji w chmurze.** `tests/loudness.mjs` już mierzy czas liczenia offline (`secs`), ale go nie pokazuje. Dodać kolumnę „koszt” (czas liczenia / długość nagrania, ta sama maszyna dla wszystkich) i krótki tryb tylko do kosztu (jeden stan, bez warstw, kilka minut).
+2. **Odchudzić najcięższe stacje bez zmiany brzmienia**: wspólne tory zamiast osobnych na głos (jak nona w Terzan 5, 8.12.2026), mniej źródeł szumu i LFO, `maxPolyphony` w długich padach, `fat*` (kilka oscylatorów) tylko tam, gdzie słychać. Potem budżet kosztu na stację, pilnowany w każdym pomiarze, także dla nowych stacji.
+3. **Jeśli trzeba: lżejszy tryb** na słabszym sprzęcie (telefon, mało rdzeni, `navigator.hardwareConcurrency`): bez chorusów, pływania i dodatkowych warstw. Przeglądarka nie mówi wprost o trzaskach, więc to zgadywanie po sprzęcie; dlatego dopiero na końcu.
+
+Uwaga: nie zmieniać `latencyHint` przez nowy kontekst (`Tone.setContext`), zob. CLAUDE.md. Przy zgłoszeniu trzasków najpierw zapytać, czy trzeszczy też na innych stacjach i w innej przeglądarce, i o restart Safari.
+
 ## Presety Zebralette 3 jako próbki (rozmowa 20.11.2026)
 
 Autor ma 50 presetów Zebralette 3 (Alessandro Cardinale, „Morpheus”, pliki `.h2p`, lokalnie w `docs/research/`, nie commitować). Barwa oscylatora jest w nieopisanym formacie u-he, więc nie da się ich odtworzyć w Tone.js. Plan: nagrać kilka nut z wybranych presetów w DAW (Zebralette 3 jest darmowy) i podpiąć jak próbki VCSL. Kandydaci: pianina elektryczne (Almost DX EP, Atypical EP, Zebra Wurly) do R&B na B1859+03, pady (Evolving, Soundscape, Drones) zamiast padu w J0437, Peaceful Sonar i Martian Message. Przed publikacją sprawdzić licencję paczki. Autor: „potem”; pomóc krok po kroku z nagraniem.
