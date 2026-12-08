@@ -13,7 +13,7 @@ Wolne pulsary (okres od 0,2 s) grają zwykłe gatunki, jedno uderzenie na błysk
 | PSR B0626+24 | 0,4766 s | 125,9/min | Minimal techno | `minimal` | wszyscy | tak (7.12) | organy z wiatru, szepty, płynące tło |
 | PSR B0727−18 | 0,5102 s | 117,6/min | Deep house | `deepwarm3` | wszyscy | tak (7.12) | pianino elektryczne FM; pod ?dev akordy w echu jak w starym Deep |
 | PSR B2106+44 | 0,4149 s | 144,6/min | Techno | `hypno2` | wszyscy | częściowo (miks z pomiaru) | hipnotyczne, brudny acid |
-| PSR B0919+06 | 0,4306 s | 139,3/min | Techno | `indus2 (?dev: indus3)` | wszyscy | częściowo (miks z pomiaru) | industrialne, metaliczne perkusjonalia |
+| PSR B0919+06 | 0,4306 s | 139,3/min | Techno | `indus3` | wszyscy | częściowo (miks z pomiaru) | industrialne, metaliczne perkusjonalia |
 | Vela Pulsar | 89,435 ms | 11,2/s | Experimental | `vela2` | wszyscy | nie | eksperymentalna, Ryoji Ikeda |
 | Crab Pulsar | 33,862 ms | 29,5/s | Experimental | `crab2` | wszyscy | nie | eksperymentalna, trąbka z tłumikiem |
 | PSR B2255+58 | 0,3682 s | 162,9/min | Liquid drum and bass | `glass3` | wszyscy | tak (7.12) | Rhodes, smyczki z próbek, ciepły bas |
@@ -25,4 +25,4 @@ Wolne pulsary (okres od 0,2 s) grają zwykłe gatunki, jedno uderzenie na błysk
 
 „Jakość”: czy stacja jest już zrobiona wg zasady z 7.12.2026 (miks z pomiaru warstw, przestrzeń, nasycenie basu, pełne akordy, swing; CLAUDE.md). „Próbki”: grają z prawdziwych nagrań, do sprawdzenia.
 
-Gatunki w kodzie bez stacji (stare wersje albo odłożone): `drone`, `choral`, `ambient`, `techno`, `deep`, `deepwarm`, `hypno`, `indus`, `vela`, `dub`, `crab`, `orbit`, `glass`, `glass2`, `hiphop`, `triphop`, `downtempo`, `folk`, `space`, `breakcore`, `soon`, `terzan`, `deepwarm2`, `downtempo2`.
+Gatunki w kodzie bez stacji (stare wersje albo odłożone): `drone`, `choral`, `ambient`, `techno`, `deep`, `deepwarm`, `hypno`, `indus`, `vela`, `dub`, `crab`, `orbit`, `glass`, `glass2`, `hiphop`, `triphop`, `downtempo`, `folk`, `space`, `breakcore`, `soon`, `terzan`, `deepwarm2`, `indus2`, `downtempo2`.
