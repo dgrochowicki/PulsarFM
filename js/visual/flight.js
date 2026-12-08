@@ -9,8 +9,8 @@
 // na chwilę rozbłyska, nuta melodii rozpala gwiazdę w kolorze pulsara, Bz na południe = róż, rozbłysk = rozjaśnienie.
 const FLT = { on: new URLSearchParams(location.search).has("dev"), lit: 0, speed: 0.05, t: 0, pulse: 0, spr: new Map() };
 // Warstwy: [od, ile, głębokość min, max]; gwiazdy, pył przy nas, dalekie (z nich część świeci).
-const FLT_L = { star: [0, 1700, 0.06, 1], dust: [1700, 1400, 0.03, 0.3], far: [3100, 700, 1, 5] };
-const FLT_N = 3800;
+const FLT_L = { star: [0, 1700, 0.06, 1], dust: [1700, 1400, 0.03, 0.3], far: [3100, 250, 1, 3] }; // dalekich mniej i bliżej (autor: za dużo świecących i stojących w tle)
+const FLT_N = 3350;
 
 // Nuta melodii zapala gwiazdę (obok tego, co robi ze starym tłem).
 {
@@ -65,11 +65,12 @@ function drawFlight(dt, time) {
   const pal = (MARBLE_PAL[psr.genre] || MARBLE_PAL.ambient).map(hexRGB).map((c) => c.map((v) => Math.round(v * 255)));
   const south = southward();
   // Prędkość lotu: wiatr 300 → bardzo wolno, 800 → trochę szybciej (nadal dryf); rozbłysk lekko popycha.
-  const want = map(cur.wind, 300, 800, 0.035, 0.08) + vis.flareT * Math.min(1, vis.flareLevel / 3) * 0.06;
+  const want = map(cur.wind, 300, 800, 0.07, 0.14) + vis.flareT * Math.min(1, vis.flareLevel / 3) * 0.06;
   FLT.speed = lerp(FLT.speed, want, 1 - Math.exp(-dt * 0.8));
   const v = FLT.speed;
   // Kamera powoli skręca (w bok, trochę w pionie) i obraca się; prędkości w radianach na sekundę, wolno się zmieniają.
-  const wy = 0.016 * Math.sin(T * 0.031) + 0.009, wx = 0.007 * Math.sin(T * 0.023 + 1), wz = 0.012 * Math.sin(T * 0.017 + 2) + 0.004;
+  // Autor: obrót wolniej, a lot w naszą stronę szybciej.
+  const wy = 0.006 * Math.sin(T * 0.031) + 0.003, wx = 0.003 * Math.sin(T * 0.023 + 1), wz = 0.004 * Math.sin(T * 0.017 + 2) + 0.0015;
   const ay = wy * dt, ax = wx * dt, az = wz * dt;
   const cyw = Math.cos(ay), syw = Math.sin(ay), cxp = Math.cos(ax), sxp = Math.sin(ax), czr = Math.cos(az), szr = Math.sin(az);
 
@@ -81,9 +82,14 @@ function drawFlight(dt, time) {
   const tint = mix([235, 238, 255], ROSE, south * 0.7).match(/\d+/g).slice(0, 3).map(Number).map((x) => x & ~7);
   const dustCol = mix(tint, pal[2], 0.3).match(/\d+/g).slice(0, 3).map(Number).map((x) => x & ~7);
 
-  // Błysk pulsara (u szybkich: uderzenie): kilka świecących dalekich gwiazd na chwilę rozbłyska, za każdym razem innych.
+  // Błysk pulsara (u szybkich: uderzenie): w głębi pojawia się jedna nowa gwiazda, rozbłyska i zostaje zwykłą gwiazdą
+  // albo świecącą (autor: „1 gwiazda na bit, jakby się pojawiała”).
   const kick = vis.fast ? vis.beatT : vis.pulseT;
-  if (kick > FLT.pulse + 0.3) for (let k = 0; k < 8; k++) FLT.k[FLT_L.far[0] + Math.floor(Math.random() * FLT_L.far[1])] = 1;
+  if (kick > FLT.pulse + 0.3) {
+    const i = FLT_L.far[0] + Math.floor(Math.random() * FLT_L.far[1]);
+    fltPut(i, cx, cy, f, 1.2 + Math.random() * 0.8); FLT.psx[i] = NaN;
+    FLT.age[i] = 1.1; FLT.k[i] = 1; FLT.m[i] = 0.45 + Math.random() * 0.45;
+  }
   FLT.pulse = kick;
   // Nuty: każda zapala jedną gwiazdę średnio daleko (widać, jak płynie i gaśnie).
   while (FLT.lit > 0) {
@@ -115,7 +121,7 @@ function drawFlight(dt, time) {
     // Łagodnie się pojawia (wiek) i gaśnie tuż przy nas (żadnych wielkich plam przed kamerą).
     const fade = Math.min(1, age / 1.5) * clamp((z / L[2] - 0.5) * 2, 0, 1);
     const g = FLT.glow[i]; if (g > 0.01) FLT.glow[i] = g * Math.exp(-dt * 0.4);
-    const kk = FLT.k[i]; if (kk > 0.01) FLT.k[i] = kk * Math.exp(-dt * 1.8);
+    const kk = FLT.k[i]; if (kk > 0.01) FLT.k[i] = kk * Math.exp(-dt * 1.2);
     let col = tint, a, w;
     if (L === FLT_L.dust) { col = dustCol; a = 0.1 + near * 0.35; w = 0.6 + near * 0.5; }
     else if (L === FLT_L.far) { col = m > 0.2 ? FLT.c[i] : tint; a = 0.25 + m * 0.7 + kk * 0.5; w = 0.6 + m * 1.4 + kk * 0.8; }
@@ -135,7 +141,7 @@ function drawFlight(dt, time) {
     ctx.strokeStyle = `rgba(${col[0]},${col[1]},${col[2]},${a})`;
     ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(sx + 0.01, sy); ctx.stroke();
     // Poświata: świecące dalekie (te większe), co któraś bliższa gwiazda i każda zapalona nutą.
-    const glowFar = L === FLT_L.far && (m > 0.45 || kk > 0.05), glowStar = L === FLT_L.star && ((i % 31 === 0 && near > 0.4) || g > 0.05);
+    const glowFar = L === FLT_L.far && (m > 0.72 || kk > 0.05), glowStar = L === FLT_L.star && ((i % 71 === 0 && near > 0.4) || g > 0.05);
     if (glowFar || glowStar) {
       const q = glowFar ? w * (5 + m * 6 + kk * 6) : 4 + near * 9 + g * 14;
       ctx.globalAlpha = clamp(a * 0.7 + g * 0.4, 0, 1);

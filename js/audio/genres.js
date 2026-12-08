@@ -465,7 +465,7 @@ const GENRES = {
   // poniżej 500 Hz, najmocniej sub 20–60 Hz, jeden ton z oktawą i kwintą przez cały czas, f-moll, fala co ok. 10 s, cicha
   // melodia wysoko nad dronem, bez perkusji). Autor: „bit możemy dodać normalnie, tak jak mamy teraz”, więc każdy błysk
   // (46 na minutę) to miękkie, stłumione uderzenie. Taśmowy Ambient (wcześniej na B0809) w GENRES.tape.
-  void2: { label: "Ambient", level: 1.5, /* do pomiaru */ melShift: 4, pulseRole: "Stopa", tempoFloor: 40, scales: ["aeolian", "phrygian"], how: (psr) => GENRES.void.how(psr).replace("A low drone holds", "Low cellos hold"), make(B) { return GENRES.void.make(B, true); } },
+  void2: { label: "Ambient", level: 1.5, /* do pomiaru */ melShift: 4, pulseRole: "Stopa", tempoFloor: 40, scales: ["aeolian", "phrygian"], how: (psr) => GENRES.void.how(psr).replace("A low drone holds", "Low cellos hold").replace("a quiet melody", "a quiet electric piano melody"), make(B) { return GENRES.void.make(B, true); } },
   void: {
     label: "Ambient", level: 1.5, /* z pomiaru 8.12.2026 (−1,0 od mediany przy level 0), plus cichszy sub */ melShift: 4, pulseRole: "Stopa", tempoFloor: 40, scales: ["aeolian", "phrygian"],
     how: (psr) => `Deep and dark, almost empty. A low drone holds one note with its octave and fifth the whole time and breathes in slow waves, with a sub bass you feel more than hear. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, muffled beat. High above, a quiet melody written by the solar wind appears note by note and dissolves in a long reverb, and faint chords drift in and out.`,
@@ -494,7 +494,12 @@ const GENRES = {
       // Melodia: miękki, czysty dźwięk wysoko, w długim pogłosie i trochę w echu, w głosie z By.
       const mF = new Tone.Filter({ type: "lowpass", frequency: 2200 });
       mF.connect(B.side(B.rev)); mF.connect(B.side(new Tone.Gain(0.35).connect(B.lim))); mF.connect(new Tone.Gain(0.4).connect(B.delay));
-      const melody = vol(new Tone.Synth({ oscillator: { type: "triangle" }, envelope: { attack: 0.25, decay: 2, sustain: 0.25, release: 3 } }), -28).connect(mF); // autor (8.12.2026): melodia ma być w tle, a niskie tło ma ją nieść; przy −22 było −9,2, cel ok. −15 jak harfa w B0329
+      // Z wiolonczelami (void2) melodię gra Rhodes (autor, 8.12.2026: melodia ma być miękka jak harfa w głównym Ambiencie,
+      // a nie eksperymentalna): FM 1:1 z szybko gasnącym modulatorem (młoteczek), wolne tremolo w stereo, potem ten sam pogłos.
+      const mTrem = cello ? new Tone.Tremolo({ frequency: 3.2, depth: 0.3, spread: 160 }).start().connect(mF) : null;
+      const melody = cello
+        ? vol(new Tone.PolySynth(Tone.FMSynth, { harmonicity: 1, modulationIndex: 2.6, oscillator: { type: "sine" }, modulation: { type: "sine" }, envelope: { attack: 0.004, decay: 3, sustain: 0.2, release: 2.5 }, modulationEnvelope: { attack: 0.002, decay: 0.45, sustain: 0.1, release: 0.6 } }), -24).connect(mTrem) // do pomiaru
+        : vol(new Tone.Synth({ oscillator: { type: "triangle" }, envelope: { attack: 0.25, decay: 2, sustain: 0.25, release: 3 } }), -28).connect(mF); // autor (8.12.2026): melodia ma być w tle, a niskie tło ma ją nieść; przy −22 było −9,2, cel ok. −15 jak harfa w B0329
       // Stopa: miękkie, stłumione uderzenie na każdy błysk (jak w taśmowym Ambiencie).
       const kF = new Tone.Filter({ type: "lowpass", frequency: 300 }).connect(B.lim);
       const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.07, octaves: 1.6, envelope: { attack: 0.01, decay: 0.8, sustain: 0, release: 0.3 } }), -10).connect(kF);
@@ -504,7 +509,7 @@ const GENRES = {
       return {
         mix: { Melodia: melody, Akordy: chords, "Tło": cello ? vc : drone, Bas: sub, Stopa: kick },
         // Po Stop odtwarzacz woła releaseAll na węzłach: wtedy dron i sub gasną, a po Play mają wejść od nowa.
-        nodes: [breath, breathLfo, dCh, dF, dLfo, cello ? vc : drone, subSat, sub, cHp, cF, chords, mF, melody, kF, kick, { releaseAll() { held = null; }, dispose() {} }], tun: [...(cello ? [] : [drone]), sub, chords, melody, kick],
+        nodes: [breath, breathLfo, dCh, dF, dLfo, cello ? vc : drone, subSat, sub, cHp, cF, chords, mF, ...(mTrem ? [mTrem] : []), melody, kF, kick, { releaseAll() { held = null; }, dispose() {} }], tun: [...(cello ? [] : [drone]), sub, chords, melody, kick],
         step(t, s, bar) {
           // Dron trzyma podstawę przez cały czas; nowy dźwięk tylko, gdy zmieni się tonacja (nastrój albo nowy pulsar).
           if (s === 0) {
