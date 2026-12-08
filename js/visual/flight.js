@@ -83,12 +83,12 @@ function drawFlight(dt, time) {
   const dustCol = mix(tint, pal[2], 0.3).match(/\d+/g).slice(0, 3).map(Number).map((x) => x & ~7);
 
   // Błysk pulsara (u szybkich: uderzenie): w głębi pojawia się jedna nowa gwiazda, rozbłyska i zostaje zwykłą gwiazdą
-  // albo świecącą (autor: „1 gwiazda na bit, jakby się pojawiała”).
+  // (autor: „1 gwiazda na bit, jakby się pojawiała”); rozbłysk gaśnie w ok. 1 s.
   const kick = vis.fast ? vis.beatT : vis.pulseT;
   if (kick > FLT.pulse + 0.3) {
     const i = FLT_L.far[0] + Math.floor(Math.random() * FLT_L.far[1]);
     fltPut(i, cx, cy, f, 1.2 + Math.random() * 0.8); FLT.psx[i] = NaN;
-    FLT.age[i] = 1.1; FLT.k[i] = 1; FLT.m[i] = 0.45 + Math.random() * 0.45;
+    FLT.age[i] = 1.1; FLT.k[i] = 1; FLT.m[i] = 0.3 + Math.random() * 0.35; // potem zwykła, bez poświaty (autor: przy gęstym bicie za dużo świecących)
   }
   FLT.pulse = kick;
   // Nuty: każda zapala jedną gwiazdę średnio daleko (widać, jak płynie i gaśnie).
@@ -120,8 +120,8 @@ function drawFlight(dt, time) {
     const near = clamp(1 - (z - L[2]) / (L[3] - L[2]), 0, 1);
     // Łagodnie się pojawia (wiek) i gaśnie tuż przy nas (żadnych wielkich plam przed kamerą).
     const fade = Math.min(1, age / 1.5) * clamp((z / L[2] - 0.5) * 2, 0, 1);
-    const g = FLT.glow[i]; if (g > 0.01) FLT.glow[i] = g * Math.exp(-dt * 0.4);
-    const kk = FLT.k[i]; if (kk > 0.01) FLT.k[i] = kk * Math.exp(-dt * 1.2);
+    const g = FLT.glow[i]; if (g > 0.01) FLT.glow[i] = g * Math.exp(-dt * 1.1); // nuta gaśnie w ok. 2–3 s
+    const kk = FLT.k[i]; if (kk > 0.01) FLT.k[i] = kk * Math.exp(-dt * 2.2);
     let col = tint, a, w;
     if (L === FLT_L.dust) { col = dustCol; a = 0.1 + near * 0.35; w = 0.6 + near * 0.5; }
     else if (L === FLT_L.far) { col = m > 0.2 ? FLT.c[i] : tint; a = 0.25 + m * 0.7 + kk * 0.5; w = 0.6 + m * 1.4 + kk * 0.8; }
