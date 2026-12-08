@@ -228,8 +228,8 @@ const layers = await page.evaluate(async () => {
   }
   return out;
 });
-// Liczba gatunków na mapie (bez ?dev): 15 od 7.12.2026 (dwa techno, B2106 i B0919).
-check(Object.keys(layers).length === 15 && Object.values(layers).every(Boolean), `warstwy do wyciszenia: ${Object.keys(layers).length} gatunków`);
+// Liczba gatunków na mapie (bez ?dev): 16 od 8.12.2026 (dwa techno, B2106 i B0919; House na B2334).
+check(Object.keys(layers).length === 16 && Object.values(layers).every(Boolean), `warstwy do wyciszenia: ${Object.keys(layers).length} gatunków`);
 
 for (const st of ["marble", "ridges", "waves", "cymatics", "aurora", "strings"]) {
   // Wybór stylu jest tylko pod ?dev, więc ustawiamy go wprost.

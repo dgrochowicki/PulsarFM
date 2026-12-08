@@ -366,10 +366,11 @@ const GENRES = {
   // (u nas melodia z wiatru) w echu, daleki głos „aaa” bez słów i szerokie tło. Perkusja inna niż break z oryginału (autor:
   // „perkusja może być inna”): miękka stopa na błysku, drewniany rimshot poza bitem w dubowym echu, shaker ze swingiem
   // gęstniejący z wiatrem, rzadki daleki klaps w pogłosie. Od razu w jakości Deep house: chorus i pogłos, nasycony bas,
-  // pompowanie, swing, losowa siła.
+  // pompowanie, swing, losowa siła. Autor po odsłuchu (8.12.2026): to nie „Papua New Guinea”, ale „idealny utwór spokojnego
+  // house, taki vibik spoko”, zostaje jako nowa stacja z melodią bardziej na wierzchu; na karcie „House”.
   amtech: {
-    label: "Ambient techno", level: 0, pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
-    how: (psr) => `Deep, dubby and wide. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, round kick. A deep dub bass rolls underneath and carries the track, a glassy sound repeats the melody written by the solar wind and echoes away, a distant wordless voice holds long notes, and wooden clicks bounce off the beat in a dub echo. Denser solar wind brings more shaker.`,
+    label: "House", level: -3.5, /* z pomiaru 8.12.2026 (+3,1 nad medianą), melodia +6 dB */ pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
+    how: (psr) => `Calm, deep house. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, round kick. A deep dub bass rolls underneath and carries the track, a glassy sound repeats the melody written by the solar wind and echoes away, a distant wordless voice holds long notes, and wooden clicks bounce off the beat in a dub echo. Denser solar wind brings more shaker.`,
     make(B) {
       const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
       const pumps = [];
@@ -386,7 +387,7 @@ const GENRES = {
       const mEchoIn = new Tone.Volume(-6).connect(mEcho);
       const melF = new Tone.Filter({ type: "lowpass", frequency: 3500 });
       melF.connect(B.side(B.lim)); melF.connect(B.side(B.rev)); melF.connect(mEchoIn);
-      const melody = vol(new Tone.FMSynth({ harmonicity: 3.01, modulationIndex: 4, oscillator: { type: "sine" }, modulation: { type: "sine" }, envelope: { attack: 0.003, decay: 0.35, sustain: 0.05, release: 0.3 }, modulationEnvelope: { attack: 0.002, decay: 0.12, sustain: 0.1, release: 0.2 } }), -16).connect(melF);
+      const melody = vol(new Tone.FMSynth({ harmonicity: 3.01, modulationIndex: 4, oscillator: { type: "sine" }, modulation: { type: "sine" }, envelope: { attack: 0.003, decay: 0.35, sustain: 0.05, release: 0.3 }, modulationEnvelope: { attack: 0.002, decay: 0.12, sustain: 0.1, release: 0.2 } }), -10).connect(melF); // autor (8.12.2026): „melodię dać bardziej na wierzch”; przy −16 była −12,6 względem stopy
       // Głos: daleki chór „aaa” z syntezy (trzy formanty jak w Chorale), długie nuty, cały w pogłosie i wolnym chorusie.
       const vHp = new Tone.Filter({ type: "highpass", frequency: 200 });
       const vCh = new Tone.Chorus(0.6, 3.5, 0.4).start();
