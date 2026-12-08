@@ -465,7 +465,7 @@ const GENRES = {
   // poniżej 500 Hz, najmocniej sub 20–60 Hz, jeden ton z oktawą i kwintą przez cały czas, f-moll, fala co ok. 10 s, cicha
   // melodia wysoko nad dronem, bez perkusji). Autor: „bit możemy dodać normalnie, tak jak mamy teraz”, więc każdy błysk
   // (46 na minutę) to miękkie, stłumione uderzenie. Taśmowy Ambient (wcześniej na B0809) w GENRES.tape.
-  void2: { label: "Ambient", level: 1.5, /* do pomiaru */ melShift: 4, pulseRole: "Stopa", tempoFloor: 40, scales: ["aeolian", "phrygian"], how: (psr) => GENRES.void.how(psr).replace("A low drone holds", "Low cellos hold"), make(B) { return GENRES.void.make(B, true); } },
+  void2: { label: "Ambient", level: 1.5, /* do pomiaru */ melShift: 4, pulseRole: "Stopa", tempoFloor: 40, scales: ["aeolian", "phrygian"], how: (psr) => GENRES.void.how(psr).replace("A low drone holds", "Low cellos hold").replace("and faint chords drift in and out.", "faint chords drift in and out, and water drips somewhere far away."), make(B) { return GENRES.void.make(B, true); } },
   void: {
     label: "Ambient", level: 1.5, /* z pomiaru 8.12.2026 (−1,0 od mediany przy level 0), plus cichszy sub */ melShift: 4, pulseRole: "Stopa", tempoFloor: 40, scales: ["aeolian", "phrygian"],
     how: (psr) => `Deep and dark, almost empty. A low drone holds one note with its octave and fifth the whole time and breathes in slow waves, with a sub bass you feel more than hear. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, muffled beat. High above, a quiet melody written by the solar wind appears note by note and dissolves in a long reverb, and faint chords drift in and out.`,
@@ -482,7 +482,17 @@ const GENRES = {
       // Wiolonczele (próbki z Trip-hopu, ok. 6 s): podstawa, kwinta i oktawa, każdy głos wchodzi od nowa co takt (ok. 5 s)
       // z wolnym wejściem i długim wybrzmieniem, w innym miejscu taktu, więc szwów nie słychać; przez ten sam filtr i chorus.
       const vc = cello ? vol(sampler({ D3: "th-wiolonczela-D3", F3: "th-wiolonczela-F3", A3: "th-wiolonczela-A3", C4: "th-wiolonczela-C4", E4: "th-wiolonczela-E4", G4: "th-wiolonczela-G4" }, 3), -14).connect(dF) : null;
-      if (vc) { vc.attack = 1.5; vc.curve = "linear"; } // autor (8.12.2026): „całe tło jest cicho”; przy −24 było −2,7 względem stopy, cel ok. 0
+      if (vc) { vc.attack = 1.5; vc.curve = "linear"; }
+      // Woda (autor, 8.12.2026: „to jest mega”): krople z kranu przerobione granularnie (bassimat, Freesound, CC0, audio/README.md).
+      // Nagranie ma własny dron na B, więc bez dołu (od 450 Hz) i przestrojone o 4 półtony, żeby B wypadło na naszym D;
+      // dwa odtwarzacze na zmianę grają fragmenty z różnych miejsc nagrania z 4-sekundowym przejściem, więc pętli nie słychać.
+      const wOut = cello ? new Tone.Volume(-8) : null;
+      if (wOut) { wOut.connect(B.lim); wOut.connect(new Tone.Gain(0.3).connect(B.rev)); }
+      const wHp = cello ? new Tone.Filter({ type: "highpass", frequency: 450, rolloff: -24 }).connect(wOut) : null;
+      const wBuf = cello ? new Tone.ToneAudioBuffer("audio/void-woda.m4a") : null;
+      const WRATE = 2 ** (4 / 12);
+      const water = cello ? [0, 1].map(() => { const pl = new Tone.Player({ url: wBuf, fadeIn: 4, fadeOut: 4 }).connect(wHp); pl.playbackRate = WRATE; return pl; }) : [];
+      let wi = 0; // autor (8.12.2026): „całe tło jest cicho”; przy −24 było −2,7 względem stopy, cel ok. 0
       // Bas: sub (sinus) na podstawie, nasycony, żeby było go słychać na małych głośnikach; oddycha razem z dronem.
       const subSat = new Tone.Chebyshev({ order: 2, wet: 0.3 }).connect(breath);
       const sub = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "sine" }, envelope: { attack: 5, decay: 1, sustain: 1, release: 8 } }), -27).connect(subSat); // z pomiaru: przy −14 był +5,4 nad stopą, przy −23 −0,3; cel −4 jak basy w B0329 (autor: „idealnie wyważony”)
@@ -502,9 +512,9 @@ const GENRES = {
       let chordDeg = 0, beat = 0, held = null;
       const motif = new Motif(16, [4, 11], 0.3);
       return {
-        mix: { Melodia: melody, Akordy: chords, "Tło": cello ? vc : drone, Bas: sub, Stopa: kick },
+        mix: { Melodia: melody, Akordy: chords, "Tło": cello ? vc : drone, Bas: sub, Stopa: kick, ...(cello ? { Woda: { output: wOut } } : {}) },
         // Po Stop odtwarzacz woła releaseAll na węzłach: wtedy dron i sub gasną, a po Play mają wejść od nowa.
-        nodes: [breath, breathLfo, dCh, dF, dLfo, cello ? vc : drone, subSat, sub, cHp, cF, chords, mF, melody, kF, kick, { releaseAll() { held = null; }, dispose() {} }], tun: [...(cello ? [] : [drone]), sub, chords, melody, kick],
+        nodes: [breath, breathLfo, dCh, dF, dLfo, cello ? vc : drone, subSat, sub, cHp, cF, chords, mF, melody, kF, kick, { releaseAll() { held = null; water.forEach((pl) => pl.state === "started" && pl.stop()); }, dispose() {} }, ...(cello ? [wOut, wHp, ...water, wBuf] : [])], tun: [...(cello ? [] : [drone]), sub, chords, melody, kick],
         step(t, s, bar) {
           // Dron trzyma podstawę przez cały czas; nowy dźwięk tylko, gdy zmieni się tonacja (nastrój albo nowy pulsar).
           if (s === 0) {
@@ -528,6 +538,11 @@ const GENRES = {
             const notes = [chordDeg + 2, chordDeg + 4, chordDeg + 6].map((d) => E.n(d, 0));
             chords.releaseAll(t); chords.triggerAttack(notes, t + 0.1, 0.35 + E.busy() * 0.25);
             E.chord(notes, t);
+          }
+          // Woda: nowy fragment co 4 takty (ok. 21 s), każdy gra 27 s, więc zachodzą na siebie.
+          if (cello && s === 0 && bar % 4 === 0 && wBuf.loaded) {
+            const dur = 27, span = wBuf.duration - dur * WRATE - 1;
+            water[wi++ % 2].start(t, Math.random() * Math.max(0, span), dur * WRATE);
           }
           if (cello && vc.loaded && s === 5) vc.triggerAttackRelease(E.n(4, -2), Tone.Time("1m").toSeconds() * 0.8, t, 0.45);
           if (cello && vc.loaded && s === 10) vc.triggerAttackRelease(E.n(0, -1), Tone.Time("1m").toSeconds() * 0.8, t, 0.35);
