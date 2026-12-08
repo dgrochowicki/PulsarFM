@@ -12,8 +12,8 @@ Wolne pulsary (okres od 0,2 s) grają zwykłe gatunki, jedno uderzenie na błysk
 | PSR J2144−3933 | 8,5098 s | 7,1/min | Drone | `drone2` | wszyscy | tak (7.12) | najwolniejszy, bit co 8,5 s; nona w tle |
 | PSR B0626+24 | 0,4766 s | 125,9/min | Minimal techno | `minimal` | wszyscy | tak (7.12) | organy z wiatru, szepty, płynące tło |
 | PSR B0727−18 | 0,5102 s | 117,6/min | Deep house | `deepwarm (?dev: deepwarm2)` | wszyscy | tak (7.12) | pianino elektryczne FM; pod ?dev akordy w echu jak w starym Deep |
-| PSR B2106+44 | 0,4149 s | 144,6/min | Techno | `hypno` | wszyscy | częściowo (miks z pomiaru) | hipnotyczne, brudny acid |
-| PSR B0919+06 | 0,4306 s | 139,3/min | Techno | `indus` | wszyscy | częściowo (miks z pomiaru) | industrialne, metaliczne perkusjonalia |
+| PSR B2106+44 | 0,4149 s | 144,6/min | Techno | `hypno (?dev: hypno2)` | wszyscy | częściowo (miks z pomiaru) | hipnotyczne, brudny acid |
+| PSR B0919+06 | 0,4306 s | 139,3/min | Techno | `indus (?dev: indus2)` | wszyscy | częściowo (miks z pomiaru) | industrialne, metaliczne perkusjonalia |
 | Vela Pulsar | 89,435 ms | 11,2/s | Experimental | `vela2` | wszyscy | nie | eksperymentalna, Ryoji Ikeda |
 | Crab Pulsar | 33,862 ms | 29,5/s | Experimental | `crab2` | wszyscy | nie | eksperymentalna, trąbka z tłumikiem |
 | PSR B2255+58 | 0,3682 s | 162,9/min | Liquid drum and bass | `glass3` | wszyscy | tak (7.12) | Rhodes, smyczki z próbek, ciepły bas |

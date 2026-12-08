@@ -25,11 +25,11 @@ const PULSARS = [
     dist: 2.0, desc: "A pulsar about ten degrees east of Sirius, low in the winter sky over Europe. It turns 118 times a minute and is young for a pulsar, about 430,000 years old. Its distance was measured directly, from the tiny shift of its position as the Earth goes round the Sun." },
   // Hipnotyczne techno (autor, 6.12.2026, wzór: nagranie z Instagrama „Altinbas, Cirkle – Time in Motion”): 144,6 błysku na minutę,
   // każdy błysk to stopa. dev: tylko pod ?dev, dopóki autor nie przyjmie brzmienia. Dane z ATNF 2.6.1 (P0, DIST, AGE, odkryty 1973).
-  { id: "B2106", genre: "hypno", name: "PSR B2106+44", short: "B2106+44", P: 0.414871, ra: 21.1390, dec: 44.70,
+  { id: "B2106", genre: "hypno", devGenre: "hypno2", /* nowa jakość pod ?dev (8.12.2026) */ name: "PSR B2106+44", short: "B2106+44", P: 0.414871, ra: 21.1390, dec: 44.70,
     dist: 4.35, desc: "A pulsar in Cygnus, about five degrees from Deneb, so far north that it never sets over northern Europe. Found in 1973, it turns 145 times a minute and is about 76 million years old: its spin has barely slowed in all that time." },
   // Industrial techno (autor, 6.12.2026: „przydałby się jeszcze jeden kanał z techno około 140 BPM”): 139,3 błysku na minutę,
   // każdy błysk to stopa. dev: tylko pod ?dev. Dane z ATNF 2.6.1 (P0, odległość z paralaksy, wiek, VTRANS, odkryty 1978).
-  { id: "B0919", genre: "indus", name: "PSR B0919+06", short: "B0919+06", P: 0.430632, ra: 9.3706, dec: 6.64,
+  { id: "B0919", genre: "indus", devGenre: "indus2", /* nowa jakość pod ?dev (8.12.2026) */ name: "PSR B0919+06", short: "B0919+06", P: 0.430632, ra: 9.3706, dec: 6.64,
     dist: 1.1, desc: "A pulsar near the celestial equator, about 3,600 light years away, moving through the Galaxy at some 460 km/s. Found in 1978, it is known for a strange habit: every so often its pulses arrive a little early for a few seconds, then slide back into place." },
   // Vela i Krab zwalniają szybko, więc okres przeliczony na grudzień 2026 z ATNF 2.6.1 (F0, F1, F2 z epoki pomiaru; bez glitchy):
   // Vela F0 11,19465 Hz w 2000 r. → dziś 11,1814 Hz; Krab F0 29,94692 Hz w 1991 r. → dziś 29,532 Hz (wcześniej 0,03374 s z pamięci).

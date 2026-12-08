@@ -663,12 +663,13 @@ const GENRES = {
   // prawdziwego techno”; w nagraniu „bit wali porządnie”): stopa i bas niosą całość, perkusja przez przester i kompresor
   // (sklejona, gęsta), bas przesterowany i ciemny, mocne dudnienie, kwaśna sekwencja z piły zamiast grzecznego arpeggio,
   // metaliczny ride, szum narastający przed nową frazą, wszystko poza stopą mocno pompuje.
+  hypno2: { label: "Techno", level: -15.5, pulseRole: "Stopa", thin: true, scales: ["phrygian", "phrygian"], make(B) { return GENRES.hypno.make(B, true); } },
   hypno: {
     // level −2 dB ze słuchu (autor, 6.12.2026: „przy innych te dwa są głośniej”; LUFS równe, ale gęste techno brzmi głośniej).
     // Na karcie i w odtwarzaczu po prostu „Techno” (autor, 6.12.2026: osobne nazwy robią osobne kategorie; stacje techno
     // mają być jednym gatunkiem do skakania między nimi). Minimal techno (B0626) zostaje osobno, bo jest spokojniejsze.
     label: "Techno", level: -15.5, pulseRole: "Stopa", thin: true, scales: ["phrygian", "phrygian"],
-    make(B) {
+    make(B, q) { // q: nowa jakość (8.12.2026, pod ?dev jako hypno2)
       // Miks v3 (autor: „wszystko pod spodem ginie, cała perkusja w tle”; „zmiksuj wg zasad do techno”): poziomy z pomiaru
       // każdej warstwy solo (tests/loudness.mjs --layers, LUFS), ustawione względem stopy (obie stopy razem = 0):
       // bas ok. −4, dudnienie −7, arpeggio −8, klaps −10, otwarty hi-hat −11, hi-hat −12, melodia −12, ride −16, tło −16.
@@ -730,7 +731,9 @@ const GENRES = {
       // Tło: ciemny akord z pił za nisko ustawionym filtrem, w pogłosie, pompowany do prawie zera.
       const padF = new Tone.Filter({ type: "lowpass", frequency: 500, Q: 2, rolloff: -24 });
       const padHp = new Tone.Filter({ type: "highpass", frequency: 160 });
-      padF.connect(padHp); padHp.connect(pumped(B.rev, 0.1)); padHp.connect(pumped(B.lim, 0.1));
+      const padCh = q ? new Tone.Chorus(0.5, 3.5, 0.45).start() : null; // q: wolny chorus na tle
+      if (padCh) { padF.connect(padCh); padCh.connect(padHp); } else padF.connect(padHp);
+      padHp.connect(pumped(B.rev, 0.1)); padHp.connect(pumped(B.lim, 0.1));
       const padLfo = new Tone.LFO({ frequency: "32m", min: 250, max: 900 }).connect(padF.frequency).start();
       const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 35 }, envelope: { attack: 1.5, decay: 0.5, sustain: 0.85, release: 2.5 } }), -34).connect(padF);
       // Szum: biały szum przez filtr, który rośnie przez ostatnie 4 takty frazy i opada na jej początku.
@@ -760,15 +763,16 @@ const GENRES = {
       let chordDeg = 0, roll = ROLLS[0], seqN = 0;
       return {
         mix: { Melodia: melody, Arpeggio: seq, "Tło": pad, Szum: { output: noiseVol }, Bas: bass, "Bas niski": bassSub, Dudnienie: rumble, Stopa: kick, "Stopa 2": kick2, "Stopa średnica": knock, Klaps: clap, "Hi-hat": hat, "Otwarty hi-hat": ohat, Ride: ride },
-        nodes: [drumComp, drumDrive, kick, kick2, knock, clickF, click, rumF, rumEcho, rumDist, rumble, bassOut, bassDrive, bassF, bass, bassSub, seqOut, seqHp, seqDrive, seq, melF, melDrive, melody, padF, padHp, padLfo, pad, noiseF, noiseVol, noise, hf, hat, ohF, ohat, rideF, rideF2, ride, cf, clap, ...pumps.map(([g]) => g)],
+        nodes: [...(padCh ? [padCh] : []), drumComp, drumDrive, kick, kick2, knock, clickF, click, rumF, rumEcho, rumDist, rumble, bassOut, bassDrive, bassF, bass, bassSub, seqOut, seqHp, seqDrive, seq, melF, melDrive, melody, padF, padHp, padLfo, pad, noiseF, noiseVol, noise, hf, hat, ohF, ohat, rideF, rideF2, ride, cf, clap, ...pumps.map(([g]) => g)],
         tun: [kick, knock, rumble, bass, bassSub, seq, melody, pad],
         step(t, s, bar) {
           const phrase = bar % 16;
+          const sw = q && s % 2 ? Tone.Time("16n").toSeconds() * 0.07 : 0; // q: delikatny swing w hi-hatach
           if (s === 0 && bar % 4 === 0) {
             const part = (bar / 4) % 4;
             chordDeg = windChord(part) ?? prog[part];
             roll = E.busy() > 0.2 || bar % 8 === 4 ? ROLLS[1 + ((bar / 4) % 3)] : ROLLS[0];
-            const notes = chordDegs(chordDeg, 3).map((x) => E.n(x, -1));
+            const notes = (q ? [...chordDegs(chordDeg, 4), chordDeg + 8] : chordDegs(chordDeg, 3)).map((x) => E.n(x, -1)); // q: septyma i nona
             pad.releaseAll(t); pad.triggerAttack(notes, t + 0.02, 0.7);
             E.chord(notes, t); leadMotif.mutate(0.5);
           }
@@ -790,10 +794,10 @@ const GENRES = {
           seq.filterEnvelope.baseFrequency = 120 + (sweep * 0.7 + E.bright() * 0.3) * 480;
           seq.triggerAttackRelease(E.n(ch[seqN++ % 3], -1), "32n", t, s % 4 === 2 ? 1 : 0.6);
           // Perkusja: hi-hat szesnastkami z akcentem, metaliczny otwarty między stopami, ride na ćwierćnutach przy gęstszym wietrze.
-          hat.triggerAttackRelease("32n", t, s % 2 ? 0.35 + Math.random() * 0.2 : 0.7);
-          if (s % 4 === 2) ohat.triggerAttackRelease("16n", t, 0.8);
+          hat.triggerAttackRelease("32n", t + sw, s % 2 ? 0.35 + Math.random() * 0.2 : q ? 0.62 + Math.random() * 0.14 : 0.7);
+          if (s % 4 === 2) ohat.triggerAttackRelease("16n", t, q ? 0.7 + Math.random() * 0.15 : 0.8);
           if (E.busy() > 0.15 && s % 4 === 0) ride.triggerAttackRelease("16n", t, 0.6);
-          if (s === 4 || s === 12) clap.triggerAttackRelease("16n", t, 1);
+          if (s === 4 || s === 12) clap.triggerAttackRelease("16n", t, q ? 0.9 + Math.random() * 0.1 : 1);
           // Melodia w tempie (v5): krok wiatru = szesnastka, cała fraza w jednym takcie. Bez danych gra motyw.
           const mel = windMelody(), at = (k) => (mel ? mel[k % 16] : leadMotif.at(k % 16)), d = at(s);
           if (d != null) {
@@ -825,10 +829,11 @@ const GENRES = {
   // toczącego się basu, metaliczne perkusjonalia, hałas, mało melodii, dużo napięcia. Inne instrumenty niż Hypnotic techno:
   // werbel z membrany i szumu, metaliczne uderzenia z rezonujących filtrów, melodia jako metaliczny dzwon FM, tło jako niski dron
   // z trytonem i szumem. Miks od razu wg zasad techno (stopa = 0, reszta względem niej), poprawiany z pomiaru warstw solo.
+  indus2: { label: "Techno", level: -14, pulseRole: "Stopa", thin: true, scales: ["phrygian", "phrygian"], make(B) { return GENRES.indus.make(B, true); } },
   indus: {
     // level −2 dB ze słuchu (autor, 6.12.2026: „przy innych te dwa są głośniej”).
     label: "Techno", level: -14, pulseRole: "Stopa", thin: true, scales: ["phrygian", "phrygian"],
-    make(B) {
+    make(B, q) { // q: nowa jakość (8.12.2026, pod ?dev jako indus2)
       const pumps = [];
       const pumped = (dest, depth) => { const g = new Tone.Gain(1).connect(dest); pumps.push([g, depth]); return g; };
       // Szyna perkusji: mocny przester i kompresor, wszystko brudne i sklejone.
@@ -875,7 +880,9 @@ const GENRES = {
       // Tło: niski dron, podstawa i tryton z rozstrojonych pił, za wolnym filtrem, i szum jak wentylacja hali.
       const padF = new Tone.Filter({ type: "lowpass", frequency: 400, Q: 3, rolloff: -24 });
       const padHp = new Tone.Filter({ type: "highpass", frequency: 70 }).connect(pumped(B.lim, 0.2));
-      padF.connect(padHp); padHp.connect(B.rev);
+      const padCh = q ? new Tone.Chorus(0.4, 4, 0.5).start() : null; // q: wolny chorus na dronie
+      if (padCh) { padF.connect(padCh); padCh.connect(padHp); } else padF.connect(padHp);
+      padHp.connect(B.rev);
       const padLfo = new Tone.LFO({ frequency: "16m", min: 180, max: 900 }).connect(padF.frequency).start();
       const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 40 }, envelope: { attack: 3, decay: 0.5, sustain: 0.9, release: 4 } }), -30).connect(padF);
       const airF = new Tone.Filter({ type: "bandpass", frequency: 900, Q: 0.7 }).connect(pumped(B.lim, 0.3));
@@ -890,9 +897,10 @@ const GENRES = {
       const leadMotif = new Motif(16, [0, 7], 0.3);
       return {
         mix: { Melodia: melody, "Tło": pad, "Tło szum": { output: air }, Szum: crash, Bas: bass, Dudnienie: rumble, Stopa: kick, "Stopa 2": kick2, Werbel: snBody, "Werbel szum": snNoise, Perkusjonalia: metal, "Hi-hat": hat, "Otwarty hi-hat": ohat },
-        nodes: [drumComp, drumDrive, kickF, kickDist, kick, kick2, clickF, click, rumF, rumEcho, rumDist, rumble, bassOut, bassDist, bass, snF, snBody, snNoise, metOut, ...metF, metal, hf, hat, ohF, ohat, melF, melDist, melody, padF, padHp, padLfo, pad, airF, air, airNoise, crashF, crash, ...pumps.map(([g]) => g)],
+        nodes: [...(padCh ? [padCh] : []), drumComp, drumDrive, kickF, kickDist, kick, kick2, clickF, click, rumF, rumEcho, rumDist, rumble, bassOut, bassDist, bass, snF, snBody, snNoise, metOut, ...metF, metal, hf, hat, ohF, ohat, melF, melDist, melody, padF, padHp, padLfo, pad, airF, air, airNoise, crashF, crash, ...pumps.map(([g]) => g)],
         tun: [kick, rumble, bass, snBody, melody, pad],
         step(t, s, bar) {
+          const sw = q && s % 2 ? Tone.Time("16n").toSeconds() * 0.07 : 0; // q: delikatny swing w hi-hatach
           if (s === 0 && bar % 4 === 0) {
             const part = (bar / 4) % 4;
             chordDeg = windChord(part) ?? prog[part];
@@ -905,9 +913,9 @@ const GENRES = {
           if (s === 0) Tone.Draw.schedule(() => vis.beat(), t);
           if (s === 0 && bar % 8 === 0) crash.triggerAttackRelease(1.6, t, 0.9);
           const melNow = (() => { const m = windMelody(); return s % 2 === 0 && (m ? m[(bar % 2) * 8 + (s >> 1)] != null : leadMotif.at(s) != null); })();
-          if (s % 4 === 2) { if (!melNow) bass.triggerAttackRelease(E.n(chordDeg, -2), "16n", t, 0.9); ohat.triggerAttackRelease("16n", t, 0.8); }
-          if (s === 4 || s === 12) { snBody.triggerAttackRelease(E.n(4, -1), "16n", t, 0.9); snNoise.triggerAttackRelease("8n", t, 0.9); }
-          hat.triggerAttackRelease("32n", t, s % 2 ? 0.4 + Math.random() * 0.2 : 0.75);
+          if (s % 4 === 2) { if (!melNow) bass.triggerAttackRelease(E.n(chordDeg, -2), "16n", t, 0.9); ohat.triggerAttackRelease("16n", t, q ? 0.7 + Math.random() * 0.15 : 0.8); }
+          if (s === 4 || s === 12) { const sv = q ? 0.82 + Math.random() * 0.14 : 0.9; snBody.triggerAttackRelease(E.n(4, -1), "16n", t, sv); snNoise.triggerAttackRelease("8n", t, sv); }
+          hat.triggerAttackRelease("32n", t + sw, s % 2 ? 0.4 + Math.random() * 0.2 : q ? 0.66 + Math.random() * 0.14 : 0.75);
           if (metR[s] && s % 4 !== 0) metal.triggerAttackRelease("32n", t, 0.5 + Math.random() * 0.4);
           // Melodia z wiatru: każdy pomiar to ósemka, fraza na dwa takty; metaliczny dzwon w głębi. Bez danych gra motyw.
           const i = (bar % 2) * 8 + (s >> 1), mel = windMelody(), md = leadMotif.at(s);
