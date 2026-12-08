@@ -363,19 +363,23 @@ const GENRES = {
   // Od razu w jakości Deep house (CLAUDE.md): przestrzeń, nasycenie basu, akordy z noną, tło bez dołu, nierówna siła.
   tape: {
     label: "Ambient", level: 3.5, /* z pomiaru 8.12.2026 */ melShift: 4, pulseRole: "Stopa", tempoFloor: 40, scales: ["mixo", "dorian"],
-    how: (psr) => `Warm and a little worn, like an old tape. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, muffled beat. Detuned chords drift and wobble underneath, a clean electric guitar swells in slowly with the melody written by the solar wind, and a quiet tape hiss stays in the background.`,
+    how: (psr) => `Warm and a little worn, like an old tape. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, muffled beat. Detuned chords swell up like a tape played backwards and break off, a warm bass glides between notes underneath, a clean electric guitar swells in slowly with the melody written by the solar wind, and a quiet tape hiss stays in the background.`,
     make(B) {
       const fire = (node, note, dur, t, v) => { if (node.loaded) node.triggerAttackRelease(note, dur, t, v); };
       // Tło: taśma. Piły przez ciemny filtr (jaśniej przy szybkim wietrze), wow, chorus, bez dołu; w pogłosie i trochę wprost.
       const padHp = new Tone.Filter({ type: "highpass", frequency: 150 });
       padHp.connect(B.rev); const padDry = new Tone.Gain(0.35).connect(B.lim); padHp.connect(padDry);
       const padCh = new Tone.Chorus(0.5, 3.5, 0.5).start().connect(padHp);
-      const wow = new Tone.Vibrato({ frequency: 0.33, depth: 0.12 }).connect(padCh);
+      // Autor (8.12.2026): bas i tło brzmiały jak w B0329. Teraz tło to taśma puszczona wstecz: akord narasta przez prawie
+      // dwa takty i urywa się (zostaje pogłos), a wow jest mocniejsze, jak rozciągnięta taśma.
+      const wow = new Tone.Vibrato({ frequency: 0.27, depth: 0.2 }).connect(padCh);
       const pf = new Tone.Filter({ type: "lowpass", frequency: 900, rolloff: -24 }).connect(wow);
-      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 18 }, envelope: { attack: 3, decay: 1.5, sustain: 0.7, release: 6 } }), -32).connect(pf);
-      // Bas: sinus pod akordem, nasycony, żeby był słyszalny na małych głośnikach.
+      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 18 }, envelope: { attack: 8, decay: 0.1, sustain: 1, release: 0.12, attackCurve: "exponential" } }), -32).connect(pf);
+      // Bas: nie stoi pod akordem jak w B0329, tylko płynie: ciepły trójkąt z długim poślizgiem między podstawą a kwintą,
+      // z lekkim drżeniem jak na taśmie; nasycony, żeby był słyszalny na małych głośnikach.
       const bSat = new Tone.Chebyshev({ order: 2, wet: 0.35 }).connect(B.lim);
-      const bass = vol(new Tone.MonoSynth({ oscillator: { type: "sine" }, filter: { type: "lowpass", frequency: 300 }, envelope: { attack: 0.8, decay: 1, sustain: 0.8, release: 3 }, filterEnvelope: { baseFrequency: 300, octaves: 0 } }), -24).connect(bSat);
+      const bWow = new Tone.Vibrato({ frequency: 0.4, depth: 0.08 }).connect(bSat);
+      const bass = vol(new Tone.MonoSynth({ portamento: 0.6, oscillator: { type: "triangle" }, filter: { type: "lowpass", frequency: 260, rolloff: -24 }, envelope: { attack: 0.4, decay: 0.5, sustain: 0.9, release: 1.5 }, filterEnvelope: { baseFrequency: 260, octaves: 0 } }), -22).connect(bWow);
       // Melodia: gitara z wolnym wejściem (jak pedał głośności), chorus, echo ping-pong w tempie, pogłos.
       const gEcho = new Tone.PingPongDelay({ delayTime: "8n.", feedback: 0.4, wet: 1 }).connect(B.rev);
       const gEchoIn = new Tone.Volume(-8).connect(gEcho);
@@ -396,7 +400,7 @@ const GENRES = {
       const motif = new Motif(16, [4, 11], 0.4);
       return {
         mix: { Melodia: gtr, "Tło": pad, Bas: bass, Stopa: kick, Szum: { output: hissOut } },
-        nodes: [padHp, padDry, padCh, wow, pf, pad, bSat, bass, gEcho, gEchoIn, gCh, gtr, kF, kick, hissOut, hissPan, hissF, hiss], tun: [pad, bass, kick],
+        nodes: [padHp, padDry, padCh, wow, pf, pad, bSat, bWow, bass, gEcho, gEchoIn, gCh, gtr, kF, kick, hissOut, hissPan, hissF, hiss], tun: [pad, bass, kick],
         step(t, s, bar) {
           // Akord co 2 takty (ok. 10 s): z wiatru, a bez danych z kolejki; z septymą i noną.
           if (s === 0 && bar % 2 === 0) {
@@ -404,11 +408,16 @@ const GENRES = {
             chordDeg = windChord(part) ?? prog[part];
             pf.frequency.rampTo(map(E.bright(), 0, 1, 600, 1800), 3);
             const notes = [...chordDegs(chordDeg, 4), chordDeg + 8].map((d) => E.n(d, -1));
-            pad.releaseAll(t); pad.triggerAttack(notes, t + 0.05, 0.5);
-            bass.triggerAttackRelease(E.n(chordDeg, -2), Tone.Time("1m").toSeconds() * 1.8, t, 0.75);
+            const len2 = Tone.Time("1m").toSeconds() * 2;
+            pad.set({ envelope: { attack: len2 * 0.85 } });
+            pad.triggerAttackRelease(notes, len2 * 0.9, t + 0.05, 0.5); // narasta i urywa się przed następnym akordem
+            bass.triggerAttack(E.n(chordDeg, -2), t, 0.75);
             E.chord(notes, t);
           }
           if (s === 0) Tone.Draw.schedule(() => vis.beat(), t);
+          // Bas płynie: w połowie każdego taktu do kwinty, na początku drugiego taktu oktawę wyżej, potem wraca.
+          if (s === 8) bass.setNote(E.n(chordDeg + 4, -2), t);
+          if (s === 0 && bar % 2 === 1) bass.setNote(E.n(chordDeg + 7, -2), t);
           if (s === 0 && bar % 4 === 3) motif.mutate(0.4);
           // Melodia: każdy pomiar wiatru to ósemka, fraza na dwa takty; nuta trzyma do następnej, przed pauzą dłużej.
           if (s % 2 !== 0) return;
