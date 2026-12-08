@@ -466,7 +466,7 @@ const GENRES = {
   // melodia wysoko nad dronem, bez perkusji). Autor: „bit możemy dodać normalnie, tak jak mamy teraz”, więc każdy błysk
   // (46 na minutę) to miękkie, stłumione uderzenie. Taśmowy Ambient (wcześniej na B0809) w GENRES.tape.
   void: {
-    label: "Ambient", level: -2, /* z pomiaru 8.12.2026 */ melShift: 4, pulseRole: "Stopa", tempoFloor: 40, scales: ["aeolian", "phrygian"],
+    label: "Ambient", level: 0, /* do pomiaru po zmianie proporcji (8.12.2026) */ melShift: 4, pulseRole: "Stopa", tempoFloor: 40, scales: ["aeolian", "phrygian"],
     how: (psr) => `Deep and dark, almost empty. A low drone holds one note with its octave and fifth the whole time and breathes in slow waves, with a sub bass you feel more than hear. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, muffled beat. High above, a quiet melody written by the solar wind appears note by note and dissolves in a long reverb, and faint chords drift in and out.`,
     make(B) {
       // Dron: gruba piła na podstawie, kwincie i oktawie przez ciemny filtr, który wolno pływa (jaśniej przy szybkim wietrze),
@@ -477,19 +477,19 @@ const GENRES = {
       const dCh = new Tone.Chorus(0.3, 4, 0.5).start().connect(breath);
       const dF = new Tone.Filter({ type: "lowpass", frequency: 380, rolloff: -24, Q: 0.8 }).connect(dCh);
       const dLfo = new Tone.LFO({ frequency: 0.045, min: 260, max: 700 }).connect(dF.frequency).start();
-      const drone = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 16 }, envelope: { attack: 6, decay: 1, sustain: 1, release: 8 } }), -18).connect(dF); // autor (8.12.2026): „całe tło jest cicho”; przy −24 było −2,7 względem stopy
+      const drone = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 16 }, envelope: { attack: 6, decay: 1, sustain: 1, release: 8 } }), -22).connect(dF); // autor (8.12.2026): „całe tło jest cicho”; przy −24 było −2,7 względem stopy, cel ok. 0
       // Bas: sub (sinus) na podstawie, nasycony, żeby było go słychać na małych głośnikach; oddycha razem z dronem.
       const subSat = new Tone.Chebyshev({ order: 2, wet: 0.3 }).connect(breath);
-      const sub = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "sine" }, envelope: { attack: 5, decay: 1, sustain: 1, release: 8 } }), -17).connect(subSat); // z pomiaru: przy −14 był +5,4 nad stopą
+      const sub = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "sine" }, envelope: { attack: 5, decay: 1, sustain: 1, release: 8 } }), -23).connect(subSat); // z pomiaru: przy −14 był +5,4 nad stopą; cel −4 jak basy w B0329 (autor: „idealnie wyważony”)
       // Akordy: bardzo ciche, wolno wchodzące tło nad dronem (tercja, kwinta, septyma), bez dołu, w pogłosie.
       const cHp = new Tone.Filter({ type: "highpass", frequency: 220 });
       cHp.connect(B.rev); cHp.connect(new Tone.Gain(0.3).connect(B.lim));
       const cF = new Tone.Filter({ type: "lowpass", frequency: 900, rolloff: -24 }).connect(cHp);
-      const chords = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fattriangle", count: 3, spread: 22 }, envelope: { attack: 7, decay: 1, sustain: 0.8, release: 7 } }), -32).connect(cF);
+      const chords = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fattriangle", count: 3, spread: 22 }, envelope: { attack: 7, decay: 1, sustain: 0.8, release: 7 } }), -33).connect(cF); // przy −30 było −8,3 względem stopy, cel −11 jak tło w B0329
       // Melodia: miękki, czysty dźwięk wysoko, w długim pogłosie i trochę w echu, w głosie z By.
       const mF = new Tone.Filter({ type: "lowpass", frequency: 2200 });
       mF.connect(B.side(B.rev)); mF.connect(B.side(new Tone.Gain(0.35).connect(B.lim))); mF.connect(new Tone.Gain(0.4).connect(B.delay));
-      const melody = vol(new Tone.Synth({ oscillator: { type: "triangle" }, envelope: { attack: 0.25, decay: 2, sustain: 0.25, release: 3 } }), -28).connect(mF); // autor (8.12.2026): melodia ma być w tle, a niskie tło ma ją nieść
+      const melody = vol(new Tone.Synth({ oscillator: { type: "triangle" }, envelope: { attack: 0.25, decay: 2, sustain: 0.25, release: 3 } }), -28).connect(mF); // autor (8.12.2026): melodia ma być w tle, a niskie tło ma ją nieść; przy −22 było −9,2, cel ok. −15 jak harfa w B0329
       // Stopa: miękkie, stłumione uderzenie na każdy błysk (jak w taśmowym Ambiencie).
       const kF = new Tone.Filter({ type: "lowpass", frequency: 300 }).connect(B.lim);
       const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.07, octaves: 1.6, envelope: { attack: 0.01, decay: 0.8, sustain: 0, release: 0.3 } }), -10).connect(kF);
