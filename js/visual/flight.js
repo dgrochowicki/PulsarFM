@@ -1,4 +1,4 @@
-// ---------- Lot („Flight”, szkic pod ?dev, autor 8.12.2026) ----------
+// ---------- Lot („Flight”, autor 8.12.2026; dla wszystkich od tego samego dnia) ----------
 // Powolny, ambientowy dryf przez gwiazdy (wzór: nagranie autora z YouTube, 8.12.2026; autor: „bardziej naturalne,
 // powolne”, nie skok w nadprzestrzeń, bez pulsara na środku i bez mgławicy). Wszystko porusza się razem, jak z jednej
 // kamery: lecimy wolno do przodu, a kamera przy tym powoli skręca i się obraca, więc gwiazdy płyną w jedną stronę,
@@ -7,7 +7,7 @@
 // część dalekich jest większa, niebieska albo ciepła, z własną poświatą.
 // Prędkość wiatru = prędkość lotu (w wąskim zakresie), gęstość = ile pyłu tuż przy nas, błysk pulsara = kilka gwiazd
 // na chwilę rozbłyska, nuta melodii rozpala gwiazdę w kolorze pulsara, Bz na południe = róż, rozbłysk = rozjaśnienie.
-const FLT = { on: new URLSearchParams(location.search).has("dev"), lit: 0, speed: 0.05, t: 0, pulse: 0, spr: new Map() };
+const FLT = { on: true, /* dla wszystkich od 8.12.2026 (autor: „dodajemy na proda”) */ lit: 0, speed: 0.05, t: 0, pulse: 0, spr: new Map() };
 // Warstwy: [od, ile, głębokość min, max]; gwiazdy, pył przy nas, dalekie (z nich część świeci).
 const FLT_L = { star: [0, 1700, 0.06, 1], dust: [1700, 1400, 0.03, 0.3], far: [3100, 250, 1, 3] }; // dalekich mniej i bliżej (autor: za dużo świecących i stojących w tle)
 const FLT_N = 3350;
