@@ -20,6 +20,7 @@ Wolne pulsary (okres od 0,2 s) grają zwykłe gatunki, jedno uderzenie na błysk
 | PSR B1706−16 | 0,6531 s | 91,9/min | Hip-hop | `hiphop2` | wszyscy | próbki | boom bap lo-fi z próbek VCSL |
 | PSR B1508+55 | 0,7397 s | 81,1/min | Trip-hop | `triphop2` | wszyscy | próbki | smyczki i klawesyn |
 | PSR B0031−07 | 0,9430 s | 63,6/min | Downtempo | `downtempo3` | wszyscy | próbki | kalimba, flet, kongi |
+| PSR B0809+74 | 1,2922 s | 46,4/min | Ambient | `tape` | tylko ?dev | ? |  |
 | PSR J0437−4715 | 5,757 ms | 174/s | Experimental | `orbit2` | wszyscy | tak (7.12) | ton pulsara jako oś, forma z orbity |
 | PSR J1748−2446ad | 1,396 ms | 716/s | Experimental | `terzan2` | wszyscy | nie | akord co 4096 obrotów |
 

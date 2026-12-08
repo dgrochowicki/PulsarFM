@@ -356,6 +356,75 @@ const GENRES = {
     },
   },
 
+  // Nowy Ambient (autor, 8.12.2026: „2–3 nowe ambienty”; kierunek z przykładu autora: Boards of Canada, cechy stylu bez kopiowania):
+  // ciepło jak ze starej taśmy. Tło: rozstrojone piły przez ciemny filtr, pływanie wysokości (wow) i chorus; melodia z wiatru
+  // na czystej gitarze elektrycznej z próbek (FreePats, CC0; autor o niej przy Space rocku: „fajnie brzmi”), wchodzącej powoli jak
+  // spod pedału głośności, w echu ping-pong i pogłosie; nasycony bas; szum taśmy; każdy błysk to miękkie, stłumione uderzenie.
+  // Od razu w jakości Deep house (CLAUDE.md): przestrzeń, nasycenie basu, akordy z noną, tło bez dołu, nierówna siła.
+  tape: {
+    label: "Ambient", level: 0, melShift: 4, pulseRole: "Stopa", tempoFloor: 40, scales: ["mixo", "dorian"],
+    how: (psr) => `Warm and a little worn, like an old tape. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, muffled beat. Detuned chords drift and wobble underneath, a clean electric guitar swells in slowly with the melody written by the solar wind, and a quiet tape hiss stays in the background.`,
+    make(B) {
+      const fire = (node, note, dur, t, v) => { if (node.loaded) node.triggerAttackRelease(note, dur, t, v); };
+      // Tło: taśma. Piły przez ciemny filtr (jaśniej przy szybkim wietrze), wow, chorus, bez dołu; w pogłosie i trochę wprost.
+      const padHp = new Tone.Filter({ type: "highpass", frequency: 150 });
+      padHp.connect(B.rev); const padDry = new Tone.Gain(0.35).connect(B.lim); padHp.connect(padDry);
+      const padCh = new Tone.Chorus(0.5, 3.5, 0.5).start().connect(padHp);
+      const wow = new Tone.Vibrato({ frequency: 0.33, depth: 0.12 }).connect(padCh);
+      const pf = new Tone.Filter({ type: "lowpass", frequency: 900, rolloff: -24 }).connect(wow);
+      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 18 }, envelope: { attack: 3, decay: 1.5, sustain: 0.7, release: 6 } }), -32).connect(pf);
+      // Bas: sinus pod akordem, nasycony, żeby był słyszalny na małych głośnikach.
+      const bSat = new Tone.Chebyshev({ order: 2, wet: 0.35 }).connect(B.lim);
+      const bass = vol(new Tone.MonoSynth({ oscillator: { type: "sine" }, filter: { type: "lowpass", frequency: 300 }, envelope: { attack: 0.8, decay: 1, sustain: 0.8, release: 3 }, filterEnvelope: { baseFrequency: 300, octaves: 0 } }), -24).connect(bSat);
+      // Melodia: gitara z wolnym wejściem (jak pedał głośności), chorus, echo ping-pong w tempie, pogłos.
+      const gEcho = new Tone.PingPongDelay({ delayTime: "8n.", feedback: 0.4, wet: 1 }).connect(B.rev);
+      const gEchoIn = new Tone.Volume(-8).connect(gEcho);
+      const gCh = new Tone.Chorus(0.8, 2.5, 0.35).start();
+      gCh.connect(B.side(B.lim)); gCh.connect(B.rev); gCh.connect(gEchoIn);
+      const gtr = vol(sampler({ E3: "gt-gitara-E3", G3: "gt-gitara-G3", B3: "gt-gitara-B3", "C#4": "gt-gitara-Cs4", E4: "gt-gitara-E4", G4: "gt-gitara-G4", B4: "gt-gitara-B4", C5: "gt-gitara-C5", D5: "gt-gitara-D5", F5: "gt-gitara-F5", "G#5": "gt-gitara-Gs5", "A#5": "gt-gitara-As5" }, 2.5), -26).connect(gCh);
+      gtr.attack = 0.35; gtr.curve = "exponential";
+      // Stopa: miękkie, stłumione uderzenie na każdy błysk.
+      const kF = new Tone.Filter({ type: "lowpass", frequency: 320 }).connect(B.lim);
+      const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.06, octaves: 1.6, envelope: { attack: 0.01, decay: 0.7, sustain: 0, release: 0.3 } }), -10).connect(kF);
+      // Szum taśmy: bardzo cichy, wolno krąży w stereo.
+      const hissOut = new Tone.Volume(-44).connect(B.lim);
+      const hissPan = new Tone.AutoPanner(0.03).start().connect(hissOut);
+      const hissF = new Tone.Filter({ type: "bandpass", frequency: 4200, Q: 0.5 }).connect(hissPan);
+      const hiss = new Tone.Noise("pink").connect(hissF).start();
+      const prog = [0, 5, 3, 4];
+      let chordDeg = 0, beat = 0;
+      const motif = new Motif(16, [4, 11], 0.4);
+      return {
+        mix: { Melodia: gtr, "Tło": pad, Bas: bass, Stopa: kick, Szum: { output: hissOut } },
+        nodes: [padHp, padDry, padCh, wow, pf, pad, bSat, bass, gEcho, gEchoIn, gCh, gtr, kF, kick, hissOut, hissPan, hissF, hiss], tun: [pad, bass, kick],
+        step(t, s, bar) {
+          // Akord co 2 takty (ok. 10 s): z wiatru, a bez danych z kolejki; z septymą i noną.
+          if (s === 0 && bar % 2 === 0) {
+            const part = (bar / 2) % 4;
+            chordDeg = windChord(part) ?? prog[part];
+            pf.frequency.rampTo(map(E.bright(), 0, 1, 600, 1800), 3);
+            const notes = [...chordDegs(chordDeg, 4), chordDeg + 8].map((d) => E.n(d, -1));
+            pad.releaseAll(t); pad.triggerAttack(notes, t + 0.05, 0.5);
+            bass.triggerAttackRelease(E.n(chordDeg, -2), Tone.Time("1m").toSeconds() * 1.8, t, 0.75);
+            E.chord(notes, t);
+          }
+          if (s === 0) Tone.Draw.schedule(() => vis.beat(), t);
+          if (s === 0 && bar % 4 === 3) motif.mutate(0.4);
+          // Melodia: każdy pomiar wiatru to ósemka, fraza na dwa takty; nuta trzyma do następnej, przed pauzą dłużej.
+          if (s % 2 !== 0) return;
+          const i = (bar % 2) * 8 + (s >> 1), mel = windMelody(), d = mel ? (mel[i] != null ? 4 + mel[i] : null) : chance(0.6) ? motif.at(s) : null;
+          if (d == null) return;
+          const next = mel ? mel[(i + 1) % 16] : null, six = Tone.Time("16n").toSeconds();
+          const n = E.n(d, 0);
+          fire(gtr, n, six * (next == null ? 5 : 2.5), t + Math.random() * 0.015, 0.45 + (mel ? Math.min(windChange(i) / 12, 1) * 0.35 : Math.random() * 0.3));
+          E.note(n, t); if (mel) E.mel(i, t, n);
+        },
+        // Każdy błysk to miękkie uderzenie, mocniej na raz.
+        pulse(t) { kick.triggerAttackRelease(E.n(0, -3), 0.5, t, beat++ % 4 === 0 ? 0.9 : 0.6 + Math.random() * 0.15); },
+      };
+    },
+  },
+
   // B0626+24 (od 3.12.2026, wcześniej Geminga z dzieleniem przez 2): 125,9 błysku na minutę, każdy błysk to stopa.
   techno: {
     label: "Minimal techno", level: -3, pulseRole: "Stopa", thin: true, scales: ["dorian", "phrygian"],
