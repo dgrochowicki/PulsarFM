@@ -29,7 +29,7 @@ const PULSARS = [
     dist: 4.35, desc: "A pulsar in Cygnus, about five degrees from Deneb, so far north that it never sets over northern Europe. Found in 1973, it turns 145 times a minute and is about 76 million years old: its spin has barely slowed in all that time." },
   // Industrial techno (autor, 6.12.2026: „przydałby się jeszcze jeden kanał z techno około 140 BPM”): 139,3 błysku na minutę,
   // każdy błysk to stopa. dev: tylko pod ?dev. Dane z ATNF 2.6.1 (P0, odległość z paralaksy, wiek, VTRANS, odkryty 1978).
-  { id: "B0919", genre: "indus2", /* od 8.12.2026 nowa jakość dla wszystkich (autor: „jest ok”); stara w GENRES.indus */ name: "PSR B0919+06", short: "B0919+06", P: 0.430632, ra: 9.3706, dec: 6.64,
+  { id: "B0919", genre: "indus2", devGenre: "indus3", /* pod ?dev: czytelna niska melodia (8.12.2026) */ /* od 8.12.2026 nowa jakość dla wszystkich (autor: „jest ok”); stara w GENRES.indus */ name: "PSR B0919+06", short: "B0919+06", P: 0.430632, ra: 9.3706, dec: 6.64,
     dist: 1.1, desc: "A pulsar near the celestial equator, about 3,600 light years away, moving through the Galaxy at some 460 km/s. Found in 1978, it is known for a strange habit: every so often its pulses arrive a little early for a few seconds, then slide back into place." },
   // Vela i Krab zwalniają szybko, więc okres przeliczony na grudzień 2026 z ATNF 2.6.1 (F0, F1, F2 z epoki pomiaru; bez glitchy):
   // Vela F0 11,19465 Hz w 2000 r. → dziś 11,1814 Hz; Krab F0 29,94692 Hz w 1991 r. → dziś 29,532 Hz (wcześniej 0,03374 s z pamięci).
@@ -57,7 +57,7 @@ const PULSARS = [
   { id: "J0437", genre: "orbit2", // od 7.12.2026 nowa jakość dla wszystkich (autor: „zostawimy po zmianach i puszczamy”); stary w GENRES.orbit
     name: "PSR J0437−4715", short: "J0437", P: 0.005757452, ra: 4.621, dec: -47.25, orbit: { pb: 5.7410459, t0: 54530.1722 }, // orbita z ATNF: okres w dniach, T0 w MJD
     dist: 0.157, desc: "The nearest and brightest millisecond pulsar, spinning 174 times a second. It circles a white dwarf every 5.7 days and keeps time so precisely that astronomers use it to listen for gravitational waves." },
-  { id: "Ter5", genre: "terzan", devGenre: "terzan2", // nowa jakość pod ?dev (8.12.2026)
+  { id: "Ter5", genre: "terzan2", // od 8.12.2026 nowa jakość dla wszystkich (autor: „czystszy, podoba mi się”); stary w GENRES.terzan
     name: "PSR J1748−2446ad", short: "Terzan 5", P: 0.00139595, ra: 17.8013, dec: -24.779,
     dist: 6.62, desc: "The fastest-spinning pulsar known: 716 turns a second. It lives in Terzan 5, a dense cluster of stars near the centre of our Galaxy, and circles a companion star every 26 hours." },
 ].filter((p) => !p.dev || new URLSearchParams(location.search).has("dev")) // nowe stacje najpierw tylko pod ?dev (autor, 6.12.2026)

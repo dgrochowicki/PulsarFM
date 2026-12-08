@@ -830,10 +830,11 @@ const GENRES = {
   // werbel z membrany i szumu, metaliczne uderzenia z rezonujących filtrów, melodia jako metaliczny dzwon FM, tło jako niski dron
   // z trytonem i szumem. Miks od razu wg zasad techno (stopa = 0, reszta względem niej), poprawiany z pomiaru warstw solo.
   indus2: { label: "Techno", level: -15, /* z pomiaru 8.12.2026, z zachowaniem −2 dB ze słuchu (autor 6.12) */ pulseRole: "Stopa", thin: true, scales: ["phrygian", "phrygian"], make(B) { return GENRES.indus.make(B, true); } },
+  indus3: { label: "Techno", level: -15, /* z pomiaru 8.12.2026, z zachowaniem −2 dB ze słuchu (autor 6.12) */ pulseRole: "Stopa", thin: true, scales: ["phrygian", "phrygian"], make(B) { return GENRES.indus.make(B, true, true); } },
   indus: {
     // level −2 dB ze słuchu (autor, 6.12.2026: „przy innych te dwa są głośniej”).
     label: "Techno", level: -14, pulseRole: "Stopa", thin: true, scales: ["phrygian", "phrygian"],
-    make(B, q) { // q: nowa jakość (8.12.2026, pod ?dev jako indus2)
+    make(B, q, m) { // m: czytelna niska melodia (8.12.2026, pod ?dev jako indus3) // q: nowa jakość (8.12.2026, pod ?dev jako indus2)
       const pumps = [];
       const pumped = (dest, depth) => { const g = new Tone.Gain(1).connect(dest); pumps.push([g, depth]); return g; };
       // Szyna perkusji: mocny przester i kompresor, wszystko brudne i sklejone.
@@ -847,10 +848,12 @@ const GENRES = {
       const clickF = new Tone.Filter(3000, "highpass").connect(drumComp);
       const click = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.0005, decay: 0.008, sustain: 0 } }), -10).connect(clickF);
       // Dudnienie: przesterowana stopa w echu ósemkowym, zostaje dół do 140 Hz; tu niesie cały bas.
-      const rumF = new Tone.Filter({ type: "lowpass", frequency: 140, rolloff: -24 }).connect(pumped(B.lim, 0));
+      // m (autor, 8.12.2026: niskiej melodii nie słychać, „może przyciszyć dudnienie”): dudnienie −2 dB i przysiada pod każdą nutą melodii.
+      const rumDuck = new Tone.Gain(1).connect(pumped(B.lim, 0));
+      const rumF = new Tone.Filter({ type: "lowpass", frequency: 140, rolloff: -24 }).connect(rumDuck);
       const rumEcho = new Tone.FeedbackDelay({ delayTime: "16n", feedback: 0.72, wet: 1 }).connect(rumF);
       const rumDist = new Tone.Distortion(0.95).connect(rumEcho);
-      const rumble = vol(new Tone.MembraneSynth({ pitchDecay: 0.05, octaves: 3, envelope: { attack: 0.002, decay: 0.3, sustain: 0, release: 0.05 } }), -12).connect(rumDist); // −3,5 dB (autor: „coś zdjąć z tła, może dudnienie”)
+      const rumble = vol(new Tone.MembraneSynth({ pitchDecay: 0.05, octaves: 3, envelope: { attack: 0.002, decay: 0.3, sustain: 0, release: 0.05 } }), m ? -14 : -12).connect(rumDist); // −3,5 dB (autor: „coś zdjąć z tła, może dudnienie”)
       // Bas: krótkie, brudne uderzenie między stopami (sinus przez przester), na „i”.
       const bassOut = pumped(B.lim, 0.1);
       const bassDist = new Tone.Distortion({ distortion: 0.7, wet: 0.6 }).connect(new Tone.Filter({ type: "lowpass", frequency: 400 }).connect(bassOut));
@@ -873,7 +876,8 @@ const GENRES = {
       const ohat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.14, sustain: 0, release: 0.03 } }), -9).connect(ohF);
       // Melodia (v2, autor: „melodię zrobiłbym mega nisko czymś”): niski, brudny syntezator w rejestrze basu (D2–D3), piła
       // i prostokąt przez przester i ciemny filtr z krótkim otwarciem, bez echa; gdy gra, offbeatowy bas milknie, żeby się nie dublowały.
-      const melF = new Tone.Filter({ type: "lowpass", frequency: 900, rolloff: -24 });
+      // m: filtr melodii wyżej (1600 zamiast 900 Hz), żeby wysokość było słychać z alikwotów nad dudnieniem i basem.
+      const melF = new Tone.Filter({ type: "lowpass", frequency: m ? 1600 : 900, rolloff: -24 });
       melF.connect(pumped(B.lim, 0.2));
       const melDist = new Tone.Distortion({ distortion: 0.75, wet: 0.7, oversample: "2x" }).connect(melF);
       const melody = vol(new Tone.MonoSynth({ oscillator: { type: "fatsawtooth", count: 2, spread: 20 }, filter: { type: "lowpass", rolloff: -24, Q: 6 }, envelope: { attack: 0.003, decay: 0.2, sustain: 0.4, release: 0.06 }, filterEnvelope: { attack: 0.003, decay: 0.15, sustain: 0.2, release: 0.06, baseFrequency: 110, octaves: 2.5 } }), -10).connect(melDist); // +1 dB ze słuchu (autor, 6.12.2026: „słabo słychać melodię”)
@@ -883,7 +887,7 @@ const GENRES = {
       const padCh = q ? new Tone.Chorus(0.4, 4, 0.5).start() : null; // q: wolny chorus na dronie
       if (padCh) { padF.connect(padCh); padCh.connect(padHp); } else padF.connect(padHp);
       padHp.connect(B.rev);
-      const padLfo = new Tone.LFO({ frequency: "16m", min: 180, max: 900 }).connect(padF.frequency).start();
+      const padLfo = new Tone.LFO({ frequency: "16m", min: 180, max: m ? 550 : 900 }) /* m: dron nie wchodzi w pasmo melodii */.connect(padF.frequency).start();
       const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 40 }, envelope: { attack: 3, decay: 0.5, sustain: 0.9, release: 4 } }), -30).connect(padF);
       const airF = new Tone.Filter({ type: "bandpass", frequency: 900, Q: 0.7 }).connect(pumped(B.lim, 0.3));
       const air = new Tone.Volume(-50).connect(airF);
@@ -897,7 +901,7 @@ const GENRES = {
       const leadMotif = new Motif(16, [0, 7], 0.3);
       return {
         mix: { Melodia: melody, "Tło": pad, "Tło szum": { output: air }, Szum: crash, Bas: bass, Dudnienie: rumble, Stopa: kick, "Stopa 2": kick2, Werbel: snBody, "Werbel szum": snNoise, Perkusjonalia: metal, "Hi-hat": hat, "Otwarty hi-hat": ohat },
-        nodes: [...(padCh ? [padCh] : []), drumComp, drumDrive, kickF, kickDist, kick, kick2, clickF, click, rumF, rumEcho, rumDist, rumble, bassOut, bassDist, bass, snF, snBody, snNoise, metOut, ...metF, metal, hf, hat, ohF, ohat, melF, melDist, melody, padF, padHp, padLfo, pad, airF, air, airNoise, crashF, crash, ...pumps.map(([g]) => g)],
+        nodes: [...(padCh ? [padCh] : []), rumDuck, drumComp, drumDrive, kickF, kickDist, kick, kick2, clickF, click, rumF, rumEcho, rumDist, rumble, bassOut, bassDist, bass, snF, snBody, snNoise, metOut, ...metF, metal, hf, hat, ohF, ohat, melF, melDist, melody, padF, padHp, padLfo, pad, airF, air, airNoise, crashF, crash, ...pumps.map(([g]) => g)],
         tun: [kick, rumble, bass, snBody, melody, pad],
         step(t, s, bar) {
           const sw = q && s % 2 ? Tone.Time("16n").toSeconds() * 0.07 : 0; // q: delikatny swing w hi-hatach
@@ -922,6 +926,7 @@ const GENRES = {
           if (mel ? s % 2 === 0 && mel[i] != null : md != null && s % 2 === 0) {
             const n = E.n(mel ? mel[i] : md, -2), v = mel ? 0.6 + Math.min(windChange(i) / 12, 1) * 0.35 : 0.7;
             melody.triggerAttackRelease(n, 0.18, t, v);
+            if (m) { rumDuck.gain.cancelScheduledValues(t); rumDuck.gain.setValueAtTime(0.55, t); rumDuck.gain.linearRampToValueAtTime(1, t + 0.2); }
             E.note(n, t); if (mel) E.mel(i, t, n);
           }
           if (s === 0 && bar % 4 === 3) leadMotif.mutate(0.5);
@@ -2355,7 +2360,9 @@ const GENRES = {
       const padHp = new Tone.Filter(150, "highpass"); padBus.connect(padHp); padHp.connect(padDry); // bez dołu na suchej części
       const padOpts = (attack, release, base, oct) => ({ maxPolyphony: 4, voice: Tone.MonoSynth, options: { oscillator: { type: "fattriangle", count: 2, spread: 11 }, envelope: { attack, decay: 3, sustain: 0.75, release },
         filter: { type: "lowpass", Q: 0.8, rolloff: -12 }, filterEnvelope: { attack: attack * 1.15, decay: 3, sustain: 0.45, release, baseFrequency: base, octaves: oct, exponent: 2 } } });
-      const voices = [0.073, 0.097, 0.131, 0.113].map((rate) => { const w = wander(padBus, rate); return { syn: vol(new Tone.PolySynth(padOpts(3.2, 6, 260, 2.4)), -19).connect(w.in), parts: w.parts }; });
+      const voices = [0.073, 0.097, 0.131].map((rate) => { const w = wander(padBus, rate); return { syn: vol(new Tone.PolySynth(padOpts(3.2, 6, 260, 2.4)), -19).connect(w.in), parts: w.parts, w }; });
+      // Nona (czwarty głos) przez pływanie pierwszego głosu, bez własnego toru szumu i LFO: mniej pracy dla przeglądarki (autor słyszał trzaski).
+      voices.push({ syn: vol(new Tone.PolySynth(padOpts(3.2, 6, 260, 2.4)), -19).connect(voices[0].w.in), parts: [] });
       // Bas: dolny głos akordu, szybciej wchodzi, bo przechodzi po dźwiękach także w połowie akordu.
       const lowSat = new Tone.Chebyshev({ order: 2, wet: 0.45 }).connect(B.lim);
       const lowW = wander(lowSat, 0.053);
