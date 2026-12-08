@@ -2297,6 +2297,93 @@ const GENRES = {
 
   // Terzan 5: 716 obrotów na sekundę. Kierunek autora (18.11.2026): Aphex Twin, #3, bez kopiowania utworu. Bardzo wolno: nowy akord co 4096 obrotów (około 5,7 s),
   // każdy narasta przez kilka sekund i rozpływa się w następny, dolny głos idzie dalej, gdy melodia stoi. Iskra zostaje, bo to wyznacznik pulsara.
+  // Terzan 5 w nowej jakości (7.12.2026, najpierw pod ?dev): te same role i proporcje, a do tego: nona w akordzie (czwarty głos),
+  // tło akordów bez dołu, bas przez nasycenie, melodia przez wolny chorus i w echu ping-pong z nierówną siłą,
+  // cichy szum wokół akordu (jak w przykładzie Aphex Twin #3: szum wokół dźwięków), narasta i gaśnie razem z akordem.
+  terzan2: {
+    label: "Experimental", level: 1, how: (psr) => GENRES.terzan.how(psr), pulseBurst: true, flashes: true, scales: ["lydian", "aeolian"],
+    tuning: (psr) => `pure intervals from ${fmt(1 / psr.P, 1)} Hz`,
+    make(B) {
+      const F = 1 / psr.P; // 716,4 Hz
+      // Iskra: filtr stoi zawsze na całkowitej wielokrotności obrotu, wiatr wybiera którą.
+      const zPan = new Tone.Panner(0).connect(B.lim);
+      const zf = new Tone.Filter({ frequency: F * 16, type: "bandpass", Q: 1.5 }).connect(zPan);
+      const crush = new Tone.BitCrusher(4).connect(zf);
+      const zap = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.0003, decay: 0.004, sustain: 0 } }), -3).connect(crush);
+      // Tło: czysty ton pulsara, który pojawia się tylko wewnątrz akordu, razem z jego narastaniem.
+      const axisOut = new Tone.Volume(-36).connect(B.rev);
+      const axisEnv = new Tone.AmplitudeEnvelope({ attack: 3.2, decay: 1, sustain: 0.7, release: 4 }).connect(axisOut);
+      const axis = new Tone.Oscillator(F, "sine").connect(axisEnv).start();
+      // Głos pływa jak taśma: wolna fala i losowe drżenie opóźnienia, razem około 5–10 centów, każdy głos inaczej.
+      const wander = (out, rate) => {
+        const d = new Tone.Delay(0.018, 0.05).connect(out);
+        const lfo = new Tone.LFO({ frequency: rate, min: -0.005, max: 0.005 }).connect(d.delayTime).start();
+        const n = new Tone.Noise("white").start(), lp = new Tone.Filter({ frequency: 2.5, type: "lowpass", rolloff: -24 }), g = new Tone.Gain(0.06);
+        n.connect(lp); lp.connect(g); g.connect(d.delayTime);
+        return { in: d, parts: [d, lfo, n, lp, g] };
+      };
+      // Akordy: barwa żyje, bo filtr otwiera się razem z narastaniem i zamyka przy wybrzmiewaniu. Trójkąt zamiast zestawu alikwotów, żeby nie szło w organy.
+      const padBus = new Tone.Volume(0);
+      padBus.connect(B.side(B.rev));
+      const padDry = new Tone.Gain(0.4).connect(B.side(B.lim));
+      const padHp = new Tone.Filter(150, "highpass"); padBus.connect(padHp); padHp.connect(padDry); // bez dołu na suchej części
+      const padOpts = (attack, release, base, oct) => ({ maxPolyphony: 4, voice: Tone.MonoSynth, options: { oscillator: { type: "fattriangle", count: 2, spread: 11 }, envelope: { attack, decay: 3, sustain: 0.75, release },
+        filter: { type: "lowpass", Q: 0.8, rolloff: -12 }, filterEnvelope: { attack: attack * 1.15, decay: 3, sustain: 0.45, release, baseFrequency: base, octaves: oct, exponent: 2 } } });
+      const voices = [0.073, 0.097, 0.131, 0.113].map((rate) => { const w = wander(padBus, rate); return { syn: vol(new Tone.PolySynth(padOpts(3.2, 6, 260, 2.4)), -19).connect(w.in), parts: w.parts }; });
+      // Bas: dolny głos akordu, szybciej wchodzi, bo przechodzi po dźwiękach także w połowie akordu.
+      const lowSat = new Tone.Chebyshev({ order: 2, wet: 0.45 }).connect(B.lim);
+      const lowW = wander(lowSat, 0.053);
+      const low = vol(new Tone.PolySynth(padOpts(1.3, 4.5, 180, 1.4)), -13).connect(lowW.in);
+      // Melodia: miękki, szklisty dźwięk wysoko, blisko tonu pulsara, niesiony przez długie echo.
+      const echo = new Tone.PingPongDelay({ delayTime: "2n.", feedback: 0.4, wet: 0.35 }).connect(B.rev);
+      const leadCh = new Tone.Chorus(0.6, 3, 0.35).start().connect(B.side(echo));
+      // Szum wokół akordu: wąskie pasmo przy tonie pulsara, cicho, krąży w stereo.
+      const hissOut = new Tone.Volume(-34).connect(B.rev);
+      const hissPan = new Tone.AutoPanner(0.04).start().connect(hissOut);
+      const hissEnv = new Tone.AmplitudeEnvelope({ attack: 3.5, decay: 1, sustain: 0.6, release: 5 }).connect(hissPan);
+      const hissF = new Tone.Filter({ frequency: F, type: "bandpass", Q: 1.2 }).connect(hissEnv);
+      const hiss = new Tone.Noise("pink").connect(hissF).start();
+      const lead = vol(new Tone.PolySynth(Tone.FMSynth, { harmonicity: 2, modulationIndex: 1.1, oscillator: { type: "sine" }, modulation: { type: "sine" }, envelope: { attack: 0.35, decay: 3, sustain: 0.2, release: 5 }, modulationEnvelope: { attack: 0.3, decay: 2, sustain: 0.1, release: 3 } }), -8).connect(leadCh);
+      const SC = { bright: [1, 9 / 8, 5 / 4, 4 / 3, 3 / 2, 5 / 3, 15 / 8], dark: [1, 9 / 8, 6 / 5, 4 / 3, 3 / 2, 8 / 5, 9 / 5] };
+      const hz = (d) => F * 2 ** Math.floor(d / 7) * SC[E.dark() ? "dark" : "bright"][((d % 7) + 7) % 7];
+      const into = (f, lo) => { while (f >= lo * 2) f /= 2; while (f < lo) f *= 2; return f; };
+      let spark = 0, root = 0, fallback = 0, vi = 0;
+      return {
+        melHz: (d) => into(hz(d), F / 2),
+        mix: { Melodia: lead, Akordy: { output: padBus }, "Tło": { output: axisOut }, Szum: { output: hissOut }, Impuls: zap, Bas: low },
+        nodes: [zPan, zf, crush, zap, axisOut, axisEnv, axis, padBus, padDry, padHp, ...voices.flatMap((v) => [v.syn, ...v.parts]), low, lowSat, ...lowW.parts, echo, leadCh, hissOut, hissPan, hissEnv, hissF, hiss, lead], tun: [],
+        step(t, s, bar) {
+          const k = spark++;
+          zf.frequency.setValueAtTime(F * Math.round(lerp(13, 18, E.bright())), t);
+          zPan.pan.setValueAtTime(clamp(byPan() + 0.7 * Math.sin(k * Math.PI / 32), -1, 1), t);
+          zap.triggerAttackRelease(0.004, t, (k % 8 ? 0.45 : 0.95) + Math.random() * 0.05);
+          const len = Tone.Time("1m").toSeconds();
+          // Nowy akord co dwa takty. Idzie w stronę, w którą zmienił się wiatr; przy gęstym wietrze dalej.
+          if (s === 0 && bar % 2 === 0) {
+            const raw = windDegrees(0, 7), way = raw ? Math.sign(raw[15] - raw[0]) || 1 : 1;
+            root = (root + way * (E.busy() > 0.4 ? 3 : 2) + 14) % 7;
+            const ch = [root + 2, root + 4, root + 6, root + 8].map((d) => into(hz(d), 180)); // nona jako czwarty głos
+            ch.forEach((f, i) => voices[(vi + i) % 4].syn.triggerAttackRelease(f, len * 1.9, t, i === 3 ? 0.45 : 0.6)); vi++;
+            low.triggerAttackRelease(into(hz(root), 87), len * 0.95, t, 0.8);
+            axisEnv.triggerAttackRelease(len * 1.6, t); hissF.frequency.setValueAtTime(F * (E.bright() > 0.5 ? 2 : 1), t); hissEnv.triggerAttackRelease(len * 1.5, t);
+            E.chord(ch.map((f) => Tone.Frequency(f).toNote()), t);
+            Tone.Draw.schedule(() => vis.beat(), t);
+          }
+          // W połowie akordu dolny głos schodzi lub wchodzi na inny dźwięk, także gdy melodia stoi.
+          if (s === 0 && bar % 2 === 1) low.triggerAttackRelease(into(hz(root + (bar % 4 === 1 ? 4 : 2)), 87), len * 0.95, t, 0.7);
+          // Jedna nuta frazy z wiatru na takt.
+          if (s !== 0) return;
+          const mel = windMelody();
+          let d = mel ? mel[bar % 16] : null;
+          if (!mel && chance(0.5)) d = [2, 4, 3, 5, 1, 4][fallback++ % 6];
+          if (d == null) return;
+          const n = into(hz(d), F / 2);
+          lead.triggerAttackRelease(n, len * 0.9, t, 0.5 + Math.random() * 0.18);
+          E.note(Tone.Frequency(n).toNote(), t); if (mel) E.mel(bar % 16, t, n);
+        },
+      };
+    },
+  },
   terzan: {
     label: "Experimental", level: 1, pulseBurst: true, flashes: true, scales: ["lydian", "aeolian"],
     tuning: (psr) => `pure intervals from ${fmt(1 / psr.P, 1)} Hz`,
