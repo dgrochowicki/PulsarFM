@@ -17,9 +17,9 @@ Wolne pulsary (okres od 0,2 s) grają zwykłe gatunki, jedno uderzenie na błysk
 | Vela Pulsar | 89,435 ms | 11,2/s | Experimental | `vela2` | wszyscy | nie | eksperymentalna, Ryoji Ikeda |
 | Crab Pulsar | 33,862 ms | 29,5/s | Experimental | `crab2` | wszyscy | nie | eksperymentalna, trąbka z tłumikiem |
 | PSR B2255+58 | 0,3682 s | 162,9/min | Liquid drum and bass | `glass3` | wszyscy | tak (7.12) | Rhodes, smyczki z próbek, ciepły bas |
-| PSR B1706−16 | 0,6531 s | 91,9/min | Hip-hop | `hiphop` | wszyscy | próbki | boom bap lo-fi z próbek VCSL |
-| PSR B1508+55 | 0,7397 s | 81,1/min | Trip-hop | `triphop` | wszyscy | próbki | smyczki i klawesyn |
-| PSR B0031−07 | 0,9430 s | 63,6/min | Downtempo | `downtempo` | wszyscy | próbki | kalimba, flet, kongi |
+| PSR B1706−16 | 0,6531 s | 91,9/min | Hip-hop | `hiphop (?dev: hiphop2)` | wszyscy | próbki | boom bap lo-fi z próbek VCSL |
+| PSR B1508+55 | 0,7397 s | 81,1/min | Trip-hop | `triphop (?dev: triphop2)` | wszyscy | próbki | smyczki i klawesyn |
+| PSR B0031−07 | 0,9430 s | 63,6/min | Downtempo | `downtempo (?dev: downtempo2)` | wszyscy | próbki | kalimba, flet, kongi |
 | PSR J0437−4715 | 5,757 ms | 174/s | Experimental | `orbit2` | wszyscy | tak (7.12) | ton pulsara jako oś, forma z orbity |
 | PSR J1748−2446ad | 1,396 ms | 716/s | Experimental | `terzan (?dev: terzan2)` | wszyscy | nie | akord co 4096 obrotów |
 

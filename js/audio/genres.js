@@ -1725,9 +1725,10 @@ const GENRES = {
   },
   // B1706−16 (od 19.11.2026): 91,9 błysku na minutę, każdy błysk to ćwierćnuta, tempo hip-hopu bez mnożenia. Boom bap w stylu lo-fi:
   // perkusja z próbek ze swingiem, głęboki bas 808, akordy na pianinie przez filtr i falowanie taśmy, melodia z wiatru na wibrafonie, trzaski płyty.
+  hiphop2: { label: "Hip-hop", level: -1, melShift: 4, pulseRole: "Hi-hat", thin: true, scales: ["dorian", "aeolian"], make(B) { return GENRES.hiphop.make(B, true); } },
   hiphop: {
     label: "Hip-hop", level: -1, melShift: 4, pulseRole: "Hi-hat", thin: true, scales: ["dorian", "aeolian"],
-    make(B) {
+    make(B, q) { // q: nowa jakość (8.12.2026, pod ?dev jako hiphop2)
       const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
       const kick = vol(sampler({ C2: "hh-stopa-1", D2: "hh-stopa-2" }, 0.2), -12).connect(B.lim);
       const snare = vol(sampler({ C3: "hh-werbel-1", D3: "hh-werbel-2" }, 0.2), -16);
@@ -1736,16 +1737,21 @@ const GENRES = {
       clap.connect(B.lim); clap.connect(B.rev);
       const hat = vol(sampler({ C3: "hh-hat-1", D3: "hh-hat-2" }, 0.05), -22).connect(B.lim);
       // Bas 808: sinus z poślizgiem; lekkie nasycenie dokłada alikwoty, żeby był słyszalny także na małych głośnikach.
-      const sat = new Tone.Chebyshev(2).connect(B.lim); sat.wet.value = 0.25;
+      const sat = new Tone.Chebyshev(2).connect(B.lim); sat.wet.value = q ? 0.45 : 0.25; // q: mocniej, słychać na małych głośnikach
       const bass = vol(new Tone.MonoSynth({ portamento: 0.04, oscillator: { type: "sine" }, filter: { type: "lowpass", frequency: 300, rolloff: -12 }, envelope: { attack: 0.005, decay: 0.6, sustain: 0.55, release: 0.25 }, filterEnvelope: { attack: 0.001, decay: 0.1, sustain: 1, release: 0.2, baseFrequency: 300, octaves: 0 } }), -12).connect(sat);
       // Akordy: pianino przyciemnione filtrem i lekko pływające jak stara taśma.
-      const wow = new Tone.Vibrato({ frequency: 0.55, depth: 0.06 }).connect(B.side(B.lim));
+      const wow = new Tone.Vibrato({ frequency: 0.55, depth: 0.06 });
+      const pPump = new Tone.Gain(1).connect(B.side(B.lim)); pPump.connect(B.rev);
+      const pCh = q ? new Tone.Chorus(0.6, 3, 0.35).start() : null; // q: wolny chorus na pianinie
+      if (pCh) { wow.connect(pCh); pCh.connect(pPump); } else wow.connect(pPump);
       const pf = new Tone.Filter({ type: "lowpass", frequency: 1800, rolloff: -12 }).connect(wow);
-      wow.connect(B.rev);
+      // Pompowanie (q): akordy przysiadają pod stopą.
+      const pumpOn = (g, t, depth) => { if (!q) return; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(1 - depth, t); g.gain.linearRampToValueAtTime(1, t + 0.28); };
+
       const piano = vol(sampler({ F3: "hh-pianino-F3", A3: "hh-pianino-A3", "C#4": "hh-pianino-Cs4", F4: "hh-pianino-F4", A4: "hh-pianino-A4", "C#5": "hh-pianino-Cs5", F5: "hh-pianino-F5", A5: "hh-pianino-A5" }, 0.8), -27).connect(pf);
       // Melodia: wibrafon miękkimi pałkami, z echem w tempie.
       const vib = vol(sampler({ E4: "hh-wibrafon-E4", G4: "hh-wibrafon-G4", B4: "hh-wibrafon-B4", D5: "hh-wibrafon-D5", F5: "hh-wibrafon-F5", A5: "hh-wibrafon-A5", C6: "hh-wibrafon-C6", E6: "hh-wibrafon-E6" }, 1.2), -34);
-      vib.connect(B.side(B.lim)); vib.connect(B.side(B.delay));
+      vib.connect(B.side(B.lim)); vib.connect(B.side(B.delay)); if (q) vib.connect(B.rev); // q: wibrafon też w pogłosie
       // Tło: trzaski i szum płyty winylowej.
       const vinyl = new Tone.Volume(0).connect(B.lim);
       const hissF = new Tone.Filter({ type: "bandpass", frequency: 3500, Q: 0.6 }).connect(vinyl);
@@ -1760,7 +1766,7 @@ const GENRES = {
       const melody = new Motif(16, [2, 9], 0.4);
       return {
         mix: { Melodia: vib, Akordy: piano, Bas: bass, Stopa: kick, Werbel: snare, Klaps: clap, "Hi-hat": hat, "Tło": { output: vinyl } },
-        nodes: [kick, snare, clap, hat, sat, bass, wow, pf, piano, vib, vinyl, hissF, hiss, hissOut, crackF, crack], tun: [bass],
+        nodes: [kick, snare, clap, hat, sat, bass, wow, pPump, ...(pCh ? [pCh] : []), pf, piano, vib, vinyl, hissF, hiss, hissOut, crackF, crack], tun: [bass],
         step(t, s, bar) {
           const sixteenth = Tone.Time("16n").toSeconds(), at = s % 2 ? t + sixteenth * 0.28 : t; // swing na nieparzystych szesnastkach
           const phrase = bar % 16, drop = phrase === 15; // ostatni takt frazy bez bębnów
@@ -1772,13 +1778,13 @@ const GENRES = {
           if (s === 0) Tone.Draw.schedule(() => vis.beat(), t);
           // Akord na raz i spóźniony na „i” dwójki, jak cięty z płyty.
           if (s === 0 || (s === 7 && bar % 2 === 1)) {
-            const notes = chordDegs(chordDeg, 4).map((x) => E.n(x, -1));
+            const notes = [...chordDegs(chordDeg, 4), ...(q ? [chordDeg + 8] : [])].map((x) => E.n(x, -1)); // q: z noną
             notes.forEach((n, k) => fire(piano, n, at + k * 0.012, s === 0 ? 0.55 : 0.4));
           }
           if (s === 0 || s === 7) piano.releaseAll(at + sixteenth * (s === 0 ? 6 : 8));
           if (!drop) {
-            if (KICK[bar % 2].includes(s)) fire(kick, s === 0 ? "C2" : "D2", at, s === 0 ? 1 : 0.8);
-            if (s === 4 || s === 12) { fire(snare, bar % 4 === 3 && s === 12 ? "D3" : "C3", at, 0.9); fire(clap, "C3", at + 0.008, 0.7); }
+            if (KICK[bar % 2].includes(s)) { fire(kick, s === 0 ? "C2" : "D2", at, s === 0 ? 1 : 0.8); pumpOn(pPump, at, 0.35); }
+            if (s === 4 || s === 12) { fire(snare, bar % 4 === 3 && s === 12 ? "D3" : "C3", at, q ? 0.82 + Math.random() * 0.14 : 0.9); fire(clap, "C3", at + 0.008, q ? 0.6 + Math.random() * 0.15 : 0.7); }
             if (s % 4 === 2) fire(hat, "D3", at, 0.45 + Math.random() * 0.15);
             if (E.busy() > 0.35 && s % 2 === 1) fire(hat, "D3", at, 0.25 + Math.random() * 0.1);
             // Bas idzie za stopą: długa nuta na raz, krótsze na pozostałych uderzeniach.
@@ -1808,9 +1814,10 @@ const GENRES = {
 
   // B1508+55 (od 19.11.2026): 81,1 błysku na minutę, każdy błysk to ćwierćnuta, bez mnożenia. Trip-hop, kierunek Massive Attack i Tricky
   // (cechy stylu, bez kopiowania utworów): ciężki, wolny bit jak spowolniony sampel, dubowy bas, smyczki w pogłosie, klawesyn z melodią z wiatru.
+  triphop2: { label: "Trip-hop", level: -3, melShift: 4, pulseRole: "Impuls", thin: true, scales: ["aeolian", "phrygian"], make(B) { return GENRES.triphop.make(B, true); } },
   triphop: {
     label: "Trip-hop", level: -3, melShift: 4, pulseRole: "Impuls", thin: true, scales: ["aeolian", "phrygian"],
-    make(B) {
+    make(B, q) { // q: nowa jakość (8.12.2026, pod ?dev jako triphop2)
       const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
       // Bębny przez wspólny, przybrudzony tor: lekkie nasycenie i przyciemnienie, jak bit zgrany z płyty i zwolniony.
       const drums = new Tone.Volume(0);
@@ -1825,17 +1832,24 @@ const GENRES = {
       const tamb = vol(sampler({ C3: "th-tamb-1", D3: "th-tamb-2" }, 0.1), -32).connect(drums);
       // Bas dubowy: długie, okrągłe nuty z poślizgiem, nisko.
       const bF = new Tone.Filter({ type: "lowpass", frequency: 220, rolloff: -24 }).connect(B.lim);
+      const bSat = q ? new Tone.Chebyshev({ order: 2, wet: 0.4 }).connect(B.lim) : null; // q: nasycenie za filtrem, słychać na małych głośnikach
+      if (bSat) { bF.disconnect(); bF.connect(bSat); }
       const bass = vol(new Tone.Synth({ portamento: 0.12, oscillator: { type: "custom", partials: [1, 0.35, 0.12, 0.05] }, envelope: { attack: 0.02, decay: 0.4, sustain: 0.85, release: 0.6 } }), -17).connect(bF);
       // Akordy: wiolonczele na dole, skrzypce wyżej, wolne wejście, prawie wszystko w pogłosie.
       const sF = new Tone.Filter({ type: "lowpass", frequency: 2600, rolloff: -12 });
-      sF.connect(B.rev); const sDry = new Tone.Gain(0.35).connect(B.lim); sF.connect(sDry);
-      const strings = new Tone.Volume(0).connect(sF);
+      sF.connect(B.rev); const sDry = new Tone.Gain(0.35).connect(B.lim);
+      const sPump = new Tone.Gain(1).connect(sDry); sF.connect(sPump);
+      const sCh = q ? new Tone.Chorus(0.5, 3.5, 0.4).start().connect(sF) : null; // q: wolny chorus na smyczkach
+      const strings = new Tone.Volume(0).connect(sCh || sF);
+      // Pompowanie (q): akordy przysiadają pod stopą.
+      const pumpOn = (g, t, depth) => { if (!q) return; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(1 - depth, t); g.gain.linearRampToValueAtTime(1, t + 0.28); };
+
       const cello = vol(sampler({ D3: "th-wiolonczela-D3", F3: "th-wiolonczela-F3", A3: "th-wiolonczela-A3", C4: "th-wiolonczela-C4", E4: "th-wiolonczela-E4", G4: "th-wiolonczela-G4" }, 2.5), -27).connect(strings);
       const violin = vol(sampler({ G3: "th-skrzypce-G3", B3: "th-skrzypce-B3", D4: "th-skrzypce-D4", "F#4": "th-skrzypce-Fs4", A4: "th-skrzypce-A4", C5: "th-skrzypce-C5", E5: "th-skrzypce-E5" }, 2.5), -31).connect(strings);
       for (const s of [cello, violin]) s.attack = 1.2;
       // Melodia: klawesyn z echem w tempie.
       const harp = vol(sampler({ C4: "th-klawesyn-C4", E4: "th-klawesyn-E4", "G#4": "th-klawesyn-Gs4", C5: "th-klawesyn-C5", E5: "th-klawesyn-E5", "G#5": "th-klawesyn-Gs5", C6: "th-klawesyn-C6" }, 1), -27);
-      harp.connect(B.side(B.lim)); harp.connect(B.side(B.delay));
+      harp.connect(B.side(B.lim)); harp.connect(B.side(B.delay)); if (q) harp.connect(B.rev);
       // Bit na dwa takty: stopa ciężko na raz, potem spóźniona; werbel na 2 i 4, cichy rimshot między nimi.
       const KICK = [[0, 10], [0, 3, 10]];
       // Bas na takt: pozycja w szesnastkach, długość, stopień względem akordu.
@@ -1845,24 +1859,24 @@ const GENRES = {
       const motif = new Motif(16, [2, 9], 0.35);
       return {
         mix: { Melodia: harp, Akordy: { output: strings }, Bas: bass, Stopa: kick, Werbel: snare, "Werbel cichy": rim, Impuls: tamb },
-        nodes: [drums, dDist, dF, kick, snare, rim, tamb, bF, bass, sF, sDry, strings, cello, violin, harp], tun: [bass],
+        nodes: [drums, dDist, dF, kick, snare, rim, tamb, bF, ...(bSat ? [bSat] : []), bass, sF, sDry, sPump, ...(sCh ? [sCh] : []), strings, cello, violin, harp], tun: [bass],
         step(t, s, bar) {
-          const six = Tone.Time("16n").toSeconds(), phrase = bar % 16, drop = phrase === 15;
+          const six = Tone.Time("16n").toSeconds(), phrase = bar % 16, drop = phrase === 15, sw = q && s % 2 ? six * 0.12 : 0; // q: lekki swing
           // Akord co 2 takty (około 5,9 s): smyczki wchodzą wolno i wybrzmiewają w pogłosie.
           if (s === 0 && bar % 2 === 0) {
             const part = (bar / 2) % 4;
             chordDeg = windChord(part) ?? prog[part];
-            const low = [E.n(chordDeg, -1), E.n(chordDeg + 4, -1)], high = [E.n(chordDeg + 2, 0), E.n(chordDeg + 6, 0)];
+            const low = [E.n(chordDeg, -1), E.n(chordDeg + 4, -1)], high = [E.n(chordDeg + 2, 0), E.n(chordDeg + 6, 0), ...(q ? [E.n(chordDeg + 8, 0)] : [])]; // q: nona w skrzypcach
             cello.releaseAll(t); violin.releaseAll(t);
             low.forEach((n) => fire(cello, n, t, 0.6)); high.forEach((n) => fire(violin, n, t + 0.15, 0.5));
             E.chord([...low, ...high], t);
           }
           if (s === 0) Tone.Draw.schedule(() => vis.beat(), t);
           if (!drop) {
-            if (KICK[bar % 2].includes(s)) kick.triggerAttackRelease("D1", 0.3, t, s === 0 ? 1 : 0.75);
-            if (s === 4 || s === 12) fire(snare, bar % 4 === 3 && s === 12 ? "B2" : "A2", t, 0.95); // werbel obniżony, jak zwolniony sampel
-            if ((s === 7 || s === 15) && chance(0.35 + E.busy() * 0.4)) fire(rim, "C3", t, 0.4 + Math.random() * 0.3);
-            if (s % 4 === 2) fire(tamb, "C3", t, 0.35 + Math.random() * 0.15);
+            if (KICK[bar % 2].includes(s)) { kick.triggerAttackRelease("D1", 0.3, t, s === 0 ? 1 : 0.75); pumpOn(sPump, t, 0.3); }
+            if (s === 4 || s === 12) fire(snare, bar % 4 === 3 && s === 12 ? "B2" : "A2", t, q ? 0.86 + Math.random() * 0.12 : 0.95); // werbel obniżony, jak zwolniony sampel
+            if ((s === 7 || s === 15) && chance(0.35 + E.busy() * 0.4)) fire(rim, "C3", t + sw, 0.4 + Math.random() * 0.3);
+            if (s % 4 === 2) fire(tamb, "C3", t + sw, 0.35 + Math.random() * 0.15);
             const nb = BASS[bar % 2].find(([at]) => at === s);
             if (nb) bass.triggerAttackRelease(E.n(chordDeg + nb[2], -3), nb[1] * six * 0.95, t, 0.9);
           }
@@ -1885,9 +1899,10 @@ const GENRES = {
 
   // B0031−07 (od 19.11.2026): 63,6 błysku na minutę, każdy błysk to ćwierćnuta, bez mnożenia. Downtempo ciepłe i organiczne, w stronę Bonobo
   // i Nightmares on Wax: perkusja z rąk, kalimba w pętli, flet z melodią z wiatru, okrągły bas. Gęstość wiatru dokłada perkusję.
+  downtempo2: { label: "Downtempo", level: -1.5, pulseRole: "Stopa", thin: true, tempoFloor: 60, scales: ["mixo", "dorian"], make(B) { return GENRES.downtempo.make(B, true); } },
   downtempo: {
     label: "Downtempo", level: -1.5, pulseRole: "Stopa", thin: true, tempoFloor: 60, scales: ["mixo", "dorian"],
-    make(B) {
+    make(B, q) { // q: nowa jakość (8.12.2026, pod ?dev jako downtempo2)
       const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
       const low = vol(sampler({ C2: "dt-cajon-bas" }, 0.3), -5).connect(B.lim);
       const slap = vol(sampler({ C3: "dt-cajon-slap" }, 0.2), -12);
@@ -1896,10 +1911,13 @@ const GENRES = {
       perc.connect(B.side(B.lim)); perc.connect(B.rev);
       const shaker = vol(sampler({ C3: "dt-shaker-1", D3: "dt-shaker-2" }, 0.05), -20).connect(B.lim);
       // Bas: okrągły, z krótkim otwarciem filtra na początku nuty, jak szarpnięta struna.
-      const bass = vol(new Tone.MonoSynth({ oscillator: { type: "custom", partials: [1, 0.25, 0.08] }, filter: { type: "lowpass", Q: 1, rolloff: -24 }, envelope: { attack: 0.01, decay: 0.35, sustain: 0.6, release: 0.3 }, filterEnvelope: { attack: 0.005, decay: 0.25, sustain: 0.3, release: 0.3, baseFrequency: 120, octaves: 2.5 } }), -18).connect(B.lim);
+      const bOut = q ? new Tone.Chebyshev({ order: 2, wet: 0.4 }).connect(B.lim) : B.lim; // q: nasycony bas
+      const bass = vol(new Tone.MonoSynth({ oscillator: { type: "custom", partials: [1, 0.25, 0.08] }, filter: { type: "lowpass", Q: 1, rolloff: -24 }, envelope: { attack: 0.01, decay: 0.35, sustain: 0.6, release: 0.3 }, filterEnvelope: { attack: 0.005, decay: 0.25, sustain: 0.3, release: 0.3, baseFrequency: 120, octaves: 2.5 } }), -18).connect(bOut);
       // Akordy: kalimba (strój wyrównany do nut) w powtarzalnym wzorze, z echem.
       const kal = vol(sampler({ G4: "dt-kalimba-G4", B4: "dt-kalimba-B4", "C#5": "dt-kalimba-Cs5", "D#5": "dt-kalimba-Ds5", G5: "dt-kalimba-G5", "A#5": "dt-kalimba-As5" }, 1), -21);
-      kal.connect(B.lim); kal.connect(B.delay);
+      const kCh = q ? new Tone.Chorus(0.7, 2.5, 0.3).start() : null; // q: wolny chorus i trochę pogłosu na kalimbie
+      if (kCh) { kal.connect(kCh); kCh.connect(B.lim); kCh.connect(B.rev); } else kal.connect(B.lim);
+      kal.connect(B.delay);
       // Melodia: flet, długie nuty z wiatru.
       const flute = vol(sampler({ C5: "dt-flet-C5", E5: "dt-flet-E5", A5: "dt-flet-A5", C6: "dt-flet-C6", E6: "dt-flet-E6", A6: "dt-flet-A6" }, 1.2), -30);
       flute.attack = 0.08; flute.connect(B.side(B.lim)); flute.connect(B.side(B.rev));
@@ -1911,7 +1929,7 @@ const GENRES = {
       const motif = new Motif(16, [0, 7], 0.4);
       return {
         mix: { Melodia: flute, Akordy: kal, Bas: bass, Stopa: low, Werbel: slap, Perkusjonalia: perc, Shaker: shaker },
-        nodes: [low, slap, perc, shaker, bass, kal, flute], tun: [bass],
+        nodes: [low, slap, perc, shaker, ...(q ? [bOut, kCh] : []), bass, kal, flute], tun: [bass],
         step(t, s, bar) {
           const six = Tone.Time("16n").toSeconds(), at = s % 2 ? t + six * 0.18 : t, rest = bar % 16 === 15, calm = E.dark();
           if (s === 0 && bar % 2 === 0) {
@@ -1921,12 +1939,12 @@ const GENRES = {
           }
           if (s === 0) Tone.Draw.schedule(() => vis.beat(), t);
           const k = KAL.find(([p]) => p === s);
-          if (k) fire(kal, E.n(chordDeg + k[1], 0), at, s === 0 ? 0.7 : 0.45 + Math.random() * 0.15);
+          if (k) fire(kal, E.n(chordDeg + (q && s === 11 ? 8 : k[1]), 0), at, s === 0 ? 0.7 : 0.45 + Math.random() * 0.15);
           const b = BASS.find(([p]) => p === s);
           if (b && !rest) bass.triggerAttackRelease(E.n(chordDeg + b[2], -2), b[1] * six * 0.95, at, 0.85);
           // Przy Bz na południe zostaje sama kalimba, bas i bicie pulsara.
           if (rest || calm) return;
-          if (s === 4 || s === 12) fire(slap, "C3", at, 0.8);
+          if (s === 4 || s === 12) fire(slap, "C3", at, q ? 0.7 + Math.random() * 0.18 : 0.8);
           if (s % 2 === 0 || E.busy() > 0.15) fire(shaker, s % 4 === 2 ? "C3" : "D3", at, (s % 2 ? 0.25 : 0.45) + Math.random() * 0.1);
           for (const [p, drum, from] of PERC) if (p === s && E.busy() >= from) fire(perc, drum, at, 0.5 + Math.random() * 0.25);
           // Melodia ćwierćnutami: jeden pomiar wiatru na ćwierćnutę, fraza na 4 takty; nuta trzyma pół taktu.

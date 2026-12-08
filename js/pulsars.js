@@ -45,13 +45,13 @@ const PULSARS = [
     name: "PSR B2255+58", short: "B2255+58", P: 0.368246, ra: 22.966, dec: 59.15,
     dist: 3.0, desc: "A pulsar in Cepheus, so far north that it never sets over Europe. Found in 1972, it is about a million years old." },
   // Hip-hop (autor, 19.11.2026): 91,9 błysku na minutę, każdy błysk to ćwierćnuta, bez mnożenia. Dane z ATNF 2.6.0.
-  { id: "B1706", genre: "hiphop", name: "PSR B1706−16", short: "B1706−16", P: 0.653061, ra: 17.157, dec: -16.68,
+  { id: "B1706", genre: "hiphop", devGenre: "hiphop2", /* nowa jakość pod ?dev (8.12.2026) */ name: "PSR B1706−16", short: "B1706−16", P: 0.653061, ra: 17.157, dec: -16.68,
     dist: 0.562, desc: "A pulsar in Ophiuchus, about a degree from the star Sabik. It turns 92 times a minute, the tempo of a classic hip-hop beat, and is about 1.6 million years old, judging by how fast its spin winds down." },
   // Trip-hop (autor, 19.11.2026): 81,1 błysku na minutę, każdy błysk to ćwierćnuta. Dane z ATNF 2.6.0 (P0, DIST, AGE, VTRANS).
-  { id: "B1508", genre: "triphop", name: "PSR B1508+55", short: "B1508+55", P: 0.739682, ra: 15.157, dec: 55.53,
+  { id: "B1508", genre: "triphop", devGenre: "triphop2", /* nowa jakość pod ?dev (8.12.2026) */ name: "PSR B1508+55", short: "B1508+55", P: 0.739682, ra: 15.157, dec: 55.53,
     dist: 2.1, desc: "So far north that it never sets over Europe. It races through the Galaxy at nearly 1,000 km/s, one of the fastest-moving stars known. It turns 81 times a minute and is about 2.3 million years old." },
   // Downtempo (autor, 19.11.2026): 63,6 błysku na minutę, każdy błysk to ćwierćnuta. Okres i odległość z ATNF 2.6.0 (zapytanie z 19.11.2026).
-  { id: "B0031", genre: "downtempo", name: "PSR B0031−07", short: "B0031−07", P: 0.942951, ra: 0.5691, dec: -7.364, // sprawdzone w ATNF 2.6.1 (7.12.2026), wcześniej z pamięci
+  { id: "B0031", genre: "downtempo", devGenre: "downtempo2", /* nowa jakość pod ?dev (8.12.2026) */ name: "PSR B0031−07", short: "B0031−07", P: 0.942951, ra: 0.5691, dec: -7.364, // sprawdzone w ATNF 2.6.1 (7.12.2026), wcześniej z pamięci
     dist: 1.03, desc: "A pulsar in Cetus, famous for switching off: it often falls silent for a while, and when it shines, its pulses drift across the beam in a few distinct patterns. It turns 64 times a minute." },
   // Na mapie zostaje, ale nie gra, dopóki nie ma swojej eksperymentalnej muzyki.
   { id: "J0437", genre: "orbit2", // od 7.12.2026 nowa jakość dla wszystkich (autor: „zostawimy po zmianach i puszczamy”); stary w GENRES.orbit
