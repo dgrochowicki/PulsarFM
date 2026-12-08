@@ -361,6 +361,105 @@ const GENRES = {
   // na czystej gitarze elektrycznej z próbek (FreePats, CC0; autor o niej przy Space rocku: „fajnie brzmi”), wchodzącej powoli jak
   // spod pedału głośności, w echu ping-pong i pogłosie; nasycony bas; szum taśmy; każdy błysk to miękkie, stłumione uderzenie.
   // Od razu w jakości Deep house (CLAUDE.md): przestrzeń, nasycenie basu, akordy z noną, tło bez dołu, nierówna siła.
+  // B2334+61 (od 8.12.2026, pod ?dev): 121,1 błysku na minutę, każdy błysk to stopa. Kierunek autora: The Future Sound of London,
+  // „Papua New Guinea” (cechy stylu, bez kopiowania): głęboki dubowy bas niesie utwór, nad nim powtarzający się szklisty dźwięk
+  // (u nas melodia z wiatru) w echu, daleki głos „aaa” bez słów i szerokie tło. Perkusja inna niż break z oryginału (autor:
+  // „perkusja może być inna”): miękka stopa na błysku, drewniany rimshot poza bitem w dubowym echu, shaker ze swingiem
+  // gęstniejący z wiatrem, rzadki daleki klaps w pogłosie. Od razu w jakości Deep house: chorus i pogłos, nasycony bas,
+  // pompowanie, swing, losowa siła.
+  amtech: {
+    label: "Ambient techno", level: 0, pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
+    how: (psr) => `Deep, dubby and wide. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, round kick. A deep dub bass rolls underneath and carries the track, a glassy sound repeats the melody written by the solar wind and echoes away, a distant wordless voice holds long notes, and wooden clicks bounce off the beat in a dub echo. Denser solar wind brings more shaker.`,
+    make(B) {
+      const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
+      const pumps = [];
+      const pumped = (dest, depth) => { const g = new Tone.Gain(1).connect(dest); pumps.push([g, depth]); return g; };
+      // Stopa: miękka i okrągła; decay + release krótsze niż odstęp błysków (0,495 s).
+      const kF = new Tone.Filter({ type: "lowpass", frequency: 900 }).connect(B.lim);
+      const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.05, octaves: 4, envelope: { attack: 0.002, decay: 0.38, sustain: 0, release: 0.04 } }), -4).connect(kF);
+      // Bas: dubowy, okrągły (sinus z odrobiną trójkąta), krótkie otwarcie filtra na początku nuty, nasycony; toczy się
+      // własną frazą przez takt, lekko przysiada pod stopą.
+      const bSat = new Tone.Chebyshev({ order: 2, wet: 0.35 }).connect(pumped(B.lim, 0.55));
+      const bass = vol(new Tone.MonoSynth({ oscillator: { type: "custom", partials: [1, 0.3, 0.1] }, filter: { type: "lowpass", Q: 1.5, rolloff: -24 }, envelope: { attack: 0.01, decay: 0.4, sustain: 0.7, release: 0.25 }, filterEnvelope: { attack: 0.005, decay: 0.3, sustain: 0.25, release: 0.3, baseFrequency: 110, octaves: 2.2 } }), -14).connect(bSat);
+      // Melodia: szklisty dźwięk z FM, krótki, w echu ping-pong (wraca kilka razy) i pogłosie, w głosie z By.
+      const mEcho = new Tone.PingPongDelay({ delayTime: "8n.", feedback: 0.45, wet: 1 }).connect(B.rev);
+      const mEchoIn = new Tone.Volume(-6).connect(mEcho);
+      const melF = new Tone.Filter({ type: "lowpass", frequency: 3500 });
+      melF.connect(B.side(B.lim)); melF.connect(B.side(B.rev)); melF.connect(mEchoIn);
+      const melody = vol(new Tone.FMSynth({ harmonicity: 3.01, modulationIndex: 4, oscillator: { type: "sine" }, modulation: { type: "sine" }, envelope: { attack: 0.003, decay: 0.35, sustain: 0.05, release: 0.3 }, modulationEnvelope: { attack: 0.002, decay: 0.12, sustain: 0.1, release: 0.2 } }), -16).connect(melF);
+      // Głos: daleki chór „aaa” z syntezy (trzy formanty jak w Chorale), długie nuty, cały w pogłosie i wolnym chorusie.
+      const vHp = new Tone.Filter({ type: "highpass", frequency: 200 });
+      const vCh = new Tone.Chorus(0.6, 3.5, 0.4).start();
+      vHp.connect(vCh); vCh.connect(pumped(B.rev, 0.6)); vCh.connect(new Tone.Gain(0.25).connect(B.lim));
+      const f1 = new Tone.Filter({ frequency: 700, type: "bandpass", Q: 3 }).connect(vHp);
+      const f2 = new Tone.Filter({ frequency: 1150, type: "bandpass", Q: 4 }).connect(vHp);
+      const f3g = new Tone.Gain(0.35).connect(vHp);
+      const f3 = new Tone.Filter({ frequency: 2700, type: "bandpass", Q: 5 }).connect(f3g);
+      const vib = new Tone.Vibrato(4.8, 0.06);
+      vib.fan(f1, f2, f3);
+      const voice = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 24 }, envelope: { attack: 2.5, decay: 0.5, sustain: 0.8, release: 4 } }), -20).connect(vib);
+      // Tło: szerokie, ciepłe, z septymą i noną, przez wolny chorus, bez dołu; pompuje pod stopą.
+      const padHp = new Tone.Filter({ type: "highpass", frequency: 150 });
+      padHp.connect(pumped(B.rev, 0.4)); padHp.connect(pumped(B.lim, 0.4));
+      const padCh = new Tone.Chorus(0.5, 3.5, 0.5).start().connect(padHp);
+      const padF = new Tone.Filter({ type: "lowpass", frequency: 1100, rolloff: -24 }).connect(padCh);
+      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fattriangle", count: 3, spread: 28 }, envelope: { attack: 2, decay: 0.5, sustain: 0.8, release: 3 } }), -30).connect(padF);
+      // Perkusja: drewniany rimshot poza bitem w dubowym echu, shaker ze swingiem, rzadki daleki klaps w pogłosie.
+      const rim = vol(sampler({ C3: "th-rim" }, 0.2), -18);
+      rim.connect(B.side(B.lim)); rim.connect(B.delay);
+      const shaker = vol(sampler({ C3: "dt-shaker-1", D3: "dt-shaker-2" }, 0.05), -22).connect(B.lim);
+      const clap = vol(sampler({ C3: "hh-klask" }, 0.3), -20);
+      clap.connect(B.rev); clap.connect(new Tone.Gain(0.3).connect(B.lim));
+      const RIM = [[3, 0], [6, 0.2], [10, 0], [13, 0.35]]; // pozycja w szesnastkach, od jakiej gęstości gra
+      const BASS = [[0, 0, 5], [6, 0, 2], [10, 4, 3], [14, 2, 2]]; // pozycja, stopień nad akordem, długość w szesnastkach
+      const prog = [0, 5, 3, 6];
+      let chordDeg = 0, beat = 0;
+      const motif = new Motif(16, [0, 7], 0.4);
+      return {
+        mix: { Melodia: melody, "Głos": voice, "Tło": pad, Bas: bass, Stopa: kick, Perkusjonalia: rim, Shaker: shaker, Klaps: clap },
+        nodes: [kF, kick, bSat, bass, mEcho, mEchoIn, melF, melody, vHp, vCh, f1, f2, f3g, f3, vib, voice, padHp, padCh, padF, pad, rim, shaker, clap, ...pumps.map(([g]) => g)],
+        tun: [kick, bass, melody, voice, pad],
+        step(t, s, bar) {
+          const six = Tone.Time("16n").toSeconds(), at = s % 2 ? t + six * 0.12 : t; // lekki swing
+          // Akord co 4 takty (ok. 8 s): z wiatru, a bez danych z kolejki; tło z septymą i noną, głos trzyma tercję i kwintę.
+          if (s === 0 && bar % 4 === 0) {
+            const part = (bar / 4) % 4;
+            chordDeg = windChord(part) ?? prog[part];
+            padF.frequency.rampTo(map(E.bright(), 0, 1, 700, 1800), 4);
+            const notes = [...chordDegs(chordDeg, 4), chordDeg + 8].map((d) => E.n(d, -1));
+            pad.releaseAll(t); pad.triggerAttack(notes, t + 0.02, 0.5);
+            voice.releaseAll(t); voice.triggerAttack([E.n(chordDeg + 2, 0), E.n(chordDeg + 4, 0)], t + 0.3, 0.35 + E.busy() * 0.25);
+            E.chord(notes, t);
+          }
+          if (s === 0) Tone.Draw.schedule(() => vis.beat(), t);
+          // Bas toczy się co takt tą samą frazą od podstawy akordu.
+          const b = BASS.find(([p]) => p === s);
+          if (b) bass.triggerAttackRelease(E.n(chordDeg + b[1], -2), b[2] * six * 0.9, at, 0.8 + Math.random() * 0.1);
+          // Perkusja: rimshot poza bitem (gęściej przy gęstym wietrze), shaker ósemkami, przy gęstym szesnastkami; klaps raz na dwa takty.
+          if (!E.dark()) {
+            for (const [p, from] of RIM) if (p === s && E.busy() >= from) fire(rim, "C3", at, 0.45 + Math.random() * 0.25);
+            if (s % 2 === 0 || E.busy() > 0.2) fire(shaker, s % 4 === 2 ? "C3" : "D3", at, (s % 2 ? 0.25 : 0.4) + Math.random() * 0.15);
+            if (s === 12 && bar % 2 === 1) fire(clap, "C3", t, 0.5 + Math.random() * 0.2);
+          }
+          // Melodia: każdy pomiar wiatru to ósemka, fraza na dwa takty, powtarza się, aż przyjdzie nowy pomiar; echo dopowiada resztę.
+          const i = (bar % 2) * 8 + (s >> 1), mel = windMelody(), md = motif.at(s);
+          if (mel ? s % 2 === 0 && mel[i] != null : md != null) {
+            melF.frequency.setValueAtTime(2200 + E.bright() * 2500, t);
+            const n = E.n(mel ? mel[i] : md, 0);
+            melody.triggerAttackRelease(n, "16n", t, mel ? 0.5 + Math.min(windChange(i) / 12, 1) * 0.35 : 0.6);
+            E.note(n, t); if (mel) E.mel(i, t, n);
+          }
+          if (s === 0 && bar % 4 === 3) motif.mutate(0.4);
+        },
+        // Stopa na każdy błysk (1:1); bas, tło i głos lekko przysiadają.
+        pulse(t) {
+          kick.triggerAttackRelease(E.n(0, -3), "8n", t, beat++ % 4 === 0 ? 1 : 0.85 + Math.random() * 0.1);
+          for (const [g, depth] of pumps) { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(depth, t); g.gain.linearRampToValueAtTime(1, t + 0.3); }
+        },
+      };
+    },
+  },
+
   tape: {
     label: "Ambient", level: 3.5, /* z pomiaru 8.12.2026 */ melShift: 4, pulseRole: "Stopa", tempoFloor: 40, scales: ["mixo", "dorian"],
     how: (psr) => `Warm and a little worn, like an old tape. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, muffled beat. Detuned chords swell up like a tape played backwards and break off, a warm bass glides between notes underneath, a clean electric guitar swells in slowly with the melody written by the solar wind, and a quiet tape hiss stays in the background.`,
