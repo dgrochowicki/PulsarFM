@@ -58,7 +58,7 @@ const PULSARS = [
   { id: "B2334", genre: "amtech", /* od 8.12.2026 dla wszystkich (autor: „zostawiamy jako nowa stacja”) */ name: "PSR B2334+61", short: "B2334+61", P: 0.495370, ra: 23.6183, dec: 61.8504, dist: 0.7, // ATNF 2.6.1, 8.12.2026
     desc: "A young pulsar in Cassiopeia, only about 40,000 years old. It still sits inside the remnant of the supernova that made it, a faint shell of gas around it. It turns 121 times a minute." },
   // Taśmowy Ambient (autor, 8.12.2026), tylko pod ?dev: autor jeszcze go posłucha. Dane z ATNF 2.6.1 (zapytanie z 8.12.2026): P0 1,292241 s, DIST 0,432 kpc, wiek 1,22e8 lat.
-  { id: "B0809", genre: "void", dev: true, /* od 8.12.2026 „pustka” z nagrania autora; taśmowy Ambient w GENRES.tape */ name: "PSR B0809+74", short: "B0809+74", P: 1.292241, ra: 8.2499, dec: 74.4849,
+  { id: "B0809", genre: "void", devGenre: "void2", dev: true, /* od 8.12.2026 „pustka” z nagrania autora; taśmowy Ambient w GENRES.tape */ name: "PSR B0809+74", short: "B0809+74", P: 1.292241, ra: 8.2499, dec: 74.4849,
     dist: 0.432, desc: "A pulsar in Camelopardalis, so far north that it never sets over Europe. About 120 million years old, it is one of the calmest pulsars known: its pulses march slowly and steadily across the beam. It turns 46 times a minute." },
   // Na mapie zostaje, ale nie gra, dopóki nie ma swojej eksperymentalnej muzyki.
   { id: "J0437", genre: "orbit2", // od 7.12.2026 nowa jakość dla wszystkich (autor: „zostawimy po zmianach i puszczamy”); stary w GENRES.orbit
@@ -69,7 +69,8 @@ const PULSARS = [
     dist: 6.62, desc: "The fastest-spinning pulsar known: 716 turns a second. It lives in Terzan 5, a dense cluster of stars near the centre of our Galaxy, and circles a companion star every 26 hours." },
 ].filter((p) => !p.dev || new URLSearchParams(location.search).has("dev")) // nowe stacje najpierw tylko pod ?dev (autor, 6.12.2026)
   // Nowa wersja brzmienia istniejącej stacji (devGenre) gra tylko pod ?dev, bez ?dev stara: porównanie w dwóch kartach (7.12.2026).
-  .map((p) => (p.devGenre && new URLSearchParams(location.search).has("dev") ? { ...p, genre: p.devGenre } : p));
+  // ?dev&stary: stara wersja także pod ?dev, do porównania stacji, która sama jest tylko pod ?dev (8.12.2026).
+  .map((p) => (p.devGenre && new URLSearchParams(location.search).has("dev") && !new URLSearchParams(location.search).has("stary") ? { ...p, genre: p.devGenre } : p));
 // Gdzie na orbicie jest teraz pulsar podwójny: 0–1 od periastronu, z prawdziwego czasu (MJD).
 const orbitPhase = (o) => (((Date.now() / 864e5 + 40587 - o.t0) / o.pb) % 1 + 1) % 1;
 const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
