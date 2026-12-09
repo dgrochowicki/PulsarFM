@@ -34,7 +34,12 @@
   .pico[aria-disabled="true"] { cursor: default; color: rgba(255,255,255,0.18); }
   .info-pop { width: 440px; }
   /* Pasek Live w prawym górnym rogu (projekt autora, 26.11.2026). */
-  .livebar { left: auto; right: 24px; width: auto; transform: none; gap: 72px; }
+  /* Pasek u góry jedną linią, krojem mono (autor, 9.12.2026): „Live · NOAA, L1 · Measured 10:38”. Satelita miga w odtwarzaczu. */
+  .livebar { left: auto; right: 16px; width: auto; transform: none; gap: 0; font: 12px/16px var(--mono); }
+  .livebar #lbIco { display: none; }
+  .livebar .lb-r::before { content: "·"; margin: 0 8px; }
+  .livebar .lb-r:empty::before, .livebar .lb-r:has(#lbTime:empty)::before { content: none; }
+  .livebar .lb-pre { text-transform: capitalize; }
   /* Nowy panel danych zamiast kafelków (projekt autora, 26.11.2026). */
   .sun { display: contents; } /* na komputerze sam panel, bez karty z telefonu */
   .dpanel { position: fixed; z-index: 10; right: 8px; bottom: calc(env(safe-area-inset-bottom) + 88px); width: 300px; display: grid; gap: 6px;

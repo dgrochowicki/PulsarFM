@@ -131,7 +131,7 @@ function setStatus() {
   let cls = "", text, more = "", time = "", tip;
   if (mode === "live" && !onRecording() && liveOK && lastLive) {
     const craft = lastLive.src || "NOAA";
-    cls = "on"; text = "Live · " + craft; more = " at L1"; time = hh(lastLive.time);
+    cls = "on"; text = "Live · NOAA, L1"; more = ""; // napis autora (9.12.2026); nazwa sondy zostaje w podpowiedzi time = hh(lastLive.time);
     tip = `Real-time NOAA data from ${lastLive.src ? "the " + craft + " spacecraft" : "the spacecraft"} at L1, 1.5 million km towards the Sun. New every minute; last measured at ${hh(lastLive.time)} (${lastLive.time.toISOString().slice(11, 16)} UTC).`;
   } else if (mode === "live" && !onRecording()) {
     text = "Live · waiting for NOAA"; time = hh(lastLive.time);
