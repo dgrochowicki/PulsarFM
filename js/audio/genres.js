@@ -471,7 +471,7 @@ const GENRES = {
   // Bas niesie melodię z wiatru (jak w starym Dubie), akordy dub techno na słabe części taktu giną w długim echu z taśmy,
   // werbel na trzy, hi-hat ze swingiem, tło jak szum nieba w radioteleskopie, rzadkie iskry w echu.
   spacedub: {
-    label: "Dub", level: 0, /* do pomiaru */ pulseRole: "Stopa", thin: true, tempoFloor: 60, scales: ["dorian", "aeolian"],
+    label: "Dub", level: -1, /* pomiar 9.12.2026: przy 0 +2,1 od mediany, potem bas −5,7 dB; druga runda */ pulseRole: "Stopa", thin: true, tempoFloor: 60, scales: ["dorian", "aeolian"],
     how: (psr) => `Cosmic dub. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a deep kick, and you also hear the flash itself the way a radio telescope receives it: a short falling sweep, because high frequencies cross the gas between the stars faster than low ones. Its length, ${fmt(psrSweep(psr) * 1000, 0)} ms, comes from how much gas lies between us and this pulsar. Every few bars it is thrown into the echo like a dub siren. A deep bass plays the melody written by the solar wind, chords on the off-beat dissolve in a long tape echo, and the hiss of the sky drifts around you. Denser solar wind brings more echo throws and more hi-hats.`,
     make(B) {
       const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
@@ -490,34 +490,34 @@ const GENRES = {
       const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.06, octaves: 4.5, envelope: { attack: 0.002, decay: 0.55, sustain: 0, release: 0.08 } }), -4).connect(kF);
       // Bas: gra melodię z wiatru, okrągły, z krótkim otwarciem filtra, nasycony (słychać na małych głośnikach), przysiada pod stopą.
       const bSat = new Tone.Chebyshev({ order: 2, wet: 0.4 }).connect(pumped(B.lim, 0.6));
-      const bass = vol(new Tone.MonoSynth({ oscillator: { type: "custom", partials: [1, 0.25, 0.08] }, filter: { type: "lowpass", Q: 1.2, rolloff: -24 }, envelope: { attack: 0.01, decay: 0.5, sustain: 0.75, release: 0.3 }, filterEnvelope: { attack: 0.005, decay: 0.25, sustain: 0.3, release: 0.3, baseFrequency: 100, octaves: 2 } }), -14).connect(bSat);
+      const bass = vol(new Tone.MonoSynth({ oscillator: { type: "custom", partials: [1, 0.25, 0.08] }, filter: { type: "lowpass", Q: 1.2, rolloff: -24 }, envelope: { attack: 0.01, decay: 0.5, sustain: 0.75, release: 0.3 }, filterEnvelope: { attack: 0.005, decay: 0.25, sustain: 0.3, release: 0.3, baseFrequency: 100, octaves: 2 } }), -20).connect(bSat); // z pomiaru: przy −14 +4,7 nad stopą, cel ok. −1 (w dubie bas z przodu)
       // Akordy: krótki, gęsty akord dub techno (bez prymy, z septymą i noną) przez filtr, który otwiera się z wiatrem, i chorus;
       // trochę wprost (pompuje pod stopą), dużo w echo.
       const cCh = new Tone.Chorus(0.6, 3, 0.5).start();
       cCh.connect(pumped(B.lim, 0.45)); cCh.connect(send(0.9)); cCh.connect(new Tone.Gain(0.3).connect(B.rev));
       const cF = new Tone.Filter({ type: "lowpass", frequency: 900, Q: 2.5, rolloff: -24 }).connect(cCh);
       const cHp = new Tone.Filter({ type: "highpass", frequency: 160 }).connect(cF);
-      const chords = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 18 }, envelope: { attack: 0.004, decay: 0.22, sustain: 0, release: 0.15 } }), -20).connect(cHp);
+      const chords = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 18 }, envelope: { attack: 0.004, decay: 0.22, sustain: 0, release: 0.15 } }), -14.5).connect(cHp); // z pomiaru: przy −20 −14,6 względem stopy, cel −9
       // Werbel na trzy: krótki trzask z ciałem, w pogłosie; czasem rzucony w echo.
       const sThrow = new Tone.Gain(0).connect(echo);
       const sBus = new Tone.Volume(0);
       sBus.connect(B.lim); sBus.connect(B.rev); sBus.connect(sThrow);
       const snF = new Tone.Filter({ type: "bandpass", frequency: 1900, Q: 0.9 }).connect(sBus);
-      const snare = vol(new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.001, decay: 0.16, sustain: 0 } }), -10).connect(snF);
-      const snBody = vol(new Tone.MembraneSynth({ pitchDecay: 0.02, octaves: 2, envelope: { attack: 0.001, decay: 0.12, sustain: 0, release: 0.05 } }), -16).connect(sBus);
+      const snare = vol(new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.001, decay: 0.16, sustain: 0 } }), -6).connect(snF); // z pomiaru: przy −10 werbel −9,8, cel −6
+      const snBody = vol(new Tone.MembraneSynth({ pitchDecay: 0.02, octaves: 2, envelope: { attack: 0.001, decay: 0.12, sustain: 0, release: 0.05 } }), -12).connect(sBus);
       // Hi-hat: szesnastki ze swingiem i losową siłą, część w echu.
       const hF = new Tone.Filter({ type: "highpass", frequency: 7000 });
       hF.connect(B.side(B.lim)); hF.connect(send(0.25));
-      const hat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.035, sustain: 0 } }), -26).connect(hF);
+      const hat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.035, sustain: 0 } }), -11).connect(hF); // z pomiaru: przy −26 −30,4, cel −15
       // Tło: szum nieba jak w radioteleskopie, przez wolno wędrujące pasmo, krąży w stereo.
       const nPan = new Tone.AutoPanner(0.04).start();
       nPan.connect(B.lim); nPan.connect(B.rev);
       const nF = new Tone.Filter({ type: "bandpass", frequency: 900, Q: 1.2 }).connect(nPan);
       const nLfo = new Tone.LFO({ frequency: 0.03, min: 400, max: 2200 }).connect(nF.frequency).start();
-      const noise = vol(new Tone.Noise("pink"), -36).connect(nF).start();
+      const noise = vol(new Tone.Noise("pink"), -21) /* z pomiaru: przy −36 −31,1, cel −16 */.connect(nF).start();
       // Impuls pulsara: czysty ton, którego wysokość opada jak sygnał po dyspersji; cicho wprost, przy rzucie głośno w echo.
       const iThrow = new Tone.Gain(0).connect(echo);
-      const iOut = new Tone.Volume(-18);
+      const iOut = new Tone.Volume(-22); // z pomiaru: przy −18 −5,7 względem stopy, cel ok. −10
       iOut.connect(B.side(B.lim)); iOut.connect(new Tone.Gain(0.5).connect(B.rev)); iOut.connect(iThrow);
       const iEnv = new Tone.AmplitudeEnvelope({ attack: 0.003, decay: 0.5, sustain: 0, release: 0.05 }).connect(iOut);
       const iOsc = new Tone.Oscillator(2800, "sine").connect(iEnv).start();
@@ -532,7 +532,7 @@ const GENRES = {
       };
       // Iskry: rzadkie, wysokie, szkliste kropki z nut akordu, całe w echu, w różnych miejscach stereo.
       const spPan = new Tone.Panner(0).connect(send(1));
-      const spark = vol(new Tone.FMSynth({ harmonicity: 3.5, modulationIndex: 6, envelope: { attack: 0.001, decay: 0.12, sustain: 0, release: 0.08 }, modulationEnvelope: { attack: 0.001, decay: 0.08, sustain: 0, release: 0.05 } }), -24).connect(spPan);
+      const spark = vol(new Tone.FMSynth({ harmonicity: 3.5, modulationIndex: 6, envelope: { attack: 0.001, decay: 0.12, sustain: 0, release: 0.08 }, modulationEnvelope: { attack: 0.001, decay: 0.08, sustain: 0, release: 0.05 } }), -14).connect(spPan); // z pomiaru: przy −24 −33,8 (rzadkie), cel ok. −24
       const prog = [0, 3, 5, 4];
       const line = new Motif(16, [-7, 0], 0.35);
       let chordDeg = 0, beat = 0, throwUntil = -1;
