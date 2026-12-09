@@ -6,6 +6,7 @@
   /* U góry sama nazwa; przyciski są na dole (.mtop, autor 3.12.2026). */
   .top { right: 0; padding: calc(env(safe-area-inset-top) + 20px) 20px 0; height: calc(env(safe-area-inset-top) + 64px); display: grid; place-items: center start; } /* nazwa po lewej, jak w makiecie autora (3.12.2026) */
   .top h1, .brand { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+  .brand .logo { height: 15px; }
   /* Przyciski na dole (autor, 3.12.2026): przełącznik mapa | obraz w lewym dolnym rogu, kolumna po prawej (dane, Auto, Shuffle), 16 px nad odtwarzaczem. */
   .mtop { position: fixed; z-index: 12; left: 20px; right: 20px; bottom: calc(env(safe-area-inset-bottom) + 86px); display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; }
   .mtop > * { pointer-events: auto; }

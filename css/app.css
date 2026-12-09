@@ -34,6 +34,7 @@ button { font: inherit; color: inherit; }
 @keyframes onair { 50% { opacity: .4; } }
 @media (prefers-reduced-motion: reduce) { .livebar.on svg { animation: none; } }
 .brand { padding: 4px 8px; margin: -4px -8px; border: 0; border-radius: 10px; background: none; font-size: 16px; font-weight: 500; cursor: pointer; }
+.brand .logo { display: block; height: 13px; width: auto; margin: 4px 0; } /* logo PSR od autora (docs/icons/psr_logo.svg, 9.12.2026); znak obok jeszcze niezdecydowany */
 @media (hover: hover) { .brand:hover { background: rgba(255,255,255,0.08); } }
 .brand[aria-expanded="true"] { background: rgba(255,255,255,0.08); }
 /* Okienko „czym to jest”: pod nazwą w lewym górnym rogu, nad mapą i nad obrazem. */
