@@ -647,7 +647,7 @@ const GENRES = {
         const third = sus ? E.m(d + 3, -1) : E.m(d + 2, -1) + (d === 4 && !E.dark() ? (E.m(d + 2, -1) - E.m(d, -1) === 3 ? 1 : 0) : 0);
         return [E.m(d, -2), third - 12, E.m(d + 4, -2), E.m(d + 6, -2), E.m(d + 8, -2)].map(nn); // oktawę niżej (autor, 9.12.2026)
       };
-      let beat = 0, held = null;
+      let beat = 0, held = null, root = null;
       const motif = new Motif(16, [4, 11], 0.25);
       return {
         mix: { Akordy: pad, "Tło": warm, "Bas (melodia)": bass, Stopa: kick },
@@ -659,7 +659,7 @@ const GENRES = {
             warm.releaseAll(t);
             held = notes.slice(1);
             warm.triggerAttack([notes[0], notes[2]], t + 0.05, 0.5);
-            bass.triggerAttack(E.n(ch.d, -2), t + 0.06, 0.8); bassBody.triggerAttackRelease(E.n(ch.d, -2), len * 0.95, t + 0.05, 0.6);
+            root = E.n(ch.d, -2); bassBody.triggerAttackRelease(E.n(ch.d, -2), len * 0.95, t + 0.05, 0.6);
             cF.frequency.rampTo(380 + E.bright() * 320, 2, t);
             E.chord(notes, t);
             Tone.Draw.schedule(() => vis.beat(), t);
@@ -671,11 +671,13 @@ const GENRES = {
             pad.triggerAttackRelease(held, q * 0.85, t + 0.05, [0.55, 0.33, 0.25, 0.19][s >> 2] * (1 + E.busy() * 0.3));
           }
           // Melodia w basie: jeden pomiar wiatru na błysk, fraza na 4 takty; bas przepływa do nuty (poślizg) i trzyma ją.
+          // Na raz akordu jedno uderzenie basu: nuta melodii, a bez niej podstawa akordu (dwa naraz Tone 14 odrzuca).
           if (s % 4 !== 0) return;
           const i = (bar % 4) * 4 + (s >> 2), mel = windMelody(), d = mel ? mel[i] : chance(0.4) ? motif.at(i) - 4 : null;
+          if (s === 0) bass.triggerAttack(d == null ? root : E.n(d, -2), t + 0.06, 0.85);
           if (d == null) return;
           const n = E.n(d, -2);
-          if (s === 0) bass.triggerAttack(n, t + 0.06, 0.85); else bass.setNote(n, t);
+          if (s !== 0) bass.setNote(n, t);
           E.note(n, t); if (mel) E.mel(i, t, n);
         },
         pulse(t) { kick.triggerAttackRelease(E.n(0, -3), 0.5, t, beat++ % 4 === 0 ? 0.8 : 0.5 + Math.random() * 0.15); },
