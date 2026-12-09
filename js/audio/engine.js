@@ -18,6 +18,10 @@ const chance = (p) => Math.random() < p;
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 // Motyw: krótka fraza, która się powtarza i co kilka taktów lekko zmienia. Dzięki temu słychać melodię, a nie deszcz nut.
+// Rozmycie impulsu pulsara przez gaz między gwiazdami (dyspersja): ile sekund opada sygnał od 1,4 do 0,4 GHz
+// przy mierze dyspersji pulsara (DM z ATNF, pc/cm³); 4,15 ms × DM × (1/f² − 1/f_wys²), f w GHz.
+function psrSweep(p) { return clamp(4.15e-3 * (p.dm || 20) * (1 / 0.16 - 1 / 1.96), 0.08, 1.5); }
+
 class Motif {
   constructor(len, range, fill) { this.len = len; this.range = range; this.gen(fill); }
   gen(fill) {

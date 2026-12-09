@@ -57,6 +57,10 @@ const PULSARS = [
   // na razie odrzucił („nie leży mi ten utwór”), zostaje pod ?dev na B0809. Dane z ATNF 2.6.1: P0 0,495370 s, DIST 0,7 kpc, wiek 4,06e4 lat, w SNR G114.3+0.3.
   { id: "B2334", genre: "amtech", /* od 8.12.2026 dla wszystkich (autor: „zostawiamy jako nowa stacja”) */ name: "PSR B2334+61", short: "B2334+61", P: 0.495370, ra: 23.6183, dec: 61.8504, dist: 0.7, // ATNF 2.6.1, 8.12.2026
     desc: "A young pulsar in Cassiopeia, only about 40,000 years old. It still sits inside the remnant of the supernova that made it, a faint shell of gas around it. It turns 121 times a minute." },
+  // Kosmiczny dub (autor, 9.12.2026), najpierw pod ?dev. Dane z ATNF 2.6.1 (zapytanie z 9.12.2026): P0 0,8648728 s, DM 23,73,
+  // DIST 2,7 kpc, wiek 1,31e8 lat, odkryty 1978, układ podwójny z białym karłem, orbita PB 1232,4 dnia (3,37 roku).
+  { id: "B0820", genre: "spacedub", dev: true, name: "PSR B0820+02", short: "B0820+02", P: 0.8648728, ra: 8.38605, dec: 1.9868, dist: 2.7, dm: 23.73, // ATNF 2.6.1, 9.12.2026
+    desc: "An old pulsar, about 130 million years old, circling a white dwarf once every 3.4 years. Its pulses cross some 9,000 light years of gas on their way to us, and arrive smeared: high frequencies first, low ones later. It turns 69 times a minute." },
   // Taśmowy Ambient (autor, 8.12.2026), tylko pod ?dev: autor jeszcze go posłucha. Dane z ATNF 2.6.1 (zapytanie z 8.12.2026): P0 1,292241 s, DIST 0,432 kpc, wiek 1,22e8 lat.
   { id: "B0809", genre: "void2", /* na mapie dla wszystkich od 8.12.2026; od 8.12.2026 „pustka” z nagrania autora: wiolonczele, Rhodes (autor: „zajebiste teraz”); pierwsza wersja z dronem w GENRES.void, taśmowy Ambient w GENRES.tape */ name: "PSR B0809+74", short: "B0809+74", P: 1.292241, ra: 8.2499, dec: 74.4849,
     dist: 0.432, desc: "A pulsar in Camelopardalis, so far north that it never sets over Europe. About 120 million years old, it is one of the calmest pulsars known: its pulses march slowly and steadily across the beam. It turns 46 times a minute." },
