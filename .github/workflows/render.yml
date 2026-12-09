@@ -126,9 +126,12 @@ jobs:
           { find renders -type f | xargs ls -la; } 2>&1 | note "Pliki"
           B=$(ls "$D"/*.wav | sed 's/\.wav$//')
           for f in "$D"/*.part*.mp4; do echo "file '$PWD/$f'"; done > parts.txt
+          # Koniec filmu ścisza się przez 10 s zamiast urywać (autor, 9.12.2026).
+          LEN=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$B.wav")
+          FADE=$(awk -v l="$LEN" 'BEGIN { printf "%.2f", (l > 20 ? l - 10 : l / 2) }')
           set +e
           ffmpeg -hide_banner -loglevel error -y -f concat -safe 0 -i parts.txt -i "$B.wav" -map 0:v -map 1:a -c:v copy \
-            -c:a aac -b:a 320k -movflags +faststart -shortest "$B.mp4" 2> ff.log
+            -af "afade=t=out:st=$FADE:d=10" -c:a aac -b:a 320k -movflags +faststart -shortest "$B.mp4" 2> ff.log
           code=$?
           { cat parts.txt; cat ff.log; } | note "ffmpeg ($code)"
           [ $code -eq 0 ] || exit $code
