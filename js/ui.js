@@ -22,7 +22,8 @@ if (matchMedia("(hover: hover)").matches) {
   const place = () => {
     const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, m = 8;
     let x, y;
-    { const box = (el.closest(".station") || el).getBoundingClientRect(); x = r.left + (r.width - w) / 2; y = box.top - h - m; if (y < 8) y = box.bottom + m; }
+    if (el.closest(".vrail")) { const box = el.closest(".vrail").getBoundingClientRect(); x = box.right + m; y = r.top + (r.height - h) / 2; } // menu boczne: po prawej (autor, 9.12.2026)
+    else { const box = (el.closest(".station") || el).getBoundingClientRect(); x = r.left + (r.width - w) / 2; y = box.top - h - m; if (y < 8) y = box.bottom + m; }
     tip.style.left = Math.round(clamp(x, 8, innerWidth - w - 8)) + "px"; tip.style.top = Math.round(y) + "px";
   };
   document.addEventListener("pointerover", (e) => {
