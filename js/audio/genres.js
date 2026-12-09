@@ -618,15 +618,15 @@ const GENRES = {
       const cCh = new Tone.Chorus(0.4, 3.5, 0.5).start().connect(cHp);
       const wow = new Tone.Vibrato({ frequency: 0.18, depth: 0.08 }).connect(cCh);
       const cF = new Tone.Filter({ type: "lowpass", frequency: 800, rolloff: -24, Q: 0.6 }).connect(wow);
-      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 14 }, envelope: { attack: 1.4, decay: 1.5, sustain: 0.75, release: 4 } }), -24).connect(cF);
-      const warm = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fattriangle", count: 2, spread: 10 }, envelope: { attack: 1, decay: 1, sustain: 0.9, release: 4 } }), -20).connect(cF);
+      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 14 }, envelope: { attack: 1.4, decay: 1.5, sustain: 0.75, release: 4 } }), -24.5) /* z pomiaru: przy −24 +1,6 względem stopy, cel +1 (akordy prowadzą) */.connect(cF);
+      const warm = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fattriangle", count: 2, spread: 10 }, envelope: { attack: 1, decay: 1, sustain: 0.9, release: 4 } }), -25) /* przy −20 +2,9, cel −2 */.connect(cF);
       // Bas: sinus na podstawie akordu, z nasyceniem (słyszalny na małych głośnikach), wchodzi i gaśnie z akordem.
       const bSat = new Tone.Chebyshev({ order: 2, wet: 0.3 }).connect(B.lim);
-      const bass = vol(new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.8, decay: 1, sustain: 0.85, release: 3 } }), -20).connect(bSat);
+      const bass = vol(new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.8, decay: 1, sustain: 0.85, release: 3 } }), -28.5) /* przy −20 +4,5, cel −4 jak w B0329 */.connect(bSat);
       // Melodia: miękki, czysty dźwięk wysoko, prawie cały w pogłosie, w głosie z By.
       const mF = new Tone.Filter({ type: "lowpass", frequency: 1800 });
       mF.connect(B.side(B.rev)); mF.connect(B.side(new Tone.Gain(0.25).connect(B.lim)));
-      const melody = vol(new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.3, decay: 2, sustain: 0.2, release: 4 } }), -26).connect(mF);
+      const melody = vol(new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.3, decay: 2, sustain: 0.2, release: 4 } }), -30) /* przy −26 −11,1, cel −15 (ślad nad akordami) */.connect(mF);
       // Stopa: miękkie, stłumione uderzenie na każdy błysk.
       const kF = new Tone.Filter({ type: "lowpass", frequency: 260 }).connect(B.lim);
       const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.08, octaves: 1.5, envelope: { attack: 0.01, decay: 0.7, sustain: 0, release: 0.3 } }), -12).connect(kF);
