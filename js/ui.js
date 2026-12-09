@@ -43,7 +43,7 @@ document.addEventListener("touchstart", () => {}, { passive: true });
 function openSheet() { sheetOpen = true; document.body.classList.add("map"); $("sheet").classList.add("open"); renderCard(); sizeSky(); skyMarksRun(true); updateViewSeg(); }
 function closeSheet() { sheetOpen = false; document.body.classList.remove("map"); $("sheet").classList.remove("open"); toggleInfoPop(false); skyMarksRun(false); setSkyHover(null); updateViewSeg(); showDots(); }
 $("lbIco").innerHTML = ICONS.live;
-$("dataBtn").innerHTML = ICONS.live;
+$("dataBtn").innerHTML = ICONS.live + `<span class="plive" id="pLive">Live</span>`;
 // Shuffle i Auto: dwie ikony on/off, wykluczają się; klik we włączoną wyłącza (autor, 26.11.2026). Ikony autora z docs/icons.
 $("shuffleBtn").innerHTML = ICONS.shuffle; $("autoBtn").innerHTML = ICONS.gps;
 $("shuffleBtn").onclick = (e) => { e.stopPropagation(); setPlayMode(shuffleOn ? null : "shuffle"); };
