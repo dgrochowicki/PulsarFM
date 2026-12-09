@@ -471,7 +471,7 @@ const GENRES = {
   // Bas niesie melodię z wiatru (jak w starym Dubie), akordy dub techno na słabe części taktu giną w długim echu z taśmy,
   // werbel na trzy, hi-hat ze swingiem, tło jak szum nieba w radioteleskopie, rzadkie iskry w echu.
   spacedub: {
-    label: "Dub", level: -1, /* pomiar 9.12.2026: przy 0 +2,1 od mediany, potem bas −5,7 dB; druga runda */ pulseRole: "Stopa", thin: true, tempoFloor: 60, scales: ["dorian", "aeolian"],
+    label: "Dub", level: 0.5, /* z pomiaru 9.12.2026: przy 0 +2,1 od mediany, po miksie z pomiaru (bas −5,7 dB) przy −1 −1,4 */ pulseRole: "Stopa", thin: true, tempoFloor: 60, scales: ["dorian", "aeolian"],
     how: (psr) => `Cosmic dub. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a deep kick, and you also hear the flash itself the way a radio telescope receives it: a short falling sweep, because high frequencies cross the gas between the stars faster than low ones. Its length, ${fmt(psrSweep(psr) * 1000, 0)} ms, comes from how much gas lies between us and this pulsar. Every few bars it is thrown into the echo like a dub siren. A deep bass plays the melody written by the solar wind, chords on the off-beat dissolve in a long tape echo, and the hiss of the sky drifts around you. Denser solar wind brings more echo throws and more hi-hats.`,
     make(B) {
       const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
