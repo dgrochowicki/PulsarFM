@@ -59,7 +59,7 @@ const PULSARS = [
     desc: "A young pulsar in Cassiopeia, only about 40,000 years old. It still sits inside the remnant of the supernova that made it, a faint shell of gas around it. It turns 121 times a minute." },
   // Kosmiczny dub (autor, 9.12.2026), najpierw pod ?dev. Dane z ATNF 2.6.1 (zapytanie z 9.12.2026): P0 0,8648728 s, DM 23,73,
   // DIST 2,7 kpc, wiek 1,31e8 lat, odkryty 1978, układ podwójny z białym karłem, orbita PB 1232,4 dnia (3,37 roku).
-  { id: "B0820", genre: "spacedub", dev: true, name: "PSR B0820+02", short: "B0820+02", P: 0.8648728, ra: 8.38605, dec: 1.9868, dist: 2.7, dm: 23.73, // ATNF 2.6.1, 9.12.2026
+  { id: "B0820", genre: "spacedub", /* na mapie dla wszystkich od 9.12.2026 (autor: „puść dub na mapę normalnie”) */ name: "PSR B0820+02", short: "B0820+02", P: 0.8648728, ra: 8.38605, dec: 1.9868, dist: 2.7, dm: 23.73, // ATNF 2.6.1, 9.12.2026
     desc: "An old pulsar, about 130 million years old, circling a white dwarf once every 3.4 years. Its pulses cross some 9,000 light years of gas on their way to us, and arrive smeared: high frequencies first, low ones later. It turns 69 times a minute." },
   // Taśmowy Ambient (autor, 8.12.2026), tylko pod ?dev: autor jeszcze go posłucha. Dane z ATNF 2.6.1 (zapytanie z 8.12.2026): P0 1,292241 s, DIST 0,432 kpc, wiek 1,22e8 lat.
   { id: "B0809", genre: "void2", /* na mapie dla wszystkich od 8.12.2026; od 8.12.2026 „pustka” z nagrania autora: wiolonczele, Rhodes (autor: „zajebiste teraz”); pierwsza wersja z dronem w GENRES.void, taśmowy Ambient w GENRES.tape */ name: "PSR B0809+74", short: "B0809+74", P: 1.292241, ra: 8.2499, dec: 74.4849,
