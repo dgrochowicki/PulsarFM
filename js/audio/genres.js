@@ -600,6 +600,81 @@ const GENRES = {
     },
   },
 
+  // B1133+16 (od 9.12.2026, pod ?dev): ambient na samych akordach, wzór z nagrania autora („endless withdrawal · trailing off”,
+  // pomiar: 59% energii 100–250 Hz, prawie nic nad 1 kHz, ciąg czterech akordów po ok. 3 s, B♭sus4 → F#6 → D#m → B♭).
+  // Pierwsza stacja, w której wiatr wyznacza całe akordy (pomysł autora „akordy z wiatru”, 3.11.2026): 16 minut wiatru to
+  // 4 akordy po 4 minuty; średnia z 4 minut wybiera stopień (mały wiatr ciemno, duży jasno), wiatr rosnący w tych minutach
+  // daje akord podwieszony (sus4, napięcie), opadający zwykły; akord na v gra durową tercję, żeby wracał do toniki jak w przykładzie.
+  // Każdy akord to jeden takt (4 błyski, ok. 4,8 s). Brzmienie „slowed”: ciepłe piły nisko, przytłumione, z wolnym falowaniem
+  // jak spowolniona taśma, w długim pogłosie. Melodia z wiatru bardzo cicho, wysoko, jak ślad nad akordami. Błysk to miękkie uderzenie.
+  windchords: {
+    label: "Ambient", level: 2, /* na start jak B0809, do pomiaru */ melShift: 4, pulseRole: "Stopa", tempoFloor: 40, scales: ["aeolian", "phrygian"],
+    how: (psr) => `Only chords, and the solar wind writes all of them. The last 16 minutes of wind become four chords, one every four flashes: a slow wind picks dark chords, a fast one bright ones, and a rising wind leaves a chord hanging, unresolved. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, muffled beat. The chords are warm, low and slowed down, like a tape running a little slow, and a faint melody drifts high above them.`,
+    make(B) {
+      // Akordy: ciepłe piły i trójkąty nisko (D3–D4), ciemny filtr (jaśniej przy szybkim wietrze), wolne falowanie wysokości
+      // jak spowolniona taśma, chorus; dużo pogłosu i trochę wprost, bez błota poniżej 120 Hz (dół gra bas).
+      const cHp = new Tone.Filter({ type: "highpass", frequency: 120 });
+      cHp.connect(B.rev); cHp.connect(new Tone.Gain(0.55).connect(B.lim));
+      const cCh = new Tone.Chorus(0.4, 3.5, 0.5).start().connect(cHp);
+      const wow = new Tone.Vibrato({ frequency: 0.18, depth: 0.08 }).connect(cCh);
+      const cF = new Tone.Filter({ type: "lowpass", frequency: 800, rolloff: -24, Q: 0.6 }).connect(wow);
+      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 14 }, envelope: { attack: 1.4, decay: 1.5, sustain: 0.75, release: 4 } }), -24).connect(cF);
+      const warm = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fattriangle", count: 2, spread: 10 }, envelope: { attack: 1, decay: 1, sustain: 0.9, release: 4 } }), -20).connect(cF);
+      // Bas: sinus na podstawie akordu, z nasyceniem (słyszalny na małych głośnikach), wchodzi i gaśnie z akordem.
+      const bSat = new Tone.Chebyshev({ order: 2, wet: 0.3 }).connect(B.lim);
+      const bass = vol(new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.8, decay: 1, sustain: 0.85, release: 3 } }), -20).connect(bSat);
+      // Melodia: miękki, czysty dźwięk wysoko, prawie cały w pogłosie, w głosie z By.
+      const mF = new Tone.Filter({ type: "lowpass", frequency: 1800 });
+      mF.connect(B.side(B.rev)); mF.connect(B.side(new Tone.Gain(0.25).connect(B.lim)));
+      const melody = vol(new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.3, decay: 2, sustain: 0.2, release: 4 } }), -26).connect(mF);
+      // Stopa: miękkie, stłumione uderzenie na każdy błysk.
+      const kF = new Tone.Filter({ type: "lowpass", frequency: 260 }).connect(B.lim);
+      const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.08, octaves: 1.5, envelope: { attack: 0.01, decay: 0.7, sustain: 0, release: 0.3 } }), -12).connect(kF);
+      // Bez danych: kolejka jak w przykładzie autora (v → III → i → v).
+      const fallback = [{ d: 4, sus: true }, { d: 2, sus: false }, { d: 0, sus: false }, { d: 4, sus: false }];
+      // Akord z 4 minut wiatru: stopień ze średniej (windChord), sus4, gdy wiatr w tych minutach rośnie.
+      const chordAt = (part) => {
+        const w = windValues(), d = windChord(part);
+        if (!w || d == null) return fallback[part];
+        const seg = w.slice(1 + part * 4, 5 + part * 4);
+        return { d, sus: seg[3] - seg[0] > 2 };
+      };
+      // Głosy: tercja (albo kwarta), kwinta, septyma i nona nad podstawą; na v durowa tercja (podniesiona o półton).
+      const voicing = ({ d, sus }) => {
+        const third = sus ? E.m(d + 3, -1) : E.m(d + 2, -1) + (d === 4 && !E.dark() ? (E.m(d + 2, -1) - E.m(d, -1) === 3 ? 1 : 0) : 0);
+        return [E.m(d, -1), third, E.m(d + 4, -1), E.m(d + 6, -1), E.m(d + 8, -1)].map(nn);
+      };
+      let beat = 0;
+      const motif = new Motif(16, [4, 11], 0.25);
+      return {
+        mix: { Akordy: pad, "Tło": warm, Bas: bass, Melodia: melody, Stopa: kick },
+        nodes: [cHp, cCh, wow, cF, pad, warm, bSat, bass, mF, melody, kF, kick], tun: [pad, warm, bass, melody, kick],
+        step(t, s, bar) {
+          // Co takt nowy akord z wiatru; stary wybrzmiewa (długie wyjście) pod nowym, jak w przykładzie.
+          if (s === 0) {
+            const ch = chordAt(bar % 4), notes = voicing(ch), len = Tone.Time("1m").toSeconds();
+            pad.releaseAll(t); warm.releaseAll(t);
+            pad.triggerAttack(notes.slice(1), t + 0.05, 0.4 + E.busy() * 0.2);
+            warm.triggerAttack([notes[0], notes[2]], t + 0.05, 0.5);
+            bass.triggerAttackRelease(E.n(ch.d, -2), len * 0.9, t + 0.05, 0.7);
+            cF.frequency.rampTo(600 + E.bright() * 500, 2, t);
+            E.chord(notes, t);
+            Tone.Draw.schedule(() => vis.beat(), t);
+            if (bar % 4 === 3) motif.mutate(0.3);
+          }
+          // Melodia: jeden pomiar wiatru na błysk (ćwierćnutę), fraza na 4 takty, razem z akordami.
+          if (s % 4 !== 0) return;
+          const i = (bar % 4) * 4 + (s >> 2), mel = windMelody(), d = mel ? (mel[i] != null ? 7 + mel[i] : null) : chance(0.4) ? motif.at(i) + 3 : null;
+          if (d == null) return;
+          const n = E.n(d, 0);
+          melody.triggerAttackRelease(n, Tone.Time("4n").toSeconds() * 1.5, t, 0.3 + (mel ? Math.min(windChange(i) / 12, 1) * 0.3 : Math.random() * 0.2));
+          E.note(n, t); if (mel) E.mel(i, t, n);
+        },
+        pulse(t) { kick.triggerAttackRelease(E.n(0, -3), 0.5, t, beat++ % 4 === 0 ? 0.8 : 0.5 + Math.random() * 0.15); },
+      };
+    },
+  },
+
   // B0809+74 (od 8.12.2026, pod ?dev): „pustka”, wzór z nagrania autora (Ambient, 8.12.2026; pomiar: prawie cała energia
   // poniżej 500 Hz, najmocniej sub 20–60 Hz, jeden ton z oktawą i kwintą przez cały czas, f-moll, fala co ok. 10 s, cicha
   // melodia wysoko nad dronem, bez perkusji). Autor: „bit możemy dodać normalnie, tak jak mamy teraz”, więc każdy błysk
