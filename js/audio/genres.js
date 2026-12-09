@@ -609,22 +609,27 @@ const GENRES = {
   // jak spowolniona taśma, w długim pogłosie. Melodia z wiatru bardzo cicho, wysoko, jak ślad nad akordami. Błysk to miękkie uderzenie.
   windchords: {
     label: "Ambient", level: 4.5, /* z pomiaru 9.12.2026: przy 2 −2,4 od mediany (po wyważeniu warstw) */ melShift: 4, pulseRole: "Stopa", tempoFloor: 40, scales: ["aeolian", "phrygian"],
-    how: (psr) => `Only chords, and the solar wind writes all of them. The last 16 minutes of wind become four chords, one every four flashes: a slow wind picks dark chords, a fast one bright ones, and a rising wind leaves a chord hanging, unresolved. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, muffled beat. The chords are warm, low and slowed down, like a tape running a little slow, and a faint melody drifts high above them.`,
+    how: (psr) => `Only chords, and the solar wind writes all of them. The last 16 minutes of wind become four chords, one every four flashes: a slow wind picks dark chords, a fast one bright ones, and a rising wind leaves a chord hanging, unresolved. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, muffled beat. The chords are dark, low and slowed down, struck again on every flash and echoing, with a long bass swelling underneath, and a faint melody drifts above them.`,
     make(B) {
       // Akordy: ciepłe piły i trójkąty nisko (D3–D4), ciemny filtr (jaśniej przy szybkim wietrze), wolne falowanie wysokości
       // jak spowolniona taśma, chorus; dużo pogłosu i trochę wprost, bez błota poniżej 120 Hz (dół gra bas).
-      const cHp = new Tone.Filter({ type: "highpass", frequency: 120 });
-      cHp.connect(B.rev); cHp.connect(new Tone.Gain(0.55).connect(B.lim));
+      // Autor (9.12.2026, po odsłuchu): pady w przykładzie są niżej, a akordy powtarzają się, jakby ktoś uderzał kilka razy
+      // albo było echo. Pady oktawę niżej (filtr od 70 Hz), akord uderzany na każdy błysk coraz ciszej i część w echu.
+      const cHp = new Tone.Filter({ type: "highpass", frequency: 70 });
+      cHp.connect(B.rev); cHp.connect(new Tone.Gain(0.55).connect(B.lim)); cHp.connect(new Tone.Gain(0.35).connect(B.delay));
       const cCh = new Tone.Chorus(0.4, 3.5, 0.5).start().connect(cHp);
       const wow = new Tone.Vibrato({ frequency: 0.18, depth: 0.08 }).connect(cCh);
-      const cF = new Tone.Filter({ type: "lowpass", frequency: 800, rolloff: -24, Q: 0.6 }).connect(wow);
-      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 14 }, envelope: { attack: 1.4, decay: 1.5, sustain: 0.75, release: 4 } }), -24.5) /* z pomiaru: przy −24 +1,6 względem stopy, cel +1 (akordy prowadzą) */.connect(cF);
+      const cF = new Tone.Filter({ type: "lowpass", frequency: 500, rolloff: -24, Q: 0.6 }).connect(wow); // ciemniej (autor, 9.12.2026: „mógłby być ciemniejszy”)
+      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 14 }, envelope: { attack: 0.06, decay: 1.2, sustain: 0.45, release: 3 } }), -22.5) /* przy −24,5 +1,1 względem stopy (długi akord); teraz uderzany co błysk, do pomiaru, cel +1 */.connect(cF);
       const warm = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fattriangle", count: 2, spread: 10 }, envelope: { attack: 1, decay: 1, sustain: 0.9, release: 4 } }), -25) /* przy −20 +2,9, cel −2 */.connect(cF);
       // Bas: sinus na podstawie akordu, z nasyceniem (słyszalny na małych głośnikach), wchodzi i gaśnie z akordem.
       const bSat = new Tone.Chebyshev({ order: 2, wet: 0.3 }).connect(B.lim);
-      const bass = vol(new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.8, decay: 1, sustain: 0.85, release: 3 } }), -28.5) /* przy −20 +4,5, cel −4 jak w B0329 */.connect(bSat);
+      // Autor (9.12.2026): spod padu wychodzi długi, mocny bas, jakby też był padem. Sinus z trójkątem oktawę wyżej, wolne
+      // wejście jak pad, trzyma cały takt i przechodzi w następny; mocniej niż w innych ambientach (cel ok. 0 względem stopy).
+      const bass = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "sine" }, envelope: { attack: 0.9, decay: 1, sustain: 0.95, release: 3.5 } }), -24.5) /* przy −28,5 −4; cel ok. 0, do pomiaru */.connect(bSat);
+      const bassBody = vol(new Tone.Synth({ oscillator: { type: "triangle" }, envelope: { attack: 1.2, decay: 1, sustain: 0.9, release: 3.5 } }), -34).connect(cF);
       // Melodia: miękki, czysty dźwięk wysoko, prawie cały w pogłosie, w głosie z By.
-      const mF = new Tone.Filter({ type: "lowpass", frequency: 1800 });
+      const mF = new Tone.Filter({ type: "lowpass", frequency: 1100 }); // ciemniej (autor, 9.12.2026)
       mF.connect(B.side(B.rev)); mF.connect(B.side(new Tone.Gain(0.25).connect(B.lim)));
       const melody = vol(new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.3, decay: 2, sustain: 0.2, release: 4 } }), -30) /* przy −26 −11,1, cel −15 (ślad nad akordami) */.connect(mF);
       // Stopa: miękkie, stłumione uderzenie na każdy błysk.
@@ -642,25 +647,30 @@ const GENRES = {
       // Głosy: tercja (albo kwarta), kwinta, septyma i nona nad podstawą; na v durowa tercja (podniesiona o półton).
       const voicing = ({ d, sus }) => {
         const third = sus ? E.m(d + 3, -1) : E.m(d + 2, -1) + (d === 4 && !E.dark() ? (E.m(d + 2, -1) - E.m(d, -1) === 3 ? 1 : 0) : 0);
-        return [E.m(d, -1), third, E.m(d + 4, -1), E.m(d + 6, -1), E.m(d + 8, -1)].map(nn);
+        return [E.m(d, -2), third - 12, E.m(d + 4, -2), E.m(d + 6, -2), E.m(d + 8, -2)].map(nn); // oktawę niżej (autor, 9.12.2026)
       };
-      let beat = 0;
+      let beat = 0, held = null;
       const motif = new Motif(16, [4, 11], 0.25);
       return {
         mix: { Akordy: pad, "Tło": warm, Bas: bass, Melodia: melody, Stopa: kick },
-        nodes: [cHp, cCh, wow, cF, pad, warm, bSat, bass, mF, melody, kF, kick], tun: [pad, warm, bass, melody, kick],
+        nodes: [cHp, cCh, wow, cF, pad, warm, bSat, bass, bassBody, mF, melody, kF, kick, { releaseAll() { held = null; }, dispose() {} }], tun: [pad, warm, bass, bassBody, melody, kick],
         step(t, s, bar) {
           // Co takt nowy akord z wiatru; stary wybrzmiewa (długie wyjście) pod nowym, jak w przykładzie.
           if (s === 0) {
             const ch = chordAt(bar % 4), notes = voicing(ch), len = Tone.Time("1m").toSeconds();
-            pad.releaseAll(t); warm.releaseAll(t);
-            pad.triggerAttack(notes.slice(1), t + 0.05, 0.4 + E.busy() * 0.2);
+            warm.releaseAll(t); bass.releaseAll(t + 0.05);
+            held = notes.slice(1);
             warm.triggerAttack([notes[0], notes[2]], t + 0.05, 0.5);
-            bass.triggerAttackRelease(E.n(ch.d, -2), len * 0.9, t + 0.05, 0.7);
-            cF.frequency.rampTo(600 + E.bright() * 500, 2, t);
+            bass.triggerAttack(E.n(ch.d, -3), t + 0.06, 0.8); bassBody.triggerAttackRelease(E.n(ch.d, -2), len * 0.95, t + 0.05, 0.6);
+            cF.frequency.rampTo(380 + E.bright() * 320, 2, t);
             E.chord(notes, t);
             Tone.Draw.schedule(() => vis.beat(), t);
             if (bar % 4 === 3) motif.mutate(0.3);
+          }
+          // Akord uderzany na każdy błysk, coraz ciszej (1, 0,6, 0,45, 0,35), wybrzmienia nachodzą na siebie.
+          if (s % 4 === 0 && held) {
+            const q = Tone.Time("4n").toSeconds();
+            pad.triggerAttackRelease(held, q * 0.85, t + 0.05, [0.55, 0.33, 0.25, 0.19][s >> 2] * (1 + E.busy() * 0.3));
           }
           // Melodia: jeden pomiar wiatru na błysk (ćwierćnutę), fraza na 4 takty, razem z akordami.
           if (s % 4 !== 0) return;
