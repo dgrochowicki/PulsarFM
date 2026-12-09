@@ -369,7 +369,7 @@ const GENRES = {
   // pompowanie, swing, losowa siła. Autor po odsłuchu (8.12.2026): to nie „Papua New Guinea”, ale „idealny utwór spokojnego
   // house, taki vibik spoko”, zostaje jako nowa stacja z melodią bardziej na wierzchu; na karcie „House”.
   amtech: {
-    label: "House", level: -5, /* z pomiaru 8.12.2026 (+3,1 nad medianą), potem melodia +6 dB, w pełnym pomiarze +1,5 */ pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
+    label: "House", level: -6, /* z pomiaru 8.12.2026 (+3,1 nad medianą), potem melodia +6 dB, w pełnym pomiarze +1,5, przy −5 +0,8 (9.12) */ pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
     how: (psr) => `Calm, deep house. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, round kick. A deep dub bass rolls underneath and carries the track, a glassy sound repeats the melody written by the solar wind and echoes away, a distant wordless voice holds long notes, and wooden clicks bounce off the beat in a dub echo. Denser solar wind brings more shaker.`,
     make(B) {
       const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
@@ -471,7 +471,7 @@ const GENRES = {
   // Bas niesie melodię z wiatru (jak w starym Dubie), akordy dub techno na słabe części taktu giną w długim echu z taśmy,
   // werbel na trzy, hi-hat ze swingiem, tło jak szum nieba w radioteleskopie, rzadkie iskry w echu.
   spacedub: {
-    label: "Dub", level: 0.5, /* z pomiaru 9.12.2026: przy 0 +2,1 od mediany, po miksie z pomiaru (bas −5,7 dB) przy −1 −1,4 */ pulseRole: "Stopa", thin: true, tempoFloor: 60, scales: ["dorian", "aeolian"],
+    label: "Dub", level: 1.5, /* z pomiaru 9.12.2026: przy 0 +2,1 od mediany, po miksie z pomiaru (bas −5,7 dB) przy −1 −1,4, w pełnym pomiarze przy 0,5 −0,9 */ pulseRole: "Stopa", thin: true, tempoFloor: 60, scales: ["dorian", "aeolian"],
     how: (psr) => `Cosmic dub. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a deep kick, and you also hear the flash itself the way a radio telescope receives it: a short falling sweep, because high frequencies cross the gas between the stars faster than low ones. Its length, ${fmt(psrSweep(psr) * 1000, 0)} ms, comes from how much gas lies between us and this pulsar. Every few bars it is thrown into the echo like a dub siren. A deep bass plays the melody written by the solar wind, chords on the off-beat dissolve in a long tape echo, and the hiss of the sky drifts around you. Denser solar wind brings more echo throws and more hi-hats.`,
     make(B) {
       const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
