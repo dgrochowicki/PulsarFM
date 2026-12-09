@@ -2,20 +2,28 @@
 /* Odtwarzacz na komputerze wg projektu autora (Pulsar 1600_main, 19.11.2026): co gra, fala dźwięku, Play | losowanie, Live, dane.
    Ikony: domyślnie 40% bieli, włączona dostaje ramkę i 80% bieli. Telefon na razie bez zmian. */
 @media (min-width: 641px) {
-  .station { width: min(826px, calc(100vw - 48px)); gap: 10px; padding: 0 10px 0 0; }
+  /* Nowy odtwarzacz (makieta autora Pulsar 1600 _viz/_map, 6.12.2026, wzór wavs.com): na całą szerokość, 8 px od krawędzi,
+     strefy oddzielone kreskami: co gra | Shuffle, poprzedni, Play, następny, Auto | Live, słupki, godzina pomiaru | dane. */
+  .bar { bottom: calc(env(safe-area-inset-bottom) + 8px); }
+  .station { width: calc(100vw - 16px); gap: 3px; padding: 0 14px 0 0; }
   /* Odtwarzacz jak karty danych (autor, 26.11.2026): kryjące tło i ta sama obwódka, zamiast półprzezroczystego kafelka. */
   /* Rozmycie na warstwie pod spodem, nie na samym odtwarzaczu: inaczej okienko z informacją (w środku) nie rozmywałoby tła. */
   .station.tile { background: none; box-shadow: inset 0 0 0 1px var(--card-line); }
   .station.tile::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--card);
     -webkit-backdrop-filter: var(--card-blur); backdrop-filter: var(--card-blur); }
-  .st-main { flex: 0 1 auto; gap: 16px; padding-left: 14px; } /* okładka 42 px jak na telefonie, 14 px od brzegów (autor, 3.12.2026) */
+  .st-main { flex: 0 0 318px; gap: 16px; padding-left: 14px; } /* okładka 42 px jak na telefonie, 14 px od brzegów (autor, 3.12.2026) */
   .st-main b { font: 500 15px/20px var(--mono); letter-spacing: -0.01em; } /* JetBrains Mono jak na telefonie, ciut mniejsza niż dawne 17 px (autor, 7.12.2026) */
   .st-main .t div { font: 10px/1.4 var(--mono); letter-spacing: 0; color: var(--dim); margin-top: 3px; }
   .st-main .t div .bpm { display: none; }
-  .pwave { flex: 1 1 0; min-width: 60px; height: 36px; margin: 0 8px 0 16px; } /* stała przerwa od nazwy, słupki wypełniają resztę */
-  .play { width: 42px; height: 42px; border-radius: 14px; background: rgba(255,255,255,0.05); border: 0; color: #fff; } /* bez obwódki (autor, 26.11.2026) */
-  @media (hover: hover) { .play:hover { background: rgba(255,255,255,0.1); } }
-  .psep { width: 1px; height: 38px; background: rgba(255,255,255,0.09); margin: 0 6px; flex: 0 0 auto; }
+  .pwave { flex: 1 1 0; min-width: 60px; height: 36px; } /* słupki wypełniają całą wolną szerokość */
+  .plive, .ptime { flex: 0 0 auto; font: 12px/1 var(--mono); color: rgba(255,255,255,0.8); white-space: nowrap; }
+  .plive { margin-right: 14px; cursor: default; } .ptime { margin-left: 16px; color: rgba(255,255,255,0.7); }
+  .ptime.fresh { color: var(--accent); }
+  /* Play jasny, 40 px, jak na makiecie. */
+  .play { width: 40px; height: 40px; margin: 0 1px; border-radius: 12px; background: #e3e4e8; border: 0; color: #000; }
+  @media (hover: hover) { .play:hover { background: #fff; } }
+  .psep { width: 1px; height: 30px; background: rgba(255,255,255,0.09); margin: 0 20px 0 8px; flex: 0 0 auto; }
+  .ptime + .psep { margin: 0 8px 0 20px; }
   .pico { width: 42px; height: 42px; padding: 0; border: 1px solid transparent; border-radius: 14px; background: none; color: rgba(255,255,255,0.4); display: grid; place-items: center; cursor: pointer; flex: 0 0 auto;
     font: 13px var(--mono); transition: color .2s, border-color .2s, transform .2s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .pico svg { width: 18px; height: 18px; }
@@ -23,14 +31,14 @@
   .pico[aria-pressed="true"] { border-color: rgba(255,255,255,0.14); color: rgba(255,255,255,0.8); }
   @media (hover: hover) { .pico:not([aria-disabled="true"]):hover { color: rgba(255,255,255,0.8); } }
   .pico:not([aria-disabled="true"]):active { transform: scale(0.94); }
-  .pico[aria-disabled="true"] { cursor: default; }
+  .pico[aria-disabled="true"] { cursor: default; color: rgba(255,255,255,0.18); }
   .info-pop { width: 440px; }
   /* Pasek Live w prawym górnym rogu (projekt autora, 26.11.2026). */
   .livebar { left: auto; right: 24px; width: auto; transform: none; gap: 72px; }
   /* Nowy panel danych zamiast kafelków (projekt autora, 26.11.2026). */
   .sun { display: contents; } /* na komputerze sam panel, bez karty z telefonu */
-  .dpanel { position: fixed; z-index: 10; right: 24px; bottom: calc(env(safe-area-inset-bottom) + 104px); width: 300px; display: grid; gap: 6px;
-    max-height: calc(100vh - 180px); overflow: auto; scrollbar-width: none;
+  .dpanel { position: fixed; z-index: 10; right: 8px; bottom: calc(env(safe-area-inset-bottom) + 88px); width: 300px; display: grid; gap: 6px;
+    max-height: calc(100vh - 160px); overflow: auto; scrollbar-width: none;
     transition: opacity .25s ease, transform .3s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s; }
   body:not(.data-on) .dpanel { opacity: 0; visibility: hidden; transform: translateX(24px); transition: opacity .2s ease, transform .25s ease, visibility 0s linear .25s; }
   /* Styl obrazu: pigułka z nazwą i kropkami, tylko na obrazie. Klik w nazwę = następny styl, w kropkę = ten styl. */
@@ -52,4 +60,9 @@
   .vseg svg { width: 18px; height: 18px; }
   .vseg button[aria-pressed="true"] { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.8); cursor: default; }
   @media (hover: hover) { .vseg button[aria-pressed="false"]:hover { color: rgba(255,255,255,0.8); } }
+  /* Przełącznik mapa | obraz pionowo przy lewej krawędzi, na środku wysokości (makieta autora, 6.12.2026). */
+  .side { bottom: calc(env(safe-area-inset-bottom) + 94px); }
+  .vrail { position: fixed; z-index: 11; left: 8px; top: 50%; transform: translateY(-50%); flex-direction: column; height: auto; gap: 4px; padding: 4px;
+    border: 1px solid var(--card-line); background: var(--card); -webkit-backdrop-filter: var(--card-blur); backdrop-filter: var(--card-blur); }
+  .vrail button { width: 40px; height: 40px; border-radius: 10px; }
 }

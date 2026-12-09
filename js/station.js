@@ -40,7 +40,7 @@ function renderCard() {
   const dTempo = g.flashes ? `${fmt(1 / psr.P, 1)} FLASHES/s` : `${f.bpm} BPM`;
   // Telefon (projekt autora, 29.11.2026): „AMBIENT • 84 BPM • 0.71 s”, okres przygaszony.
   $("psrLine").innerHTML = `<span class="m-only">${g.label.toUpperCase()}${g.silent ? "" : `<i>•</i>${tempo}`}<i>•</i><span class="per">${f.per}</span></span>`
-    + `<span class="d-only">${g.label.toUpperCase()}${g.silent ? "" : ` · ${dTempo}`}</span>`; // bez Rotation (autor, 19.11.2026): jest na karcie pulsara
+    + `<span class="d-only">${g.label.toUpperCase()}${g.silent ? "" : ` · ${dTempo}`} · ${f.per}</span>`; // z okresem jak na makiecie autora (6.12.2026)
 }
 
 // Historia słuchanych pulsarów: przycisk „poprzedni” w karcie na telefonie cofa się po niej (jak w odtwarzaczach).

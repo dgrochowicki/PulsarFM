@@ -71,6 +71,11 @@ $("mSun").onclick = (e) => { e.stopPropagation(); toggleSun(true); };
 $("mShuffle").innerHTML = ICONS.shuffle; $("mShuffle").onclick = $("shuffleBtn").onclick;
 // Następny przy Play na telefonie: losuje jak Shuffle (jak w karcie pulsara), Auto się wyłącza.
 $("mNext").innerHTML = NP_ICON.next; $("mNext").onclick = (e) => { e.stopPropagation(); if (autoPulsar) disableAutoPulsar(); shuffleLeft = SHUFFLE_S(); shuffleNext(); };
+// Komputer: poprzedni i następny w odtwarzaczu, tak jak w karcie pulsara na telefonie (js/nowplaying.js).
+$("pPrev").innerHTML = NP_ICON.prev; $("pNext").innerHTML = NP_ICON.next;
+$("pPrev").onclick = (e) => { e.stopPropagation(); $("npPrev").onclick(); };
+$("pNext").onclick = (e) => { e.stopPropagation(); $("npNext").onclick(); };
+function syncPrev() { $("pPrev").setAttribute("aria-disabled", String(!psrBack.length)); }
 $("sunClose").onclick = (e) => { e.stopPropagation(); toggleSun(false); };
 $("sun").addEventListener("click", (e) => { if (innerWidth <= 640) e.stopPropagation(); });
 // Telefon: karty „teraz gra” i „Sun data” zwija ruch palcem w dół (autor, 2.12.2026). Zaczyna się tylko z samej góry treści,
@@ -198,6 +203,12 @@ function tickLive() {
     $(id).closest(".dv").classList.toggle("lit", fresh && packetChanged.has(k));
   lb.querySelector(".lb-pre").textContent = fresh ? "" : lb.dataset.pre || "";
   $("lbTime").textContent = fresh ? "new data" : lb.dataset.time || "";
+  // Odtwarzacz na komputerze: po lewej od słupków Live albo nagranie, po prawej godzina pomiaru (makieta autora, 6.12.2026).
+  const lt = $("lbText").textContent;
+  $("pLive").textContent = lb.classList.contains("on") ? "Live" : /^Recording/.test(lt) ? "Rec 18 Oct" : /waiting/.test(lt) ? "Waiting" : lt;
+  $("pLive").title = $("lbText").textContent + $("lbMore").textContent;
+  $("pTime").textContent = fresh ? "new data" : lb.dataset.time || ""; $("pTime").classList.toggle("fresh", fresh);
+  syncPrev();
   $("sunTime").textContent = fresh ? "new data" : lb.dataset.time ? `${lb.dataset.pre || ""} ${lb.dataset.time}`.trim() : "";
   $("sunLive").classList.toggle("fresh", fresh);
   if (dataShown()) drawWay();

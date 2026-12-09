@@ -11,12 +11,12 @@ function dotGlow(now) {
 // Słupki w odtwarzaczu (komputer), jak analizator widma w radiu (autor, 19.11.2026): każdy słupek stoi w miejscu i ma swoje pasmo,
 // basy z lewej, góra z prawej (pasma rozłożone jak słuch, logarytmicznie). Szybko rosną, wolno opadają. Bez grania płaska, szara linia.
 // Każde płótno ze słupkami ma swój stan (makeSpectrum); rysowanie słupków (paint) zależy od miejsca: odtwarzacz na komputerze, karta na telefonie.
-function makeSpectrum(id, paint) { return { bars: new Float32Array(0), at: 0, id, el: null, paint }; }
+function makeSpectrum(id, paint, px = 4) { return { bars: new Float32Array(0), at: 0, id, el: null, paint, px }; }
 function drawSpectrum(S, t) {
   const c = S.el || (S.el = $(S.id));
   if (!c || !c.offsetWidth) return;
   const dt = Math.min(0.1, (t - S.at) / 1000); S.at = t;
-  const W = c.offsetWidth, H = c.offsetHeight, want = Math.max(12, Math.floor(W / 4));
+  const W = c.offsetWidth, H = c.offsetHeight, want = Math.max(12, Math.floor(W / S.px));
   if (S.bars.length !== want) S.bars = new Float32Array(want);
   const n = S.bars.length, fft = A && playing ? A.fft.getValue() : null;
   for (let i = 0; i < n; i++) {
@@ -31,15 +31,15 @@ function drawSpectrum(S, t) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
   S.paint(ctx, W, H, S.bars);
 }
-// Komputer: słupki 2 px na środku wysokości, różowe przy graniu.
+// Komputer: cienkie słupki 1 px co 3 px na środku wysokości, różowe przy graniu (makieta autora, 6.12.2026).
 const PW = makeSpectrum("pWave", (ctx, W, H, bars) => {
   const n = bars.length, step = W / n;
-  ctx.fillStyle = playing ? "rgba(255,79,122,0.8)" : "rgba(255,255,255,0.18)";
+  ctx.fillStyle = playing ? "rgba(255,79,122,0.85)" : "rgba(255,255,255,0.18)";
   for (let i = 0; i < n; i++) {
     const h = Math.max(2, bars[i] * (H - 2));
-    ctx.fillRect(i * step + (step - 2) / 2, (H - h) / 2, 2, h);
+    ctx.fillRect(Math.round(i * step + (step - 1) / 2), (H - h) / 2, 1, h);
   }
-});
+}, 3);
 function drawPlayerWave(t) { drawSpectrum(PW, t); }
 // Okładka w odtwarzaczu na telefonie (projekt autora, 29.11.2026): ten sam marmur w kolorach pulsara, własny mały kontekst
 // 84 × 84 px, więc płynie także na mapie (scena wtedy stoi), a kosztuje tyle co nic. Tworzona dopiero, gdy okładka jest widoczna.
