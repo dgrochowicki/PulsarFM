@@ -620,15 +620,15 @@ const GENRES = {
       const cCh = new Tone.Chorus(0.4, 3.5, 0.5).start().connect(cHp);
       const wow = new Tone.Vibrato({ frequency: 0.18, depth: 0.08 }).connect(cCh);
       const cF = new Tone.Filter({ type: "lowpass", frequency: 500, rolloff: -24, Q: 0.6 }).connect(wow); // ciemniej (autor, 9.12.2026: „mógłby być ciemniejszy”)
-      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 14 }, envelope: { attack: 0.06, decay: 1.2, sustain: 0.45, release: 3 } }), -22.5) /* przy −24,5 +1,1 względem stopy (długi akord); teraz uderzany co błysk, do pomiaru, cel +1 */.connect(cF);
-      const warm = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fattriangle", count: 2, spread: 10 }, envelope: { attack: 1, decay: 1, sustain: 0.9, release: 4 } }), -25) /* przy −20 +2,9, cel −2 */.connect(cF);
+      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 14 }, envelope: { attack: 0.06, decay: 1.2, sustain: 0.45, release: 3 } }), -19) /* z pomiaru: przy −22,5 −2,3 (uderzany co błysk, od 150 Hz), cel +1 */.connect(cF);
+      const warm = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fattriangle", count: 2, spread: 10 }, envelope: { attack: 1, decay: 1, sustain: 0.9, release: 4 } }), -29.5) /* z pomiaru: przy −25 +2,7 (po przeniesieniu wyżej), cel −2 */.connect(cF);
       // Bas: sinus na podstawie akordu, z nasyceniem (słyszalny na małych głośnikach), wchodzi i gaśnie z akordem.
       const bSat = new Tone.Chebyshev({ order: 2, wet: 0.18 }).connect(B.lim); // mniej nasycenia (buczało)
       // Autor (9.12.2026): spod padu wychodzi długi, mocny bas, jakby też był padem. Sinus z trójkątem oktawę wyżej, wolne
       // wejście jak pad, trzyma cały takt i przechodzi w następny; mocniej niż w innych ambientach (cel ok. 0 względem stopy).
       // Bas gra też melodię z wiatru (autor, 9.12.2026: wysoka melodia „taka jak gdzieś była”, „coś niższego, może bas”):
       // długie nuty, które płyną jedna w drugą (poślizg), inaczej niż krótki, rytmiczny bas Dubu. Na raz akordu wraca do podstawy.
-      const bass = vol(new Tone.MonoSynth({ portamento: 0.35, oscillator: { type: "triangle" }, filter: { type: "lowpass", frequency: 420, rolloff: -24 }, envelope: { attack: 0.5, decay: 1, sustain: 0.95, release: 3 }, filterEnvelope: { baseFrequency: 420, octaves: 0 } }), -21) /* sinus −24,5 dawał ok. 0; trójkąt przez filtr do pomiaru */.connect(bSat);
+      const bass = vol(new Tone.MonoSynth({ portamento: 0.35, oscillator: { type: "triangle" }, filter: { type: "lowpass", frequency: 420, rolloff: -24 }, envelope: { attack: 0.5, decay: 1, sustain: 0.95, release: 3 }, filterEnvelope: { baseFrequency: 420, octaves: 0 } }), -27) /* z pomiaru: przy −21 +7,0 względem stopy (buczało), cel +1 */.connect(bSat);
       // Stopa: miękkie, stłumione uderzenie na każdy błysk.
       const kF = new Tone.Filter({ type: "lowpass", frequency: 260 }).connect(B.lim);
       const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.08, octaves: 1.5, envelope: { attack: 0.01, decay: 0.7, sustain: 0, release: 0.3 } }), -12).connect(kF);
