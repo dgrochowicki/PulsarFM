@@ -615,7 +615,7 @@ const GENRES = {
       // jak spowolniona taśma, chorus; dużo pogłosu i trochę wprost, bez błota poniżej 120 Hz (dół gra bas).
       // Autor (9.12.2026, po odsłuchu): pady w przykładzie są niżej, a akordy powtarzają się, jakby ktoś uderzał kilka razy
       // albo było echo. Pady oktawę niżej (filtr od 70 Hz), akord uderzany na każdy błysk coraz ciszej i część w echu.
-      const cHp = new Tone.Filter({ type: "highpass", frequency: 70 });
+      const cHp = new Tone.Filter({ type: "highpass", frequency: 150, rolloff: -24 }); // autor (9.12.2026): „nieczysto, mocno buczy”: dół należy do basu, akordy i tło od 150 Hz
       cHp.connect(B.rev); cHp.connect(new Tone.Gain(0.55).connect(B.lim)); // bez echa: autor (9.12.2026) „echo za mocne, zostaw same uderzenia”
       const cCh = new Tone.Chorus(0.4, 3.5, 0.5).start().connect(cHp);
       const wow = new Tone.Vibrato({ frequency: 0.18, depth: 0.08 }).connect(cCh);
@@ -623,13 +623,12 @@ const GENRES = {
       const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 14 }, envelope: { attack: 0.06, decay: 1.2, sustain: 0.45, release: 3 } }), -22.5) /* przy −24,5 +1,1 względem stopy (długi akord); teraz uderzany co błysk, do pomiaru, cel +1 */.connect(cF);
       const warm = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fattriangle", count: 2, spread: 10 }, envelope: { attack: 1, decay: 1, sustain: 0.9, release: 4 } }), -25) /* przy −20 +2,9, cel −2 */.connect(cF);
       // Bas: sinus na podstawie akordu, z nasyceniem (słyszalny na małych głośnikach), wchodzi i gaśnie z akordem.
-      const bSat = new Tone.Chebyshev({ order: 2, wet: 0.3 }).connect(B.lim);
+      const bSat = new Tone.Chebyshev({ order: 2, wet: 0.18 }).connect(B.lim); // mniej nasycenia (buczało)
       // Autor (9.12.2026): spod padu wychodzi długi, mocny bas, jakby też był padem. Sinus z trójkątem oktawę wyżej, wolne
       // wejście jak pad, trzyma cały takt i przechodzi w następny; mocniej niż w innych ambientach (cel ok. 0 względem stopy).
       // Bas gra też melodię z wiatru (autor, 9.12.2026: wysoka melodia „taka jak gdzieś była”, „coś niższego, może bas”):
       // długie nuty, które płyną jedna w drugą (poślizg), inaczej niż krótki, rytmiczny bas Dubu. Na raz akordu wraca do podstawy.
       const bass = vol(new Tone.MonoSynth({ portamento: 0.35, oscillator: { type: "triangle" }, filter: { type: "lowpass", frequency: 420, rolloff: -24 }, envelope: { attack: 0.5, decay: 1, sustain: 0.95, release: 3 }, filterEnvelope: { baseFrequency: 420, octaves: 0 } }), -21) /* sinus −24,5 dawał ok. 0; trójkąt przez filtr do pomiaru */.connect(bSat);
-      const bassBody = vol(new Tone.Synth({ oscillator: { type: "triangle" }, envelope: { attack: 1.2, decay: 1, sustain: 0.9, release: 3.5 } }), -34).connect(cF);
       // Stopa: miękkie, stłumione uderzenie na każdy błysk.
       const kF = new Tone.Filter({ type: "lowpass", frequency: 260 }).connect(B.lim);
       const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.08, octaves: 1.5, envelope: { attack: 0.01, decay: 0.7, sustain: 0, release: 0.3 } }), -12).connect(kF);
@@ -651,15 +650,15 @@ const GENRES = {
       const motif = new Motif(16, [4, 11], 0.25);
       return {
         mix: { Akordy: pad, "Tło": warm, "Bas (melodia)": bass, Stopa: kick },
-        nodes: [cHp, cCh, wow, cF, pad, warm, bSat, bass, bassBody, kF, kick, { releaseAll() { held = null; bass.triggerRelease(); }, dispose() {} }], tun: [pad, warm, bass, bassBody, kick],
+        nodes: [cHp, cCh, wow, cF, pad, warm, bSat, bass, kF, kick, { releaseAll() { held = null; bass.triggerRelease(); }, dispose() {} }], tun: [pad, warm, bass, kick],
         step(t, s, bar) {
           // Co takt nowy akord z wiatru; stary wybrzmiewa (długie wyjście) pod nowym, jak w przykładzie.
           if (s === 0) {
             const ch = chordAt(bar % 4), notes = voicing(ch), len = Tone.Time("1m").toSeconds();
             warm.releaseAll(t);
             held = notes.slice(1);
-            warm.triggerAttack([notes[0], notes[2]], t + 0.05, 0.5);
-            root = E.n(ch.d, -2); bassBody.triggerAttackRelease(E.n(ch.d, -2), len * 0.95, t + 0.05, 0.6);
+            warm.triggerAttack([notes[2], notes[3]].map((x) => Tone.Frequency(x).transpose(12).toNote()), t + 0.05, 0.5); // kwinta i septyma oktawę wyżej, bez podstawy (gra ją bas)
+            root = E.n(ch.d, -2);
             cF.frequency.rampTo(380 + E.bright() * 320, 2, t);
             E.chord(notes, t);
             Tone.Draw.schedule(() => vis.beat(), t);
