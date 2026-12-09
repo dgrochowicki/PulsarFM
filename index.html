@@ -7,11 +7,11 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=2612091715">
-<link rel="stylesheet" href="css/app.css?v=2612091715">
-<link rel="stylesheet" href="css/desktop.css?v=2612091715">
-<link rel="stylesheet" href="css/map.css?v=2612091715">
-<link rel="stylesheet" href="css/mobile.css?v=2612091715">
+<link rel="stylesheet" href="css/tokens.css?v=2612091737">
+<link rel="stylesheet" href="css/app.css?v=2612091737">
+<link rel="stylesheet" href="css/desktop.css?v=2612091737">
+<link rel="stylesheet" href="css/map.css?v=2612091737">
+<link rel="stylesheet" href="css/mobile.css?v=2612091737">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -110,10 +110,14 @@
     </div>
   </div>
 
-  <!-- Komputer: przełącznik mapa | obraz pionowo przy lewej krawędzi (makieta autora, 6.12.2026). -->
-  <div class="vseg vrail d-only" role="group" aria-label="View">
-    <button type="button" data-view="map" aria-pressed="false" title="Sky map" aria-label="Sky map"></button>
-    <button type="button" data-view="vis" aria-pressed="false" title="Visuals" aria-label="Visuals"></button>
+  <!-- Komputer: boczne menu przy lewej krawędzi (makieta autora, 6.12.2026): przełącznik mapa | obraz,
+       pod nim na obrazie wybór stylu (autor, 9.12.2026; zamiast pigułki nad odtwarzaczem). -->
+  <div class="rail d-only">
+    <div class="vseg vrail" role="group" aria-label="View">
+      <button type="button" data-view="map" aria-pressed="false" title="Sky map" aria-label="Sky map"></button>
+      <button type="button" data-view="vis" aria-pressed="false" title="Visuals" aria-label="Visuals"></button>
+    </div>
+    <div class="srail" id="sRail" role="group" aria-label="Visual style"></div>
   </div>
 
   <div class="bar">
@@ -179,19 +183,23 @@
 </div>
 
 <div class="pop about-pop" id="aboutPop" role="dialog" aria-label="About Pulsar.fm">
-  <div class="info">
-    <div class="info-head"><div><b>Pulsar.fm</b><div class="tag">A radio that plays space weather and pulsars, live.</div></div><button class="ico" type="button" data-close title="Close" aria-label="Close"></button></div>
+  <!-- Ten sam układ co karta pulsara (autor, 9.12.2026). -->
+  <div class="pc">
+    <div class="pc-head"><svg class="logo" viewBox="0 0 54 13" width="54" height="13" aria-hidden="true"><path fill="#fff" d="M29.0996 0C34.1996 0 34.7998 3.10039 34.7998 4.40039H30.7998C30.7998 3.80045 30.2001 3.40047 28.9004 3.40039H24.0996C22.5999 3.40046 22.2998 3.80023 22.2998 4.2002C22.2999 4.60007 22.6005 4.7998 23.4004 4.7998H30.5C33.4998 4.7998 35.0994 6.39981 35.0996 8.59961C35.0996 10.7996 33.2 13 29 13H23.9004C18.9004 13 18 10.2 18 8.5H22C22.1 9.1 22.9002 9.5 24.2002 9.5H29C30.3998 9.5 30.9998 9.20008 31 8.7002C31 8.2002 30.6998 8 29.7998 8H23C19.8002 8 18.2004 6.60017 18.2002 4.40039C18.2002 2.20046 19.6999 0.000129697 24.0996 0H29.0996ZM11.7002 0.200195C14.9 0.200284 16.9998 2.39982 17 5.09961C17 7.79955 14.9001 9.90031 11.7002 9.90039H4V12.7998H0V0.200195H11.7002ZM48.0996 0.200195C51.2995 0.200195 53.4002 2.39977 53.4004 5.09961C53.4004 7.79961 52.3998 8.39981 50.7998 9.2998L53.0996 12.7998H48.5L46.7998 9.90039H40.4004V12.7998H36.4004V0.200195H48.0996ZM4 6.40039H11.7002C12.5001 6.40029 13.0996 5.79955 13.0996 5.09961C13.0994 4.39978 12.5 3.70031 11.7002 3.7002H4V6.40039ZM40.4004 6.40039H48.0996C48.7996 6.40039 49.4004 5.79961 49.4004 5.09961C49.4002 4.39972 48.7995 3.7002 48.0996 3.7002H40.4004V6.40039Z"/></svg><button class="ico" type="button" data-close title="Close" aria-label="Close"></button></div>
+    <h2>Pulsar.fm</h2>
+    <p class="np-line">A radio that plays space weather and pulsars, live.</p>
     <p>There is no sound in space, so we make it. Nothing here is a recording: the music is written right now from real measurements.</p>
-    <p><b>Pulsars are the stations.</b> Each one sets the tempo with its real flashes; the fastest also set the key. Pick one on the map, or press Auto for the pulsar highest above you.</p>
-    <p><b>The Sun plays the music.</b> NOAA data, every minute:</p>
+    <h3>Pulsars are the stations</h3>
+    <p>Each one sets the tempo with its real flashes; the fastest also set the key. Pick one on the map, or press Auto for the pulsar highest above you.</p>
+    <h3>The Sun plays the music</h3>
+    <p>NOAA data, every minute. When the Sun changes, the music changes.</p>
     <ul>
-      <li><b>Solar wind</b> writes the melody</li>
-      <li><b>Density</b> sets how busy the rhythm is</li>
-      <li><b>Bz</b> turns the scale dark or bright</li>
-      <li><b>Kp</b> adds high tones in a storm</li>
-      <li><b>A solar flare</b> hits like a film trailer</li>
+      <li><b>Solar wind</b> <span>writes the melody</span></li>
+      <li><b>Density</b> <span>sets how busy the rhythm is</span></li>
+      <li><b>Bz</b> <span>turns the scale dark or bright</span></li>
+      <li><b>Kp</b> <span>adds high tones in a storm</span></li>
+      <li><b>Solar flare</b> <span>hits like a film trailer</span></li>
     </ul>
-    <p>When the Sun changes, the music changes.</p>
     <div class="src">Data: NOAA SWPC. Sky: d3-celestial. Samples: CC0.</div>
   </div>
 </div>
@@ -203,31 +211,31 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/tone@14.8.49/build/Tone.js"></script>
-<script src="data/sky.js?v=2612091715"></script>
-<script src="data/snap.js?v=2612091715"></script>
-<script src="js/icons.js?v=2612091715"></script>
-<script src="js/hooks.js?v=2612091715"></script>
-<script src="js/pulsars.js?v=2612091715"></script>
-<script src="js/data.js?v=2612091715"></script>
-<script src="js/audio/engine.js?v=2612091715"></script>
-<script src="js/audio/genres.js?v=2612091715"></script>
-<script src="js/audio/player.js?v=2612091715"></script>
-<script src="js/visual/core.js?v=2612091715"></script>
-<script src="js/visual/common.js?v=2612091715"></script>
-<script src="js/visual/ridges.js?v=2612091715"></script>
-<script src="js/visual/waves.js?v=2612091715"></script>
-<script src="js/visual/cymatics.js?v=2612091715"></script>
-<script src="js/visual/marble.js?v=2612091715"></script>
-<script src="js/visual/strings.js?v=2612091715"></script>
-<script src="js/visual/aurora.js?v=2612091715"></script>
-<script src="js/visual/tracks.js?v=2612091715"></script>
-<script src="js/visual/flight.js?v=2612091715"></script>
-<script src="js/visual/styles.js?v=2612091715"></script>
-<script src="js/map.js?v=2612091715"></script>
-<script src="js/skysphere.js?v=2612091715"></script>
-<script src="js/station.js?v=2612091715"></script>
-<script src="js/playerbar.js?v=2612091715"></script>
-<script src="js/nowplaying.js?v=2612091715"></script>
-<script src="js/ui.js?v=2612091715"></script>
+<script src="data/sky.js?v=2612091737"></script>
+<script src="data/snap.js?v=2612091737"></script>
+<script src="js/icons.js?v=2612091737"></script>
+<script src="js/hooks.js?v=2612091737"></script>
+<script src="js/pulsars.js?v=2612091737"></script>
+<script src="js/data.js?v=2612091737"></script>
+<script src="js/audio/engine.js?v=2612091737"></script>
+<script src="js/audio/genres.js?v=2612091737"></script>
+<script src="js/audio/player.js?v=2612091737"></script>
+<script src="js/visual/core.js?v=2612091737"></script>
+<script src="js/visual/common.js?v=2612091737"></script>
+<script src="js/visual/ridges.js?v=2612091737"></script>
+<script src="js/visual/waves.js?v=2612091737"></script>
+<script src="js/visual/cymatics.js?v=2612091737"></script>
+<script src="js/visual/marble.js?v=2612091737"></script>
+<script src="js/visual/strings.js?v=2612091737"></script>
+<script src="js/visual/aurora.js?v=2612091737"></script>
+<script src="js/visual/tracks.js?v=2612091737"></script>
+<script src="js/visual/flight.js?v=2612091737"></script>
+<script src="js/visual/styles.js?v=2612091737"></script>
+<script src="js/map.js?v=2612091737"></script>
+<script src="js/skysphere.js?v=2612091737"></script>
+<script src="js/station.js?v=2612091737"></script>
+<script src="js/playerbar.js?v=2612091737"></script>
+<script src="js/nowplaying.js?v=2612091737"></script>
+<script src="js/ui.js?v=2612091737"></script>
 </body>
 </html>
