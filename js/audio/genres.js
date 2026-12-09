@@ -512,8 +512,11 @@ const GENRES = {
       // Tło: szum nieba jak w radioteleskopie, przez wolno wędrujące pasmo, krąży w stereo.
       const nPan = new Tone.AutoPanner(0.04).start();
       nPan.connect(B.lim); nPan.connect(B.rev);
-      const nF = new Tone.Filter({ type: "bandpass", frequency: 900, Q: 1.2 }).connect(nPan);
-      const nLfo = new Tone.LFO({ frequency: 0.03, min: 400, max: 2200 }).connect(nF.frequency).start();
+      // Autor (9.12.2026): szum w wysokich delikatnie zdjąć, niżej jest spoko; pasmo wędruje najwyżej do 1300 zamiast 2200 Hz
+      // i góra jest jeszcze przycięta.
+      const nLp = new Tone.Filter({ type: "lowpass", frequency: 1800, rolloff: -12 }).connect(nPan);
+      const nF = new Tone.Filter({ type: "bandpass", frequency: 900, Q: 1.2 }).connect(nLp);
+      const nLfo = new Tone.LFO({ frequency: 0.03, min: 350, max: 1300 }).connect(nF.frequency).start();
       const noise = vol(new Tone.Noise("pink"), -21) /* z pomiaru: przy −36 −31,1, cel −16 */.connect(nF).start();
       // Impuls pulsara: czysty ton, którego wysokość opada jak sygnał po dyspersji; cicho wprost, przy rzucie głośno w echo.
       const iThrow = new Tone.Gain(0).connect(echo);
@@ -543,7 +546,7 @@ const GENRES = {
       };
       return {
         mix: { "Bas (melodia)": bass, Akordy: chords, Stopa: kick, Werbel: { output: sBus }, "Hi-hat": hat, "Tło": noise, "Impuls pulsara": { output: iOut }, Iskry: spark },
-        nodes: [eOut, eWow, eF, eHp, echo, kF, kick, bSat, bass, cCh, cF, cHp, chords, sThrow, sBus, snF, snare, snBody, hF, hat, nPan, nF, nLfo, noise, iThrow, iOut, iEnv, iOsc, spPan, spark, ...pumps.map(([g]) => g)],
+        nodes: [eOut, eWow, eF, eHp, echo, kF, kick, bSat, bass, cCh, cF, cHp, chords, sThrow, sBus, snF, snare, snBody, hF, hat, nPan, nLp, nF, nLfo, noise, iThrow, iOut, iEnv, iOsc, spPan, spark, ...pumps.map(([g]) => g)],
         tun: [kick, bass, chords, spark],
         step(t, s, bar) {
           const six = Tone.Time("16n").toSeconds(), at = s % 2 ? t + six * 0.16 : t; // swing
