@@ -608,7 +608,7 @@ const GENRES = {
   // Każdy akord to jeden takt (4 błyski, ok. 4,8 s). Brzmienie „slowed”: ciepłe piły nisko, przytłumione, z wolnym falowaniem
   // jak spowolniona taśma, w długim pogłosie. Melodia z wiatru bardzo cicho, wysoko, jak ślad nad akordami. Błysk to miękkie uderzenie.
   windchords: {
-    label: "Ambient", level: 2, /* na start jak B0809, do pomiaru */ melShift: 4, pulseRole: "Stopa", tempoFloor: 40, scales: ["aeolian", "phrygian"],
+    label: "Ambient", level: 4.5, /* z pomiaru 9.12.2026: przy 2 −2,4 od mediany (po wyważeniu warstw) */ melShift: 4, pulseRole: "Stopa", tempoFloor: 40, scales: ["aeolian", "phrygian"],
     how: (psr) => `Only chords, and the solar wind writes all of them. The last 16 minutes of wind become four chords, one every four flashes: a slow wind picks dark chords, a fast one bright ones, and a rising wind leaves a chord hanging, unresolved. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, muffled beat. The chords are warm, low and slowed down, like a tape running a little slow, and a faint melody drifts high above them.`,
     make(B) {
       // Akordy: ciepłe piły i trójkąty nisko (D3–D4), ciemny filtr (jaśniej przy szybkim wietrze), wolne falowanie wysokości
