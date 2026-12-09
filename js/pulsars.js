@@ -81,7 +81,18 @@ const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", 
 const NOTE_PL = { "C#": "Cis", "D#": "Dis", "F#": "Fis", "G#": "Gis", "A#": "B", B: "H" };
 
 // Wolny pulsar ustala tempo, szybki tonację i dokładne strojenie całego utworu.
+// Próba pod ?dev (autor, 9.12.2026): wolny pulsar też ustala tonację. Błysk podniesiony o oktawy do słyszalnego (200–400 Hz),
+// najbliższa nuta to tonacja; strój zwykły, bez centów (próbki i bębny zostają czyste). Bez ?dev wszystkie wolne grają w D.
+const KEY_DEV = /[?&]dev\b/.test(location.search) && !/[?&]stary\b/.test(location.search);
 function musicFor(p) {
+  if (p.P >= 0.2 && KEY_DEV) {
+    let oct = 0, fh = 1 / p.P;
+    while (fh < 200) { fh *= 2; oct++; }
+    const root = Math.round(69 + 12 * Math.log2(fh / 440));
+    let tr = (((root - 62) % 12) + 12) % 12; if (tr > 6) tr -= 12;
+    const name = NOTE_NAMES[((root % 12) + 12) % 12];
+    return { kind: "tempo", tr, cents: 0, f: 1 / p.P, oct, fh, note: name }; // nazwy angielskie, jak w interfejsie
+  }
   if (p.P >= 0.2) return { kind: "tempo", tr: 0, cents: 0, f: 1 / p.P };
   const f = 1 / p.P;
   const midi = 69 + 12 * Math.log2(f / 440);
@@ -108,9 +119,10 @@ function psrFacts(p) {
   const beat = "one beat per flash";
   const bpmTxt = (Math.round(bpm * 10) / 10) % 1 ? fmt(bpm, 1) : fmt(bpm, 0);
   const rate = fmt(1 / p.P, p.P >= 0.01 ? 1 : 0);
-  const key = m.kind === "tempo" ? "D" : m.note.replace(/\d/, ""), c = Math.round(m.cents), cents = `${c >= 0 ? "+" : "−"}${Math.abs(c)}`;
-  const keySub = m.kind === "tempo" ? "fixed" : `${fmt(m.f, 1)} Hz, ${cents} c`;
-  const keyWhy = m.kind === "tempo" ? `The key stays D: at ${rate} flashes per second the pulsar is a rhythm, not a pitch.`
+  const key = m.kind === "tempo" ? (m.note || "D") : m.note.replace(/\d/, ""), c = Math.round(m.cents), cents = `${c >= 0 ? "+" : "−"}${Math.abs(c)}`;
+  const keySub = m.kind === "tempo" ? (m.note ? `${fmt(m.fh, 0)} Hz` : "fixed") : `${fmt(m.f, 1)} Hz, ${cents} c`;
+  const keyWhy = m.kind === "tempo" && m.note ? `It flashes ${rate} times a second; ${m.oct} octaves up that is a ${fmt(m.fh, 0)} Hz tone, nearest note ${m.note}, so that's the key.`
+    : m.kind === "tempo" ? `The key stays D: at ${rate} flashes per second the pulsar is a rhythm, not a pitch.`
     : m.f < 20 ? `It flashes ${rate} times a second, too low to hear as a pitch, but a few octaves up the nearest note is ${m.note.replace(/\d/, "")}, so that's the key.`
     : `The pulsar flashes ${rate} times a second, so it sounds like a ${fmt(m.f, 1)} Hz tone. The nearest note is ${m.note}, so that's the key, tuned ${cents} cents.`;
   return { per, bpm: bpmTxt, beat, key, keySub, why: `${bpmTxt} BPM: ${beat}. ${keyWhy}` };
