@@ -57,10 +57,8 @@ const PULSARS = [
   // na razie odrzucił („nie leży mi ten utwór”), zostaje pod ?dev na B0809. Dane z ATNF 2.6.1: P0 0,495370 s, DIST 0,7 kpc, wiek 4,06e4 lat, w SNR G114.3+0.3.
   { id: "B2334", genre: "amtech", /* od 8.12.2026 dla wszystkich (autor: „zostawiamy jako nowa stacja”) */ name: "PSR B2334+61", short: "B2334+61", P: 0.495370, ra: 23.6183, dec: 61.8504, dist: 0.7, // ATNF 2.6.1, 8.12.2026
     desc: "A young pulsar in Cassiopeia, only about 40,000 years old. It still sits inside the remnant of the supernova that made it, a faint shell of gas around it. It turns 121 times a minute." },
-  // Ambient na akordach z wiatru (autor, 9.12.2026), tylko pod ?dev. Dane z ATNF 2.6.1 (9.12.2026): F0 0,8418094604 Hz (P0 1,187916 s),
-  // RAJ 11:36:03.07, DECJ +15:51:17.5, DM 4,784, paralaksa 2,69 mas (0,37 kpc); wiek z F0 i F1 ok. 5,0 mln lat.
-  { id: "B1133", genre: "windchords", dev: true, name: "PSR B1133+16", short: "B1133+16", P: 1.187916, ra: 11.60085, dec: 15.8549, dist: 0.372, dm: 4.784,
-    desc: "A nearby pulsar in Leo, about 1,200 light-years away and some 5 million years old. Its pulses change a lot in strength from one flash to the next. It turns 50 times a minute." },
+  // B1133+16 z ambientem na akordach z wiatru (GENRES.windchords) zdjęty 9.12.2026 (autor: „nie pasuje, odeszliśmy za mocno od przykładu”,
+  // zaczynamy od nowa od samych akordów jak w nagraniu). Wpis z danymi z ATNF w historii gita.
   // Kosmiczny dub (autor, 9.12.2026), najpierw pod ?dev. Dane z ATNF 2.6.1 (zapytanie z 9.12.2026): P0 0,8648728 s, DM 23,73,
   // DIST 2,7 kpc, wiek 1,31e8 lat, odkryty 1978, układ podwójny z białym karłem, orbita PB 1232,4 dnia (3,37 roku).
   { id: "B0820", genre: "spacedub", /* na mapie dla wszystkich od 9.12.2026 (autor: „puść dub na mapę normalnie”) */ name: "PSR B0820+02", short: "B0820+02", P: 0.8648728, ra: 8.38605, dec: 1.9868, dist: 2.7, dm: 23.73, // ATNF 2.6.1, 9.12.2026
@@ -87,7 +85,9 @@ const NOTE_PL = { "C#": "Cis", "D#": "Dis", "F#": "Fis", "G#": "Gis", "A#": "B",
 // Wolny pulsar ustala tempo, szybki tonację i dokładne strojenie całego utworu.
 // Próba pod ?dev (autor, 9.12.2026): wolny pulsar też ustala tonację. Błysk podniesiony o oktawy do słyszalnego (200–400 Hz),
 // najbliższa nuta to tonacja; strój zwykły, bez centów (próbki i bębny zostają czyste). Bez ?dev wszystkie wolne grają w D.
-const KEY_DEV = /[?&]dev\b/.test(location.search) && !/[?&]stary\b/.test(location.search);
+// Przełącznik pod ?dev (autor, 9.12.2026: „tracę rozeznanie”): w panelu warstw „Key: …” przełącza między tonacją z pulsara i D,
+// zapamiętany w localStorage (pfm.key). ?dev&stary zawsze D.
+let KEY_DEV = /[?&]dev\b/.test(location.search) && !/[?&]stary\b/.test(location.search) && (() => { try { return localStorage.getItem("pfm.key") !== "D"; } catch (e) { return true; } })();
 function musicFor(p) {
   if (p.P >= 0.2 && KEY_DEV) {
     let oct = 0, fh = 1 / p.P;

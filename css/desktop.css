@@ -18,9 +18,6 @@
   .pwave { flex: 1 1 0; min-width: 60px; height: 36px; } /* słupki wypełniają całą wolną szerokość */
   /* „Live” przy satelicie (autor, 9.12.2026): czerwone razem z nią, gdy dane idą na żywo; inaczej przygaszone. */
   /* Przycisk danych: satelita i „Live” w środku jednej ramki (autor, 9.12.2026); czerwone, gdy dane idą na żywo. */
-  .pico.plbtn { width: auto; align-items: center; display: flex; gap: 8px; padding: 0 14px 0 12px; }
-  .plive { font: 12px/1 var(--mono); white-space: nowrap; }
-  .plive.on { color: #ff4f64; }
   /* Play jasny, 40 px, jak na makiecie. */
   .play { width: 40px; height: 40px; margin: 0 1px; border-radius: 12px; background: #e3e4e8; border: 0; color: #000; }
   @media (hover: hover) { .play:hover { background: #fff; } }

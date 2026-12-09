@@ -43,7 +43,7 @@ document.addEventListener("touchstart", () => {}, { passive: true });
 function openSheet() { sheetOpen = true; document.body.classList.add("map"); $("sheet").classList.add("open"); renderCard(); sizeSky(); skyMarksRun(true); updateViewSeg(); }
 function closeSheet() { sheetOpen = false; document.body.classList.remove("map"); $("sheet").classList.remove("open"); toggleInfoPop(false); skyMarksRun(false); setSkyHover(null); updateViewSeg(); showDots(); }
 $("lbIco").innerHTML = ICONS.live;
-$("dataBtn").innerHTML = ICONS.live + `<span class="plive" id="pLive">Live</span>`;
+$("dataBtn").innerHTML = ICONS.live; // bez napisu Live (autor, 9.12.2026: „nie potrzebuję tego tam”)
 // Shuffle i Auto: dwie ikony on/off, wykluczają się; klik we włączoną wyłącza (autor, 26.11.2026). Ikony autora z docs/icons.
 $("shuffleBtn").innerHTML = ICONS.shuffle; $("autoBtn").innerHTML = ICONS.gps;
 $("shuffleBtn").onclick = (e) => { e.stopPropagation(); setPlayMode(shuffleOn ? null : "shuffle"); };
@@ -209,10 +209,6 @@ function tickLive() {
   const pre = lb.dataset.pre ? lb.dataset.pre[0].toUpperCase() + lb.dataset.pre.slice(1) + " " : "";
   $("lbLine").textContent = $("lbText").textContent + $("lbMore").textContent + (fresh ? " · new data" : lb.dataset.time ? ` · ${pre}${lb.dataset.time}` : "");
   $("lbLine").classList.toggle("fresh", fresh);
-  // Odtwarzacz na komputerze: „Live” przy migającej satelicie, a nie przy słupkach, bo dane są na żywo także bez grania (autor, 9.12.2026).
-  const lt = $("lbText").textContent, on = lb.classList.contains("on");
-  $("pLive").textContent = on ? "Live" : /^Recording/.test(lt) ? "Rec 18 Oct" : /waiting/.test(lt) ? "Waiting" : lt;
-  $("pLive").classList.toggle("on", on);
   syncPrev();
   $("sunTime").textContent = fresh ? "new data" : lb.dataset.time ? `${lb.dataset.pre || ""} ${lb.dataset.time}`.trim() : "";
   $("sunLive").classList.toggle("fresh", fresh);
@@ -231,6 +227,17 @@ function renderLayers() {
   if (!devMode) return;
   const box = $("layers"), rows = layerEntries();
   box.innerHTML = "";
+  // Tonacja: z pulsara albo D, od razu słychać (gatunek startuje od nowa w nowej tonacji).
+  if (psr.P >= 0.2 && !/[?&]stary\b/.test(location.search)) {
+    const k = document.createElement("button");
+    k.className = "ghost"; k.textContent = KEY_DEV ? `Key: ${musicFor(psr).note} (pulsar)` : "Key: D (fixed)";
+    k.style.color = KEY_DEV ? "#ffcf6e" : "";
+    k.onclick = () => {
+      KEY_DEV = !KEY_DEV; try { localStorage.setItem("pfm.key", KEY_DEV ? "psr" : "D"); } catch (e) {}
+      applyPulsarAudio(); renderCard(); renderLayers();
+    };
+    box.appendChild(k);
+  }
   for (const [key, name, node] of rows) {
     const b = document.createElement("button");
     b.className = "ghost"; b.textContent = name; b.dataset.layer = key;

@@ -21,7 +21,6 @@ Wolne pulsary (okres od 0,2 s) grają zwykłe gatunki, jedno uderzenie na błysk
 | PSR B1508+55 | 0,7397 s | 81,1/min | Trip-hop | `triphop2` | wszyscy | tak (8.12) | smyczki i klawesyn |
 | PSR B0031−07 | 0,9430 s | 63,6/min | Downtempo | `downtempo3` | wszyscy | tak (8.12) | kalimba, flet, kongi |
 | PSR B2334+61 | 0,4954 s | 121,1/min | House | `amtech` | wszyscy | tak (8.12) | spokojny house: dubowy bas, szklista melodia w echu, głos „aaa” |
-| PSR B1133+16 | 1,1879 s | 50,5/min | Ambient | `windchords` | tylko ?dev | tak (9.12) | ambient na samych akordach z wiatru (sus4 przy rosnącym wietrze), wzór „endless withdrawal” |
 | PSR B0820+02 | 0,8649 s | 69,4/min | Dub | `spacedub` | wszyscy | tak (9.12) | kosmiczny dub, bas z melodią, impuls pulsara z prawdziwej dyspersji |
 | PSR B0809+74 | 1,2922 s | 46,4/min | Ambient | `void2` | wszyscy | tak (8.12) | „pustka”: wiolonczele, sub, Rhodes w tle, miękki bit |
 | PSR J0437−4715 | 5,757 ms | 174/s | Experimental | `orbit2` | wszyscy | tak (7.12) | ton pulsara jako oś, forma z orbity |
@@ -29,4 +28,4 @@ Wolne pulsary (okres od 0,2 s) grają zwykłe gatunki, jedno uderzenie na błysk
 
 „Jakość”: czy stacja jest już zrobiona wg zasady z 7.12.2026 (miks z pomiaru warstw, przestrzeń, nasycenie basu, pełne akordy, swing; CLAUDE.md). „Próbki”: grają z prawdziwych nagrań, do sprawdzenia.
 
-Gatunki w kodzie bez stacji (stare wersje albo odłożone): `drone`, `choral`, `ambient`, `void`, `tape`, `techno`, `deep`, `deepwarm`, `hypno`, `indus`, `vela`, `dub`, `crab`, `orbit`, `glass`, `glass2`, `hiphop`, `triphop`, `downtempo`, `folk`, `space`, `breakcore`, `soon`, `terzan`, `deepwarm2`, `indus2`, `downtempo2`.
+Gatunki w kodzie bez stacji (stare wersje albo odłożone): `drone`, `choral`, `ambient`, `windchords`, `void`, `tape`, `techno`, `deep`, `deepwarm`, `hypno`, `indus`, `vela`, `dub`, `crab`, `orbit`, `glass`, `glass2`, `hiphop`, `triphop`, `downtempo`, `folk`, `space`, `breakcore`, `soon`, `terzan`, `deepwarm2`, `indus2`, `downtempo2`.
