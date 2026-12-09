@@ -29,6 +29,8 @@ button { font: inherit; color: inherit; }
 /* Po prawej godzina pomiaru; przy nowych danych na chwilę „new data” na żółto (autor, 10.11.2026). */
 .livebar .lb-r { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
 .livebar .lb-r.fresh { color: #ffcf6e; }
+.livebar .lb-line.fresh { color: #ffcf6e; }
+.livebar .lb-line { display: none; } /* jedna linia tylko na komputerze (desktop.css) */
 .livebar.fresh #lbIco { filter: drop-shadow(0 0 4px #ff4f64); }
 /* Kafelki danych na chwilę dostają żółtą obwódkę: widać, że przyszedł nowy pomiar. */
 @keyframes onair { 50% { opacity: .4; } }

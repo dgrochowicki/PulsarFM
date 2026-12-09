@@ -205,7 +205,10 @@ function tickLive() {
     $(id).closest(".dv").classList.toggle("lit", fresh && packetChanged.has(k));
   lb.querySelector(".lb-pre").textContent = fresh ? "" : lb.dataset.pre || "";
   $("lbTime").textContent = fresh ? "new data" : lb.dataset.time || "";
-  $("lbSep").hidden = !$("lbTime").textContent; // kropka przed godziną z JS: Safari nie odświeżało :has() w CSS (9.12.2026)
+  // Komputer: cała linia jednym napisem, „Live · NOAA, L1 · Measured 10:38” (autor, 9.12.2026; z osobnych kawałków Safari sklejało).
+  const pre = lb.dataset.pre ? lb.dataset.pre[0].toUpperCase() + lb.dataset.pre.slice(1) + " " : "";
+  $("lbLine").textContent = $("lbText").textContent + $("lbMore").textContent + (fresh ? " · new data" : lb.dataset.time ? ` · ${pre}${lb.dataset.time}` : "");
+  $("lbLine").classList.toggle("fresh", fresh);
   // Odtwarzacz na komputerze: „Live” przy migającej satelicie, a nie przy słupkach, bo dane są na żywo także bez grania (autor, 9.12.2026).
   const lt = $("lbText").textContent, on = lb.classList.contains("on");
   $("pLive").textContent = on ? "Live" : /^Recording/.test(lt) ? "Rec 18 Oct" : /waiting/.test(lt) ? "Waiting" : lt;
