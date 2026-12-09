@@ -22,7 +22,7 @@
   <div class="status" id="status" aria-live="polite">Loading data…</div>
 </div>
 
-<div class="livebar" id="livebar" title=""><span class="lb-l"><span id="lbIco"></span><span><span id="lbText">Live</span><span class="lb-more" id="lbMore"></span></span></span><span class="lb-r"><span class="lb-pre"></span><span id="lbTime"></span></span></div>
+<div class="livebar" id="livebar" title=""><span class="lb-l"><span id="lbIco"></span><span><span id="lbText">Live</span><span class="lb-more" id="lbMore"></span></span></span><span class="lb-r"><span class="lb-sep d-only" id="lbSep">·</span><span class="lb-pre"></span><span id="lbTime"></span></span></div>
 
 <div class="panel" id="panel">
   <!-- Telefon: przyciski na dole (autor, 3.12.2026): mapa | obraz w lewym dolnym rogu, w kolumnie po prawej dane ze Słońca, Auto i Shuffle. -->
@@ -123,7 +123,7 @@
         <span class="dot" id="psrDot"></span>
         <span class="t"><b id="psrName">PSR B0329+54</b><div id="psrLine"></div></span>
       </button>
-      <!-- Komputer (makieta autora Pulsar 1600 _viz/_map, 6.12.2026): co gra | Shuffle, poprzedni, Play, następny, Auto | Live, słupki, godzina pomiaru | dane. -->
+      <!-- Komputer (makieta autora Pulsar 1600 _viz/_map, 6.12.2026): co gra | Shuffle, poprzedni, Play, następny, Auto | słupki | Live przy satelicie (dane). -->
       <button class="pico" id="shuffleBtn" type="button" aria-pressed="false" title="Shuffle · changes every 3 min" aria-label="Shuffle"></button>
       <button class="pico d-only" id="pPrev" type="button" title="Previous pulsar" aria-label="Previous pulsar"></button>
       <button class="nxt m-only" id="mNext" type="button" aria-label="Next pulsar" title="Next pulsar"></button>
@@ -131,10 +131,9 @@
       <button class="pico d-only" id="pNext" type="button" title="Next pulsar" aria-label="Next pulsar"></button>
       <button class="pico d-only" id="autoBtn" type="button" aria-pressed="false" title="Auto · highest pulsar in your sky" aria-label="Auto"></button>
       <span class="psep d-only"></span>
-      <span class="plive d-only" id="pLive">Live</span>
       <canvas class="pwave d-only" id="pWave" aria-hidden="true"></canvas>
-      <span class="ptime d-only" id="pTime"></span>
       <span class="psep d-only"></span>
+      <span class="plive d-only" id="pLive">Live</span>
       <button class="pico d-only" id="dataBtn" type="button" aria-pressed="false" title="Data from the Sun" aria-label="Data from the Sun"></button>
       <div class="pop info-pop" id="infoPop" title="Hide"></div>
     </div>

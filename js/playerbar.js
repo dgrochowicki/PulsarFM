@@ -34,7 +34,7 @@ function drawSpectrum(S, t) {
 // Komputer: cienkie słupki 1 px co 3 px na środku wysokości, różowe przy graniu (makieta autora, 6.12.2026).
 const PW = makeSpectrum("pWave", (ctx, W, H, bars) => {
   const n = bars.length, step = W / n;
-  ctx.fillStyle = playing ? "rgba(255,79,122,0.85)" : "rgba(255,255,255,0.18)";
+  ctx.fillStyle = playing ? "rgba(255,79,122,0.85)" : "rgba(255,255,255,0.08)"; // bez grania ciemniej (autor, 9.12.2026)
   for (let i = 0; i < n; i++) {
     const h = Math.max(2, bars[i] * (H - 2));
     ctx.fillRect(Math.round(i * step + (step - 1) / 2), (H - h) / 2, 1, h);
