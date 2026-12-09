@@ -93,7 +93,8 @@ function musicFor(p) {
     let oct = 0, fh = 1 / p.P;
     while (fh < 200) { fh *= 2; oct++; }
     const root = Math.round(69 + 12 * Math.log2(fh / 440));
-    let tr = (((root - 62) % 12) + 12) % 12; if (tr > 6) tr -= 12;
+    // Najwyżej 2 półtony pod D (autor, 9.12.2026: pod ?dev stacje buczą; B1133 w A, 5 półtonów niżej, a Bas z Bz schodził do 27 Hz).
+    let tr = (((root - 62) % 12) + 12) % 12; if (tr > 9) tr -= 12;
     const name = NOTE_NAMES[((root % 12) + 12) % 12];
     return { kind: "tempo", tr, cents: 0, f: 1 / p.P, oct, fh, note: name }; // nazwy angielskie, jak w interfejsie
   }

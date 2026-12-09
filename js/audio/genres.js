@@ -609,26 +609,25 @@ const GENRES = {
   // jak spowolniona taśma, w długim pogłosie. Melodia z wiatru bardzo cicho, wysoko, jak ślad nad akordami. Błysk to miękkie uderzenie.
   windchords: {
     label: "Ambient", level: 4.5, /* z pomiaru 9.12.2026: przy 2 −2,4 od mediany (po wyważeniu warstw) */ melShift: 4, pulseRole: "Stopa", tempoFloor: 40, scales: ["aeolian", "phrygian"],
-    how: (psr) => `Only chords, and the solar wind writes all of them. The last 16 minutes of wind become four chords, one every four flashes: a slow wind picks dark chords, a fast one bright ones, and a rising wind leaves a chord hanging, unresolved. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, muffled beat. The chords are dark, low and slowed down, struck again on every flash, and the solar wind melody is played low, by a long bass that glides from note to note.`,
+    how: (psr) => `Only chords, and the solar wind writes all of them. The last 16 minutes of wind become four chords, one every four flashes: a slow wind picks dark chords, a fast one bright ones, and a rising wind leaves a chord hanging, unresolved. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, muffled beat. The chords are dark, low and slowed down, struck again on every flash, and a cello plays the melody written by the solar wind, in the middle of the chords.`,
     make(B) {
       // Akordy: ciepłe piły i trójkąty nisko (D3–D4), ciemny filtr (jaśniej przy szybkim wietrze), wolne falowanie wysokości
       // jak spowolniona taśma, chorus; dużo pogłosu i trochę wprost, bez błota poniżej 120 Hz (dół gra bas).
       // Autor (9.12.2026, po odsłuchu): pady w przykładzie są niżej, a akordy powtarzają się, jakby ktoś uderzał kilka razy
       // albo było echo. Pady oktawę niżej (filtr od 70 Hz), akord uderzany na każdy błysk coraz ciszej i część w echu.
-      const cHp = new Tone.Filter({ type: "highpass", frequency: 150, rolloff: -24 }); // autor (9.12.2026): „nieczysto, mocno buczy”: dół należy do basu, akordy i tło od 150 Hz
+      const cHp = new Tone.Filter({ type: "highpass", frequency: 120, rolloff: -24 }); // autor (9.12.2026): „nieczysto, mocno buczy”: bez błota pod akordami
       cHp.connect(B.rev); cHp.connect(new Tone.Gain(0.55).connect(B.lim)); // bez echa: autor (9.12.2026) „echo za mocne, zostaw same uderzenia”
       const cCh = new Tone.Chorus(0.4, 3.5, 0.5).start().connect(cHp);
       const wow = new Tone.Vibrato({ frequency: 0.18, depth: 0.08 }).connect(cCh);
       const cF = new Tone.Filter({ type: "lowpass", frequency: 500, rolloff: -24, Q: 0.6 }).connect(wow); // ciemniej (autor, 9.12.2026: „mógłby być ciemniejszy”)
-      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 14 }, envelope: { attack: 0.06, decay: 1.2, sustain: 0.45, release: 3 } }), -19) /* z pomiaru: przy −22,5 −2,3 (uderzany co błysk, od 150 Hz), cel +1 */.connect(cF);
+      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 2, spread: 14 }, envelope: { attack: 0.06, decay: 1.2, sustain: 0.45, release: 2.2 } }), -19) /* 2 piły i krótsze wybrzmienie: mniej liczenia (autor słyszał trzaski) */ /* z pomiaru: przy −22,5 −2,3 (uderzany co błysk, od 150 Hz), cel +1 */.connect(cF);
       const warm = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fattriangle", count: 2, spread: 10 }, envelope: { attack: 1, decay: 1, sustain: 0.9, release: 4 } }), -29.5) /* z pomiaru: przy −25 +2,7 (po przeniesieniu wyżej), cel −2 */.connect(cF);
-      // Bas: sinus na podstawie akordu, z nasyceniem (słyszalny na małych głośnikach), wchodzi i gaśnie z akordem.
-      const bSat = new Tone.Chebyshev({ order: 2, wet: 0.18 }).connect(B.lim); // mniej nasycenia (buczało)
-      // Autor (9.12.2026): spod padu wychodzi długi, mocny bas, jakby też był padem. Sinus z trójkątem oktawę wyżej, wolne
-      // wejście jak pad, trzyma cały takt i przechodzi w następny; mocniej niż w innych ambientach (cel ok. 0 względem stopy).
-      // Bas gra też melodię z wiatru (autor, 9.12.2026: wysoka melodia „taka jak gdzieś była”, „coś niższego, może bas”):
-      // długie nuty, które płyną jedna w drugą (poślizg), inaczej niż krótki, rytmiczny bas Dubu. Na raz akordu wraca do podstawy.
-      const bass = vol(new Tone.MonoSynth({ portamento: 0.35, oscillator: { type: "triangle" }, filter: { type: "lowpass", frequency: 420, rolloff: -24 }, envelope: { attack: 0.5, decay: 1, sustain: 0.95, release: 3 }, filterEnvelope: { baseFrequency: 420, octaves: 0 } }), -27) /* z pomiaru: przy −21 +7,0 względem stopy (buczało), cel +1 */.connect(bSat);
+      // Melodia z wiatru na wiolonczeli ze środka skali (autor, 9.12.2026: z basem i wysoko „wszystko na raz brzmi źle”,
+      // bez basu „prawie idealnie”, brakuje zmian ze Słońca w melodii). Próbki z Trip-hopu, wolne wejście, w pogłosie, w głosie z By.
+      const mF = new Tone.Filter({ type: "lowpass", frequency: 1600 });
+      mF.connect(B.side(B.rev)); mF.connect(B.side(new Tone.Gain(0.5).connect(B.lim)));
+      const melody = vol(sampler({ D3: "th-wiolonczela-D3", F3: "th-wiolonczela-F3", A3: "th-wiolonczela-A3", C4: "th-wiolonczela-C4", E4: "th-wiolonczela-E4", G4: "th-wiolonczela-G4" }, 2), -22).connect(mF); // do pomiaru, cel ok. −6 względem stopy
+      melody.attack = 0.35; melody.curve = "linear";
       // Stopa: miękkie, stłumione uderzenie na każdy błysk.
       const kF = new Tone.Filter({ type: "lowpass", frequency: 260 }).connect(B.lim);
       const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.08, octaves: 1.5, envelope: { attack: 0.01, decay: 0.7, sustain: 0, release: 0.3 } }), -12).connect(kF);
@@ -644,13 +643,13 @@ const GENRES = {
       // Głosy: tercja (albo kwarta), kwinta, septyma i nona nad podstawą; na v durowa tercja (podniesiona o półton).
       const voicing = ({ d, sus }) => {
         const third = sus ? E.m(d + 3, -1) : E.m(d + 2, -1) + (d === 4 && !E.dark() ? (E.m(d + 2, -1) - E.m(d, -1) === 3 ? 1 : 0) : 0);
-        return [E.m(d, -2), third - 12, E.m(d + 4, -2), E.m(d + 6, -2), E.m(d + 8, -2)].map(nn); // oktawę niżej (autor, 9.12.2026)
+        return [E.m(d, -2), third - 12, E.m(d + 4, -2), E.m(d + 6, -1), E.m(d + 8, -1)].map(nn); // tercja i kwinta nisko, septyma i nona oktawę wyżej (autor: przy samych niskich buczało)
       };
-      let beat = 0, held = null, root = null;
+      let beat = 0, held = null;
       const motif = new Motif(16, [4, 11], 0.25);
       return {
-        mix: { Akordy: pad, "Tło": warm, "Bas (melodia)": bass, Stopa: kick },
-        nodes: [cHp, cCh, wow, cF, pad, warm, bSat, bass, kF, kick, { releaseAll() { held = null; bass.triggerRelease(); }, dispose() {} }], tun: [pad, warm, bass, kick],
+        mix: { Akordy: pad, "Tło": warm, Melodia: melody, Stopa: kick },
+        nodes: [cHp, cCh, wow, cF, pad, warm, mF, melody, kF, kick, { releaseAll() { held = null; }, dispose() {} }], tun: [pad, warm, melody, kick],
         step(t, s, bar) {
           // Co takt nowy akord z wiatru; stary wybrzmiewa (długie wyjście) pod nowym, jak w przykładzie.
           if (s === 0) {
@@ -658,7 +657,6 @@ const GENRES = {
             warm.releaseAll(t);
             held = notes.slice(1);
             warm.triggerAttack([notes[2], notes[3]].map((x) => Tone.Frequency(x).transpose(12).toNote()), t + 0.05, 0.5); // kwinta i septyma oktawę wyżej, bez podstawy (gra ją bas)
-            root = E.n(ch.d, -2);
             cF.frequency.rampTo(380 + E.bright() * 320, 2, t);
             E.chord(notes, t);
             Tone.Draw.schedule(() => vis.beat(), t);
@@ -669,14 +667,12 @@ const GENRES = {
             const q = Tone.Time("4n").toSeconds();
             pad.triggerAttackRelease(held, q * 0.85, t + 0.05, [0.55, 0.33, 0.25, 0.19][s >> 2] * (1 + E.busy() * 0.3));
           }
-          // Melodia w basie: jeden pomiar wiatru na błysk, fraza na 4 takty; bas przepływa do nuty (poślizg) i trzyma ją.
-          // Na raz akordu jedno uderzenie basu: nuta melodii, a bez niej podstawa akordu (dwa naraz Tone 14 odrzuca).
+          // Melodia: jeden pomiar wiatru na błysk, fraza na 4 takty; wiolonczela trzyma nutę przez półtora błysku.
           if (s % 4 !== 0) return;
           const i = (bar % 4) * 4 + (s >> 2), mel = windMelody(), d = mel ? mel[i] : chance(0.4) ? motif.at(i) - 4 : null;
-          if (s === 0) bass.triggerAttack(d == null ? root : E.n(d, -2), t + 0.06, 0.85);
-          if (d == null) return;
-          const n = E.n(d, -2);
-          if (s !== 0) bass.setNote(n, t);
+          if (d == null || !melody.loaded) return;
+          const n = E.n(d, -1);
+          melody.triggerAttackRelease(n, Tone.Time("4n").toSeconds() * 1.5, t, 0.45 + (mel ? Math.min(windChange(i) / 12, 1) * 0.3 : Math.random() * 0.2));
           E.note(n, t); if (mel) E.mel(i, t, n);
         },
         pulse(t) { kick.triggerAttackRelease(E.n(0, -3), 0.5, t, beat++ % 4 === 0 ? 0.8 : 0.5 + Math.random() * 0.15); },
