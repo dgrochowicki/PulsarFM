@@ -3,7 +3,7 @@
 //   node tools/render.mjs --psr B0329 --min 1  → folder renders/B0329-marble-<data>/ z plikami:
 //     B0329-marble.webm albo .mp4 z systemowym ffmpeg (film do wgrania), B0329-marble.wav (sam dźwięk), opis.txt (tytuł i opis na YouTube),
 //     miniatura.jpg (klatka na miniaturkę)
-//   opcje: --fps 30  --size 1920x1080  --style marble  --out renders  --thumb 20 (sekunda miniaturki)  --site adres
+//   opcje: --fps 30  --size 1920x1080  --style marble  --out renders  --thumb 20 (sekunda miniaturki)  --site adres  --cover (okładka: Flight jaśniej i z napisem)
 //
 // Jak to działa:
 // 1. Ta sama aplikacja w niewidocznej przeglądarce (Google Chrome bez okna; Chromium z Playwrighta nie dekoduje próbek m4a).
@@ -411,7 +411,7 @@ const ff = spawn(FF, ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2p
   "-pix_fmt", "yuv420p", vidPath], { stdio: ["pipe", "inherit", "inherit"] });
 let ffDead = false;
 const ffDone = new Promise((res) => ff.on("close", (c) => { ffDead = true; res(c); }));
-await page.evaluate(([full, th, raw]) => { window.__full = full; window.__thumbAt = th; window.__raw = raw; }, [process.argv.includes("--full"), THUMB, gpuArgs.length > 0]);
+await page.evaluate(([full, th, raw, cover]) => { window.__full = full; window.__thumbAt = th; window.__raw = raw; window.__cover = cover; }, [process.argv.includes("--full"), THUMB, gpuArgs.length > 0, process.argv.includes("--cover")]);
 await page.evaluate(() => {
   // Karta graficzna w Chrome bez okna rysuje czasem w losowym miejscu kropkę ok. 4×2 px prawie czarną (nie NaN z shadera:
   // strażnik w shaderze jej nie łapie), także przy samym odczycie płótna. Dlatego klatka idzie przez płótno liczone na procesorze
