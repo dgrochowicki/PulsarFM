@@ -520,7 +520,7 @@ const GENRES = {
       const noise = vol(new Tone.Noise("pink"), -21) /* z pomiaru: przy −36 −31,1, cel −16 */.connect(nF).start();
       // Impuls pulsara: czysty ton, którego wysokość opada jak sygnał po dyspersji; cicho wprost, przy rzucie głośno w echo.
       const iThrow = new Tone.Gain(0).connect(echo);
-      const iOut = new Tone.Volume(-22); // z pomiaru: przy −18 −5,7 względem stopy, cel ok. −10
+      const iOut = new Tone.Volume(-25); // z pomiaru: przy −18 −5,7 względem stopy, cel ok. −10; potem −3 dB ze słuchu (autor, 9.12.2026: „nie tak mocno z przodu”)
       iOut.connect(B.side(B.lim)); iOut.connect(new Tone.Gain(0.5).connect(B.rev)); iOut.connect(iThrow);
       const iEnv = new Tone.AmplitudeEnvelope({ attack: 0.003, decay: 0.5, sustain: 0, release: 0.05 }).connect(iOut);
       const iOsc = new Tone.Oscillator(2800, "sine").connect(iEnv).start();
