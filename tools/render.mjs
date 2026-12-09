@@ -203,7 +203,7 @@ function description(i) {
   const bz = i.live && i.bz[0] < -2 ? "; when it turned south, the music turned darker" : "";
   const tags = ["#pulsar", "#spaceweather", "#" + i.genre.toLowerCase().replace(/[^a-z]/g, ""), "#generativemusic", "#spacemusic"];
   return [
-    `${i.title} · ${i.genre} | music played by the Sun and a pulsar`,
+    `${i.title} · ${i.genre} · music played by the Sun and the pulsar`,
     "",
     "----- opis -----",
     "",
