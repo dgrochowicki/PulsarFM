@@ -123,7 +123,7 @@ function drawFlight(dt, time) {
   ctx.globalCompositeOperation = "lighter";
   ctx.lineCap = "round";
   // Okładka na YouTube (tools/render.mjs --cover, autor 9.12.2026: klatka była za ciemna): jaśniej, grubiej, więcej poświat.
-  const cov = !!window.__cover, boost = cov ? 1.7 : 1, wide = cov ? 1.35 : 1;
+  const cov = !!window.__cover, boost = cov ? 2.4 : 1, wide = cov ? 1.6 : 1; // autor: jeszcze jaśniej
   const sky = (1 + vis.pulseT * 0.1 + vis.flareT * Math.min(1, vis.flareLevel / 4) * 0.6) * boost;
   const tint = mix([235, 238, 255], ROSE, south * 0.7).match(/\d+/g).slice(0, 3).map(Number).map((x) => x & ~7);
   const dustCol = mix(tint, pal[2], 0.3).match(/\d+/g).slice(0, 3).map(Number).map((x) => x & ~7);
@@ -139,8 +139,8 @@ function drawFlight(dt, time) {
     const a = clamp((0.95 - s.mag * 0.13) * (0.9 + 0.1 * Math.sin(T * 1.3 + s.ph)) * sky, 0.1, 1), w = Math.max(0.7, 2.3 - s.mag * 0.3);
     const col = south > 0.05 ? mix(s.c, ROSE, south * 0.5).match(/\d+/g).slice(0, 3).map(Number).map((x) => x & ~7) : s.c;
     fltDash(sx, sy, px0, py0, dt, 2.5, w * wide, col, a);
-    if (s.mag < (cov ? 3.6 : 2.2)) {
-      const q = (5 + ((cov ? 3.6 : 2.2) - s.mag) * 5) * wide;
+    if (s.mag < (cov ? 4.2 : 2.2)) {
+      const q = (5 + ((cov ? 4.2 : 2.2) - s.mag) * (cov ? 7 : 5)) * wide;
       ctx.globalAlpha = clamp(a * 0.6, 0, 1);
       ctx.drawImage(fltSprite(col), sx - q, sy - q, q * 2, q * 2);
       ctx.globalAlpha = 1;
@@ -193,10 +193,10 @@ function drawFlight(dt, time) {
     if (g > 0.02) { col = pal[3]; a += g * 0.8; w += g; }
     a = clamp(a * fade * sky, 0, 1);
     if (a < 0.02) continue;
-    if (cov && L === FLT_L.star && i % 61 === 0 && near > 0.3) { col = pal[3]; a = Math.min(1, a + 0.4); } // na okładce kilka gwiazd w kolorze pulsara
+    if (cov && L === FLT_L.star && i % 37 === 0 && near > 0.3) { col = pal[3]; a = Math.min(1, a + 0.4); } // na okładce kilka gwiazd w kolorze pulsara
     fltDash(sx, sy, px0, py0, dt, L === FLT_L.dust ? 1 + near * 2 : 0.5 + near * 1.6, w * wide, col, a);
     // Poświata: gwiazda z błysku, co któraś bliższa gwiazda i każda zapalona nutą.
-    const glowFar = L === FLT_L.far && kk > 0.05, glowStar = L === FLT_L.star && ((i % (cov ? 61 : 71) === 0 && near > (cov ? 0.3 : 0.4)) || g > 0.05);
+    const glowFar = L === FLT_L.far && kk > 0.05, glowStar = L === FLT_L.star && ((i % (cov ? 37 : 71) === 0 && near > (cov ? 0.3 : 0.4)) || g > 0.05);
     if (glowFar || glowStar) {
       const q = glowFar ? w * (5 + kk * 8) : 4 + near * 9 + g * 14;
       ctx.globalAlpha = clamp(a * 0.7 + g * 0.4, 0, 1);
@@ -205,7 +205,7 @@ function drawFlight(dt, time) {
     }
   }
   ctx.globalCompositeOperation = "source-over";
-  if (cov) fltCoverText(pal);
+  if (cov && window.__coverText) fltCoverText(pal); // napis tylko na życzenie (--cover-text); autor dodaje własny
 }
 
 // Napis na okładce: nazwa pulsara duża, pod nią gatunek w kolorze pulsara i krótki opis; lewy dolny róg, z cieniem pod spodem.
@@ -222,7 +222,7 @@ function fltCoverText(pal) {
   ctx.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`; ctx.font = `400 ${Math.round(56 * s)}px ${mono}`;
   const label = ((g && g.label) || "").toUpperCase();
   ctx.fillText(label, x, y);
-  const lw = ctx.measureText(label + "  ").width;
+  const lw = ctx.measureText(label + " ").width;
   ctx.fillStyle = "rgba(255,255,255,0.7)"; ctx.font = `400 ${Math.round(40 * s)}px ${mono}`;
   ctx.fillText("· played by the Sun and the pulsar", x + lw, y);
 }
