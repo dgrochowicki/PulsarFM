@@ -181,6 +181,7 @@ const info = await page.evaluate(([id, style]) => {
   return {
     name: p.name, title: psrTitle(p), aka: p.name.includes(p.short) ? "" : p.name, desc: p.desc, genre: g.label,
     tempo: g.flashes ? `flashes ${fmt(1 / p.P, 1)} times a second` : `${f.bpm} BPM, one beat per flash`,
+    flashes: !!g.flashes, rate: fmt(1 / p.P, 1), bpm: f.bpm,
     per: f.per, dist: lightYears(p.dist), live: !!live, mode,
     time: live ? lastLive.time.toISOString() : null, craft: live ? lastLive.src : "",
     wind: target.wind, dens: target.dens, bz: target.bz, kp: target.kp, xray: live && target.xray ? xrayClass(target.xray).letter : "",
@@ -197,34 +198,34 @@ log(`${info.name}, ${STYLE}, ${DUR} s, ${VW}×${VH} ${FPS} kl./s; dane: ${TL ? `
 
 // Opis na YouTube: tylko to, co naprawdę zmierzono w chwili nagrania (dane stoją przez całe nagranie).
 function description(i) {
+  // Schemat opisu od autora (9.12.2026, film B0809+74): bez linku i tagów, myślnik półpauza, godziny z kropką (10.26–11.26).
   const n = (v, d = 0) => v.toFixed(d).replace("-", "−");
-  const when = i.live ? `${i.time.slice(0, 10)}, ${i.time.slice(11, 16)}–${i.end.slice(11, 16)} UTC` : "";
-  const r = (a, d = 0) => a[0].toFixed(d) === a[1].toFixed(d) ? n(a[0], d) : a[0] < 0 ? `from ${n(a[0], d)} to ${n(a[1], d)}` : `${n(a[0], d)}–${n(a[1], d)}`;
-  const bz = i.live && i.bz[0] < -2 ? "; when it turned south, the music turned darker" : "";
-  const tags = ["#pulsar", "#spaceweather", "#" + i.genre.toLowerCase().replace(/[^a-z]/g, ""), "#generativemusic", "#spacemusic"];
+  const hm = (t) => t.slice(11, 16).replace(":", ".");
+  const when = i.live ? `${i.time.slice(0, 10)}, ${hm(i.time)}–${hm(i.end)} UTC` : "";
+  const r = (a, d = 0) => a[0].toFixed(d) === a[1].toFixed(d) ? n(a[0], d) : a[0] < 0 ? `${n(a[0], d)} to ${n(a[1], d)}` : `${n(a[0], d)}–${n(a[1], d)}`;
+  const bz = i.live && i.bz[0] < -2 ? " – when it turned south, the music turned darker" : "";
+  const pulse = i.flashes ? `${i.title} sets the tone: ${i.rate} flashes a second, one turn every ${i.per}.` : `${i.title} sets the pulse: ${i.bpm} BPM, one beat per flash, one turn every ${i.per}.`;
   return [
     `${i.title} · ${i.genre} · music played by the Sun and the pulsar`,
     "",
     "----- opis -----",
     "",
-    `${i.title}${i.aka ? ` (${i.aka})` : ""} plays ${i.genre}: ${i.tempo}. It turns once every ${i.per}, ${i.dist} from us.`,
-    i.desc,
+    `Music written live by the solar wind and a pulsar ${i.dist.replace(/^about /, "")} away. No AI, nothing pre-composed – only real data.`,
     "",
-    i.live ? `Space weather during this recording (${when}, measured by ${i.craft || "the NOAA spacecraft"} at L1, 1.5 million km towards the Sun):`
-      : "Space weather in this recording: NOAA measurements recorded on 18 October 2026.",
+    pulse,
+    i.desc.replace(/\s*It turns [^.]*\./, ""), // obrót jest już w zdaniu wyżej (jak w opisie autora)
+    "",
+    "Space weather during this recording",
     ...(i.live ? [
+      `${when}, measured by ${i.craft || "the NOAA spacecraft"} at L1, 1.5 million km towards the Sun:`,
       `• Solar wind: ${r(i.wind)} km/s, ${r(i.dens, 1)} protons/cm³`,
       `• Magnetic field Bz: ${r(i.bz, 1)} nT${bz}`,
       `• Kp index: up to ${n(i.kp, 1)}`,
       ...(i.xray ? [`• Solar flares: ${i.xray}`] : []),
-      "The music follows every new measurement, minute by minute, just like the live site.",
-    ] : [`• Solar wind: ${n(i.wind)} km/s, ${n(i.dens, 1)} protons/cm³`, `• Magnetic field Bz: ${n(i.bz, 1)} nT`, `• Kp index: ${n(i.kp, 1)}`]),
+    ] : ["NOAA measurements recorded on 18 October 2026:", `• Solar wind: ${n(i.wind)} km/s, ${n(i.dens, 1)} protons/cm³`, `• Magnetic field Bz: ${n(i.bz, 1)} nT`, `• Kp index: ${n(i.kp, 1)}`]),
     "",
-    "The solar wind writes the melody, its density sets how much is going on, and the magnetic field sets the mood. Nothing is pre-composed and nothing is AI-generated: the music follows rules, and the data is real, from NOAA and the ATNF Pulsar Catalogue.",
-    "",
-    `Pick your own pulsar and listen live: ${SITE}`,
-    "",
-    tags.join(" "),
+    "How it works",
+    "Changes in solar wind speed write the melody, its density sets how much is going on, and the magnetic field sets the mood. The music follows every new measurement, minute by minute. Nothing is composed in advance and nothing is AI-generated: the music follows fixed rules, and the data comes from NOAA and the ATNF Pulsar Catalogue.",
     "",
   ].join("\n");
 }
