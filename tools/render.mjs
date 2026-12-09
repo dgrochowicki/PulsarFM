@@ -204,6 +204,7 @@ function description(i) {
   const when = i.live ? `${i.time.slice(0, 10)}, ${hm(i.time)}–${hm(i.end)} UTC` : "";
   const r = (a, d = 0) => a[0].toFixed(d) === a[1].toFixed(d) ? n(a[0], d) : a[0] < 0 ? `${n(a[0], d)} to ${n(a[1], d)}` : `${n(a[0], d)}–${n(a[1], d)}`;
   const bz = i.live && i.bz[0] < -2 ? " – when it turned south, the music turned darker" : "";
+  const tags = ["#pulsar", "#spaceweather", "#" + i.genre.toLowerCase().replace(/[^a-z]/g, ""), "#generativemusic", "#spacemusic"];
   const pulse = i.flashes ? `${i.title} sets the tone: ${i.rate} flashes a second, one turn every ${i.per}.` : `${i.title} sets the pulse: ${i.bpm} BPM, one beat per flash, one turn every ${i.per}.`;
   return [
     `${i.title} · ${i.genre} · music played by the Sun and the pulsar`,
@@ -226,6 +227,8 @@ function description(i) {
     "",
     "How it works",
     "Changes in solar wind speed write the melody, its density sets how much is going on, and the magnetic field sets the mood. The music follows every new measurement, minute by minute. Nothing is composed in advance and nothing is AI-generated: the music follows fixed rules, and the data comes from NOAA and the ATNF Pulsar Catalogue.",
+    "",
+    tags.join(" "), // hasztagi zostają (autor, 9.12.2026: „ułatwią mi pracę”); link do strony jeszcze nie
     "",
   ].join("\n");
 }
