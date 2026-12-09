@@ -517,7 +517,7 @@ const GENRES = {
       const nLp = new Tone.Filter({ type: "lowpass", frequency: 1800, rolloff: -12 }).connect(nPan);
       const nF = new Tone.Filter({ type: "bandpass", frequency: 900, Q: 1.2 }).connect(nLp);
       const nLfo = new Tone.LFO({ frequency: 0.03, min: 350, max: 1300 }).connect(nF.frequency).start();
-      const noise = vol(new Tone.Noise("pink"), -21) /* z pomiaru: przy −36 −31,1, cel −16 */.connect(nF).start();
+      const noise = vol(new Tone.Noise("pink"), -25) /* z pomiaru −21 (cel −16), potem −4 dB ze słuchu: autor (9.12.2026) „za głośno szum” */.connect(nF).start();
       // Impuls pulsara: czysty ton, którego wysokość opada jak sygnał po dyspersji; cicho wprost, przy rzucie głośno w echo.
       const iThrow = new Tone.Gain(0).connect(echo);
       const iOut = new Tone.Volume(-25); // z pomiaru: przy −18 −5,7 względem stopy, cel ok. −10; potem −3 dB ze słuchu (autor, 9.12.2026: „nie tak mocno z przodu”)
