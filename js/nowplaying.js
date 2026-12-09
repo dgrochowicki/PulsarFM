@@ -13,14 +13,12 @@ let npOpen = false, npColor = "#fc3661";
 const npEl = $("np");
 function renderNowPlaying() {
   if (!npEl) return;
-  const { star, music, how } = cardFacts();
-  // Kolejność z projektu autora (2.12.2026): najpierw jak gra, potem „About” z opisem i faktami o gwieździe.
-  const line = music.map(([k, v]) => (k === "Genre" ? v.toUpperCase() : k === "Tempo" || k === "Key" ? v.split(" · ")[0] : v));
-  $("npBody").innerHTML = `<h2>${psrTitle()}</h2>${akaHTML()}<p class="np-line">${line.join("<i>•</i>")}</p><p class="np-how">${how}</p>
-    <h3>About</h3><p class="np-desc">${psr.desc}</p>${dlHTML(star)}`;
+  // Kolejność z projektu autora (2.12.2026): najpierw jak gra, potem „About” z opisem i faktami o gwieździe (cardHTML w js/station.js).
+  $("npBody").innerHTML = cardHTML();
   // Poświata i słupki w kolorach pulsara (ta sama paleta co marmur na okładce).
   const pal = (MARBLE_PAL[psr.genre] || MARBLE_PAL.ambient).map(hexRGB).map((c) => c.map((v) => Math.round(v * 255)));
   npColor = mix(pal[2], pal[3], 0.35); npEl.style.setProperty("--glow", mix(pal[2], pal[3], 0.15, 0.3));
+  $("infoPop").style.setProperty("--glow", mix(pal[2], pal[3], 0.15, 0.3)); // ta sama poświata w okienku na komputerze
   syncNowPlaying();
 }
 function syncNowPlaying() {
@@ -71,4 +69,11 @@ if (npEl) {
     if (autoPulsar) disableAutoPulsar(); shuffleLeft = SHUFFLE_S();
     selectPulsar(p, false, true);
   };
+}
+// Komputer: okładka w okienku z informacją o pulsarze, kopia okładki z odtwarzacza (jak na telefonie).
+function drawInfoCover() {
+  if (!$("infoPop").classList.contains("open") || !COVER || !COVER.c.width) return;
+  const c = $("ipCover"); if (!c) return;
+  const x = c.getContext("2d"); x.clearRect(0, 0, 84, 84); x.drawImage(COVER.c, 0, 0, 84, 84);
+  if (coverDot) $("ipDot").style.opacity = coverDot.style.opacity;
 }

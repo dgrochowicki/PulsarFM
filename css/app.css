@@ -43,10 +43,14 @@ button { font: inherit; color: inherit; }
 .pop.about-pop.open { transform: none; }
 /* Pierwsze wejście: to samo okienko na środku ekranu; po zamknięciu wraca pod nazwę (autor, 9.11.2026). */
 .pop.about-pop.center { left: 50%; top: 50%; translate: -50% -50%; transform-origin: 50% 50%; }
-.about-pop .info p { margin: 10px 0 0; color: rgba(238,240,246,0.8); }
-.about-pop .info ul { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; color: rgba(238,240,246,0.8); }
-.about-pop .info li b { font-weight: 500; color: var(--text); }
-.about-pop .info .src { margin-top: 12px; color: var(--dim); font-size: 11px; }
+.about-pop .pc { position: relative; padding: 20px 22px 24px; }
+.about-pop .pc-head { display: flex; justify-content: space-between; align-items: flex-start; }
+.about-pop .pc-head svg.logo { display: block; height: 15px; width: auto; margin-top: 6px; }
+.about-pop .pc-head .ico { margin: -6px -8px 0 0; }
+.about-pop ul { margin: 6px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: 100px 1fr; font: 13px/23px var(--mono); letter-spacing: -0.01em; }
+.about-pop li { display: contents; color: rgba(255,255,255,0.7); }
+.about-pop li b { font-weight: 400; color: rgba(255,255,255,0.4); }
+.about-pop .src { margin-top: 22px; font: 11px/16px var(--mono); color: rgba(255,255,255,0.4); }
 /* Pełne zdanie o stanie danych tylko dla czytnika ekranu; na ekranie jest znak „Live”. */
 .top .status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
@@ -109,13 +113,24 @@ button { font: inherit; color: inherit; }
 
 /* Informacja o pulsarze: ta sama w okienku nad stacją i na mapie. */
 .info { padding: 16px 18px 18px; font-size: 12px; }
-/* Informacja o pulsarze nad odtwarzaczem: większe litery (13), uchwyt u góry; klik w nią albo w panel ją chowa. */
-.info-pop .info { padding: 12px 20px 22px; font-size: 13px; line-height: 1.45; }
-.info-pop .handle { width: 36px; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.3); margin: 0 auto 18px; }
-.info-pop .dot { width: 10px; height: 10px; background: rgba(238,240,246,0.45); margin-bottom: 16px; }
-.info-pop .info-head b { font-size: 21px; font-weight: 500; }
-.info-pop .info .tag { margin-top: 10px; }
-.info-pop .info dl { margin-top: 18px; gap: 4px 0; }
+/* Informacja o pulsarze nad odtwarzaczem (komputer): układ karty z telefonu (autor, 9.12.2026), poświata w kolorze pulsara. */
+.info-pop { width: 400px; }
+.info-pop::before { content: ""; position: absolute; left: -116px; top: -116px; width: 400px; height: 400px; pointer-events: none; background: radial-gradient(closest-side, var(--glow, transparent), transparent); }
+.info-pop .pc { position: relative; padding: 20px 22px 24px; }
+.info-pop .np-cover { position: relative; display: block; width: 42px; height: 42px; border-radius: 12px; overflow: hidden; background: #1b0609; }
+.info-pop .np-cover canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.info-pop .np-cover i { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 0 2px rgba(255,255,255,0.3), 0 0 2px 3px rgba(255,244,220,0.9); }
+/* Wspólny krój kart (karta pulsara na komputerze i okienko „czym to jest”), wartości jak w karcie na telefonie. */
+.info-pop h2, .about-pop h2 { margin: 24px 0 0; font: 500 20px/24px var(--mono); letter-spacing: -0.01em; }
+.info-pop .np-line, .about-pop .np-line { margin: 4px 0 0; font: 13px/18px var(--mono); letter-spacing: -0.03em; color: #fff; }
+.info-pop .np-line i { font-style: normal; margin: 0 5px; }
+.info-pop p, .about-pop p { margin: 16px 0 0; font-size: 13px; line-height: 17.5px; letter-spacing: -0.02em; color: rgba(255,255,255,0.7); }
+.info-pop dl { display: grid; grid-template-columns: 100px 1fr; margin: 12px 0 0; font: 13px/23px var(--mono); letter-spacing: -0.01em; }
+.info-pop dt { color: rgba(255,255,255,0.4); }
+.info-pop dd { margin: 0; color: rgba(255,255,255,0.7); font-variant-numeric: tabular-nums; }
+.info-pop h3, .about-pop h3 { margin: 26px 0 0; font: 13px/18px var(--mono); color: rgba(255,255,255,0.7); }
+.info-pop h3 + p, .about-pop h3 + p { margin-top: 6px; }
 .info-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .info-head b { font-size: 14px; font-weight: 500; }
 .info .tag { color: rgba(238,240,246,0.8); margin-top: 3px; }

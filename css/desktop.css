@@ -66,7 +66,17 @@
   @media (hover: hover) { .vseg button[aria-pressed="false"]:hover { color: rgba(255,255,255,0.8); } }
   /* Przełącznik mapa | obraz pionowo przy lewej krawędzi, na środku wysokości (makieta autora, 6.12.2026). */
   .side { bottom: calc(env(safe-area-inset-bottom) + 94px); }
-  .vrail { position: fixed; z-index: 11; left: 8px; top: 50%; transform: translateY(-50%); flex-direction: column; height: auto; gap: 4px; padding: 4px;
-    border: 1px solid var(--card-line); background: var(--card); -webkit-backdrop-filter: var(--card-blur); backdrop-filter: var(--card-blur); }
+  /* Górna krawędź stała (przełącznik zostaje w miejscu), style wysuwają się pod nim tylko na obrazie. */
+  .rail { position: fixed; z-index: 11; left: 8px; top: calc(50% - 46px); display: flex; flex-direction: column; gap: 6px; }
+  .vrail, .srail { border: 1px solid var(--card-line); background: var(--card); -webkit-backdrop-filter: var(--card-blur); backdrop-filter: var(--card-blur); }
+  .vrail { flex-direction: column; height: auto; gap: 4px; padding: 4px; }
   .vrail button { width: 40px; height: 40px; border-radius: 10px; }
+  /* Style jako kreski jak na telefonie: wybrany dłuższy i jasny; nazwa w podpowiedzi po prawej. */
+  .srail { display: flex; flex-direction: column; padding: 4px; border-radius: 14px; transition: opacity .25s ease, transform .3s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s; }
+  body.map .srail { opacity: 0; visibility: hidden; transform: translateY(-8px); transition: opacity .2s ease, transform .25s ease, visibility 0s linear .25s; }
+  .srail button { width: 40px; height: 28px; padding: 0; border: 0; border-radius: 9px; background: none; display: grid; place-items: center; cursor: pointer; }
+  .srail i { width: 12px; height: 2px; border-radius: 1px; background: rgba(255,255,255,0.3); transition: width .2s, background-color .2s; }
+  @media (hover: hover) { .srail button:hover i { background: rgba(255,255,255,0.8); } }
+  .srail button[aria-current="true"] i { width: 20px; background: #fff; }
+  .spill { display: none !important; } /* wybór stylu jest w bocznym menu */
 }

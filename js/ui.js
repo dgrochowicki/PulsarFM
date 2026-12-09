@@ -22,7 +22,7 @@ if (matchMedia("(hover: hover)").matches) {
   const place = () => {
     const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, m = 8;
     let x, y;
-    if (el.closest(".vrail")) { const box = el.closest(".vrail").getBoundingClientRect(); x = box.right + m; y = r.top + (r.height - h) / 2; } // menu boczne: po prawej (autor, 9.12.2026)
+    if (el.closest(".rail")) { const box = el.closest(".rail").getBoundingClientRect(); x = box.right + m; y = r.top + (r.height - h) / 2; } // menu boczne: po prawej (autor, 9.12.2026)
     else { const box = (el.closest(".station") || el).getBoundingClientRect(); x = r.left + (r.width - w) / 2; y = box.top - h - m; if (y < 8) y = box.bottom + m; }
     tip.style.left = Math.round(clamp(x, 8, innerWidth - w - 8)) + "px"; tip.style.top = Math.round(y) + "px";
   };
@@ -179,6 +179,7 @@ UI.frame = (t, dt) => {
   drawPlayerWave(t);
   drawCover(dt);
   drawNowPlaying(t);
+  drawInfoCover();
   if (sheetOpen) syncSkyMarks();
   return sheetOpen;
 };
@@ -425,7 +426,7 @@ function showStyle() {
   const i = STYLE_LIST.findIndex(([k]) => k === vis.style);
   $("spName").textContent = STYLE_LIST[i][1];
   $("sdMark").style.transform = `translateX(${12 * i}px)`;
-  document.querySelectorAll("#spDots [data-style], #sDots [data-style]").forEach((x) => x.setAttribute("aria-current", String(x.dataset.style === vis.style)));
+  document.querySelectorAll("#spDots [data-style], #sDots [data-style], #sRail [data-style]").forEach((x) => x.setAttribute("aria-current", String(x.dataset.style === vis.style)));
 }
 $("sDots").innerHTML = `<i id="sdMark"></i>` + ($("spDots").innerHTML = STYLE_LIST.map(([k, n]) => `<button type="button" data-style="${k}" title="${n}" aria-label="${n}"></button>`).join(""));
 // Zmiana stylu: ostatnia klatka starego obrazu leży chwilę na nowym i gaśnie (autor, 2.12.2026).
@@ -437,12 +438,13 @@ function fadeStyle() {
   f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, easing: "ease-out" }).onfinish = () => { f.width = f.height = 0; };
 }
 $("sDots").style.setProperty("--n", STYLE_LIST.length);
+$("sRail").innerHTML = STYLE_LIST.map(([k, n]) => `<button type="button" data-style="${k}" title="${n}" aria-label="${n}"><i></i></button>`).join("");
 // Kreski stylów pokazują się po wejściu na obraz, dotknięciu go i zmianie stylu, po 3 s znikają.
 let dotsTimer = 0;
 function showDots() { $("sDots").classList.add("show"); clearTimeout(dotsTimer); dotsTimer = setTimeout(() => $("sDots").classList.remove("show"), 3000); }
 canvas.addEventListener("pointerdown", showDots);
 const pickStyle = (k) => { showDots(); if (k === vis.style) return; fadeStyle(); vis.style = k; showStyle(); };
-$("sDots").onclick = $("spDots").onclick = (e) => { const b = e.target.closest("[data-style]"); if (b) { e.stopPropagation(); pickStyle(b.dataset.style); } };
+$("sDots").onclick = $("spDots").onclick = $("sRail").onclick = (e) => { const b = e.target.closest("[data-style]"); if (b) { e.stopPropagation(); pickStyle(b.dataset.style); } };
 $("spName").onclick = (e) => { e.stopPropagation(); const i = STYLE_LIST.findIndex(([k]) => k === vis.style); pickStyle(STYLE_LIST[(i + 1) % STYLE_LIST.length][0]); };
 // Telefon: przesunięcie obrazu w bok zmienia styl (kropki nad odtwarzaczem).
 let swipe = null, swiped = 0;

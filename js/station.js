@@ -24,15 +24,20 @@ function cardFacts(p = psr) {
 const psrTitle = (p = psr) => (p.name.includes(p.short) ? p.name : p.short);
 const akaHTML = (p = psr) => (p.name.includes(p.short) ? "" : `<div class="aka">or ${p.name}</div>`);
 const dlHTML = (rows) => `<dl>${rows.map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join("")}</dl>`;
-function infoHTML(close) {
+// Treść karty pulsara jak na telefonie (projekt autora, 2.12.2026): nazwa, linia „AMBIENT • 84 BPM • 0.71 s”, jak gra, „About” i fakty.
+// Wspólna dla karty „teraz gra” na telefonie i okienka nad odtwarzaczem na komputerze (autor, 9.12.2026: tam był stary układ).
+function cardHTML() {
   const { star, music, how } = cardFacts();
-  return `<div class="info"><div class="handle"></div><div class="dot"></div><div class="info-head"><div><b>${psrTitle()}</b>${akaHTML()}<div class="tag">${psr.desc}</div></div></div>
-    ${dlHTML([...star, ...music])}
-    <div class="how"><span>How it plays</span>${how}</div></div>`;
+  const line = music.map(([k, v]) => (k === "Genre" ? v.toUpperCase() : k === "Tempo" || k === "Key" ? v.split(" · ")[0] : v));
+  return `<h2>${psrTitle()}</h2>${akaHTML()}<p class="np-line">${line.join("<i>•</i>")}</p><p class="np-how">${how}</p>
+    <h3>About</h3><p class="np-desc">${psr.desc}</p>${dlHTML(star)}`;
+}
+function infoHTML() {
+  return `<div class="pc"><span class="np-cover" aria-hidden="true"><canvas id="ipCover" width="84" height="84"></canvas><i id="ipDot"></i></span>${cardHTML()}</div>`;
 }
 function renderCard() {
   const f = psrFacts(psr);
-  $("infoPop").innerHTML = infoHTML(true);
+  $("infoPop").innerHTML = infoHTML();
   if (typeof renderNowPlaying === "function") renderNowPlaying();
   $("psrName").textContent = psrTitle();
   const g = GENRES[psr.genre];
