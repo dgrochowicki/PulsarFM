@@ -2440,7 +2440,7 @@ const GENRES = {
         mix: { Melodia: flute, Akordy: kal, Bas: bass, Stopa: low, Werbel: slap, Perkusjonalia: perc, Shaker: shaker },
         nodes: [low, slap, perc, shaker, ...(q ? [bOut, kCh] : []), bass, kal, flute], tun: [bass],
         step(t, s, bar) {
-          const six = Tone.Time("16n").toSeconds(), at = s % 2 ? t + six * 0.18 : t, rest = bar % 16 === 15, calm = E.dark();
+          const six = Tone.Time("16n").toSeconds(), at = s % 2 ? t + six * 0.18 : t, rest = bar % 16 === 15;
           if (s === 0 && bar % 2 === 0) {
             const part = (bar / 2) % 4;
             chordDeg = windChord(part) ?? prog[part];
@@ -2451,9 +2451,13 @@ const GENRES = {
           if (k) fire(kal, E.n(chordDeg + (q && s === 11 ? 8 : k[1]), 0), at, s === 0 ? 0.7 : 0.45 + Math.random() * 0.15);
           const b = BASS.find(([p]) => p === s);
           if (b && !rest) bass.triggerAttackRelease(E.n(chordDeg + b[2], -2), b[1] * six * 0.95, at, 0.85);
-          // Melodia gra zawsze, także przy Bz na południe (10.12.2026: wcześniej flet milkł razem z perkusją,
-          // więc przy Bz na południe panel nie zapalał nut; jedne dane, jedna melodia).
-          // Ćwierćnutami: jeden pomiar wiatru na ćwierćnutę, fraza na 4 takty; nuta trzyma pół taktu.
+          // Ostatni takt z 16 to oddech: sama kalimba, bas i bicie pulsara. Bz na południe zmienia tylko skalę
+          // (autor, 10.12.2026; wcześniej przy Bz na południe milkły flet i perkusja, więc panel nie zapalał nut).
+          if (rest) return;
+          if (s === 4 || s === 12) fire(slap, "C3", at, q ? 0.7 + Math.random() * 0.18 : 0.8);
+          if (s % 2 === 0 || E.busy() > 0.15) fire(shaker, s % 4 === 2 ? "C3" : "D3", at, (s % 2 ? 0.25 : 0.45) + Math.random() * 0.1);
+          for (const [p, drum, from] of PERC) if (p === s && E.busy() >= from) fire(perc, drum, at, 0.5 + Math.random() * 0.25);
+          // Melodia ćwierćnutami: jeden pomiar wiatru na ćwierćnutę, fraza na 4 takty; nuta trzyma pół taktu.
           if (s % 4 === 0) {
             const i = (bar % 4) * 4 + (s >> 2), mel = windMelody(), d = mel ? mel[i] : motif.at(i);
             if (d != null) {
@@ -2462,11 +2466,6 @@ const GENRES = {
               E.note(n, t); if (mel) E.mel(i, t, n);
             }
           }
-          // Przy Bz na południe zostaje kalimba, bas, flet i bicie pulsara.
-          if (rest || calm) return;
-          if (s === 4 || s === 12) fire(slap, "C3", at, q ? 0.7 + Math.random() * 0.18 : 0.8);
-          if (s % 2 === 0 || E.busy() > 0.15) fire(shaker, s % 4 === 2 ? "C3" : "D3", at, (s % 2 ? 0.25 : 0.45) + Math.random() * 0.1);
-          for (const [p, drum, from] of PERC) if (p === s && E.busy() >= from) fire(perc, drum, at, 0.5 + Math.random() * 0.25);
           if (s === 0 && bar % 4 === 3) motif.mutate(0.5);
         },
         // Każdy błysk pulsara to ćwierćnuta: niskie uderzenie cajónu, mocniej na raz, jak bicie serca.
