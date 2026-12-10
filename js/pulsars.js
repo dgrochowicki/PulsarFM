@@ -70,7 +70,8 @@ const PULSARS = [
   { id: "J0437", genre: "orbit2", // od 7.12.2026 nowa jakość dla wszystkich (autor: „zostawimy po zmianach i puszczamy”); stary w GENRES.orbit
     name: "PSR J0437−4715", short: "J0437", P: 0.005757452, ra: 4.621, dec: -47.25, orbit: { pb: 5.7410459, t0: 54530.1722 }, // orbita z ATNF: okres w dniach, T0 w MJD
     dist: 0.157, desc: "The nearest and brightest millisecond pulsar, spinning 174 times a second. It circles a white dwarf every 5.7 days and keeps time so precisely that astronomers use it to listen for gravitational waves." },
-  { id: "Ter5", genre: "terzan2", // od 8.12.2026 nowa jakość dla wszystkich (autor: „czystszy, podoba mi się”); stary w GENRES.terzan
+  { id: "Ter5", genre: "terzan2", devGenre: "terzan3", // terzan3: lżejszy dla przeglądarki, pod ?dev (10.12.2026)
+    // od 8.12.2026 nowa jakość dla wszystkich (autor: „czystszy, podoba mi się”); stary w GENRES.terzan
     name: "PSR J1748−2446ad", short: "Terzan 5", P: 0.00139595, ra: 17.8013, dec: -24.779,
     dist: 6.62, desc: "The fastest-spinning pulsar known: 716 turns a second. It lives in Terzan 5, a dense cluster of stars near the centre of our Galaxy, and circles a companion star every 26 hours." },
 ].filter((p) => !p.dev || new URLSearchParams(location.search).has("dev")) // nowe stacje najpierw tylko pod ?dev (autor, 6.12.2026)

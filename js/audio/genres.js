@@ -2826,15 +2826,18 @@ const GENRES = {
   // Terzan 5 w nowej jakości (7.12.2026, najpierw pod ?dev): te same role i proporcje, a do tego: nona w akordzie (czwarty głos),
   // tło akordów bez dołu, bas przez nasycenie, melodia przez wolny chorus i w echu ping-pong z nierówną siłą,
   // cichy szum wokół akordu (jak w przykładzie Aphex Twin #3: szum wokół dźwięków), narasta i gaśnie razem z akordem.
+  terzan3: { label: "Experimental", level: 2, how: (psr) => GENRES.terzan.how(psr), pulseBurst: true, flashes: true, scales: ["lydian", "aeolian"],
+    tuning: (psr) => `pure intervals from ${fmt(1 / psr.P, 1)} Hz`, make(B) { return GENRES.terzan2.make(B, true); } },
   terzan2: {
     label: "Experimental", level: 2, /* z pomiaru 8.12.2026 */ how: (psr) => GENRES.terzan.how(psr), pulseBurst: true, flashes: true, scales: ["lydian", "aeolian"],
     tuning: (psr) => `pure intervals from ${fmt(1 / psr.P, 1)} Hz`,
-    make(B) {
+    make(B, light) { // light: lżejsza dla przeglądarki (terzan3, 10.12.2026, pod ?dev; autor słyszał trzaski, nagranie offline czyste)
       const F = 1 / psr.P; // 716,4 Hz
       // Iskra: filtr stoi zawsze na całkowitej wielokrotności obrotu, wiatr wybiera którą.
       const zPan = new Tone.Panner(0).connect(B.lim);
       const zf = new Tone.Filter({ frequency: F * 16, type: "bandpass", Q: 1.5 }).connect(zPan);
-      const crush = new Tone.BitCrusher(4).connect(zf);
+      // W lżejszej te same 4 bity przez WaveShaper (schodki jak w BitCrusherze Tone 14), bez osobnego wątku AudioWorklet.
+      const crush = light ? new Tone.WaveShaper((x) => 0.125 * Math.floor(x / 0.125 + 0.5), 4096).connect(zf) : new Tone.BitCrusher(4).connect(zf);
       const zap = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.0003, decay: 0.004, sustain: 0 } }), -3).connect(crush);
       // Tło: czysty ton pulsara, który pojawia się tylko wewnątrz akordu, razem z jego narastaniem.
       const axisOut = new Tone.Volume(-36).connect(B.rev);
@@ -2850,10 +2853,13 @@ const GENRES = {
       };
       // Akordy: barwa żyje, bo filtr otwiera się razem z narastaniem i zamyka przy wybrzmiewaniu. Trójkąt zamiast zestawu alikwotów, żeby nie szło w organy.
       const padBus = new Tone.Volume(0);
-      padBus.connect(B.side(B.rev));
+      // W lżejszej każdy głos ma jeden trójkąt zamiast dwóch rozstrojonych, a szerokość daje jeden wspólny wolny chorus.
+      const padCh = light ? new Tone.Chorus(0.5, 2.5, 0.4).start() : null;
+      const padOut = padCh || padBus; if (padCh) padBus.connect(padCh);
+      padOut.connect(B.side(B.rev));
       const padDry = new Tone.Gain(0.4).connect(B.side(B.lim));
-      const padHp = new Tone.Filter(150, "highpass"); padBus.connect(padHp); padHp.connect(padDry); // bez dołu na suchej części
-      const padOpts = (attack, release, base, oct) => ({ maxPolyphony: 4, voice: Tone.MonoSynth, options: { oscillator: { type: "fattriangle", count: 2, spread: 11 }, envelope: { attack, decay: 3, sustain: 0.75, release },
+      const padHp = new Tone.Filter(150, "highpass"); padOut.connect(padHp); padHp.connect(padDry); // bez dołu na suchej części
+      const padOpts = (attack, release, base, oct) => ({ maxPolyphony: 4, voice: Tone.MonoSynth, options: { oscillator: light ? { type: "triangle" } : { type: "fattriangle", count: 2, spread: 11 }, envelope: { attack, decay: 3, sustain: 0.75, release },
         filter: { type: "lowpass", Q: 0.8, rolloff: -12 }, filterEnvelope: { attack: attack * 1.15, decay: 3, sustain: 0.45, release, baseFrequency: base, octaves: oct, exponent: 2 } } });
       const voices = [0.073, 0.097, 0.131].map((rate) => { const w = wander(padBus, rate); return { syn: vol(new Tone.PolySynth(padOpts(3.2, 6, 260, 2.4)), -19).connect(w.in), parts: w.parts, w }; });
       // Nona (czwarty głos) przez pływanie pierwszego głosu, bez własnego toru szumu i LFO: mniej pracy dla przeglądarki (autor słyszał trzaski).
@@ -2879,7 +2885,7 @@ const GENRES = {
       return {
         melHz: (d) => into(hz(d), F / 2),
         mix: { Melodia: lead, Akordy: { output: padBus }, "Tło": { output: axisOut }, Szum: { output: hissOut }, Impuls: zap, Bas: low },
-        nodes: [zPan, zf, crush, zap, axisOut, axisEnv, axis, padBus, padDry, padHp, ...voices.flatMap((v) => [v.syn, ...v.parts]), low, lowSat, ...lowW.parts, echo, leadCh, hissOut, hissPan, hissEnv, hissF, hiss, lead], tun: [],
+        nodes: [zPan, zf, crush, zap, axisOut, axisEnv, axis, padBus, ...(padCh ? [padCh] : []), padDry, padHp, ...voices.flatMap((v) => [v.syn, ...v.parts]), low, lowSat, ...lowW.parts, echo, leadCh, hissOut, hissPan, hissEnv, hissF, hiss, lead], tun: [],
         step(t, s, bar) {
           const k = spark++;
           zf.frequency.setValueAtTime(F * Math.round(lerp(13, 18, E.bright())), t);
