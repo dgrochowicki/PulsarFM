@@ -437,11 +437,10 @@ const GENRES = {
           const b = BASS.find(([p]) => p === s);
           if (b) bass.triggerAttackRelease(E.n(chordDeg + b[1], -2), b[2] * six * 0.9, at, 0.8 + Math.random() * 0.1);
           // Perkusja: rimshot poza bitem (gęściej przy gęstym wietrze), shaker ósemkami, przy gęstym szesnastkami; klaps raz na dwa takty.
-          if (!E.dark()) {
-            for (const [p, from] of RIM) if (p === s && E.busy() >= from) fire(rim, "C3", at, 0.45 + Math.random() * 0.25);
-            if (s % 2 === 0 || E.busy() > 0.2) fire(shaker, s % 4 === 2 ? "C3" : "D3", at, (s % 2 ? 0.25 : 0.4) + Math.random() * 0.15);
-            if (s === 12 && bar % 2 === 1) fire(clap, "C3", t, 0.5 + Math.random() * 0.2);
-          }
+          // Bz na południe zmienia tylko skalę (autor, 10.12.2026; wcześniej perkusja wtedy milkła).
+          for (const [p, from] of RIM) if (p === s && E.busy() >= from) fire(rim, "C3", at, 0.45 + Math.random() * 0.25);
+          if (s % 2 === 0 || E.busy() > 0.2) fire(shaker, s % 4 === 2 ? "C3" : "D3", at, (s % 2 ? 0.25 : 0.4) + Math.random() * 0.15);
+          if (s === 12 && bar % 2 === 1) fire(clap, "C3", t, 0.5 + Math.random() * 0.2);
           // Melodia: każdy pomiar wiatru to ósemka, fraza na dwa takty, powtarza się, aż przyjdzie nowy pomiar; echo dopowiada resztę.
           const i = (bar % 2) * 8 + (s >> 1), mel = windMelody(), md = motif.at(s);
           if (mel ? s % 2 === 0 && mel[i] != null : md != null) {
@@ -565,14 +564,13 @@ const GENRES = {
             const notes = [chordDeg + 2, chordDeg + 4, chordDeg + 6, chordDeg + 8].map((d) => E.n(d, -1));
             chords.triggerAttackRelease(notes, "16n", at, (s === 14 ? 0.4 : 0.6) + Math.random() * 0.1);
           }
-          if (!E.dark()) {
-            // Werbel na trzy (one drop nad stopą na każdym błysku).
-            if (s === 8) { snare.triggerAttackRelease("16n", t, 0.75 + Math.random() * 0.1); snBody.triggerAttackRelease(E.n(4, -1), "32n", t, 0.6); }
-            // Hi-hat: ósemki, przy gęstym wietrze szesnastki; losowa siła.
-            if (s % 2 === 0 || E.busy() > 0.3) hat.triggerAttackRelease("32n", at, (s % 4 === 2 ? 0.55 : s % 2 ? 0.25 : 0.38) + Math.random() * 0.15);
-          }
-          // Rzut w echo pod koniec taktu: częściej przy gęstym wietrze i przy Bz na południe (wtedy dub robi się ciemny i pusty).
-          if (s === 12 && bar >= throwUntil && chance(0.15 + E.busy() * 0.25 + (E.dark() ? 0.2 : 0))) { throwEcho(t, Tone.Time("1m").toSeconds()); throwUntil = bar + 2; }
+          // Bz na południe zmienia tylko skalę (autor, 10.12.2026; wcześniej perkusja wtedy milkła, a rzutów w echo było więcej).
+          // Werbel na trzy (one drop nad stopą na każdym błysku).
+          if (s === 8) { snare.triggerAttackRelease("16n", t, 0.75 + Math.random() * 0.1); snBody.triggerAttackRelease(E.n(4, -1), "32n", t, 0.6); }
+          // Hi-hat: ósemki, przy gęstym wietrze szesnastki; losowa siła.
+          if (s % 2 === 0 || E.busy() > 0.3) hat.triggerAttackRelease("32n", at, (s % 4 === 2 ? 0.55 : s % 2 ? 0.25 : 0.38) + Math.random() * 0.15);
+          // Rzut w echo pod koniec taktu: częściej przy gęstym wietrze.
+          if (s === 12 && bar >= throwUntil && chance(0.15 + E.busy() * 0.25)) { throwEcho(t, Tone.Time("1m").toSeconds()); throwUntil = bar + 2; }
           // Iskry: rzadko, na ósemkach, z nut akordu wysoko.
           if (s % 2 === 0 && chance(0.04 + E.busy() * 0.08)) {
             spPan.pan.setValueAtTime(Math.random() * 1.6 - 0.8, at);
