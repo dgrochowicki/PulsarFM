@@ -1,0 +1,69 @@
+# Szukanie trzasków w samym dźwięku (10.12.2026, autor: „Terzan trzeszczy”).
+# Silnik gra stację offline (bez pośpiechu, więc przeciążenie komputera nie gra roli) i zapisuje WAV.
+# Jeśli w nim nie ma trzasków, a w przeglądarce są, winne jest liczenie na żywo (procesor), nie muzyka.
+# Wynik: liczba i chwile ostrych skoków w adnotacjach przebiegu, WAV-y do odsłuchu jako artefakt (3 dni).
+name: Trzaski
+on:
+  push:
+    branches: [techno]
+    paths: [".github/workflows/trzaski.yml"]
+  workflow_dispatch:
+    inputs:
+      psr: { description: "Pulsar (id z js/pulsars.js)", required: false }
+env:
+  PSR: ${{ inputs.psr || 'Ter5' }}
+jobs:
+  trzaski:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        wariant: [calosc, bez-impulsu]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright, Chrome, ffmpeg, numpy
+        run: |
+          npm i --no-save playwright
+          google-chrome --version || npx playwright install --with-deps chrome
+          which ffmpeg || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
+          pip install -q numpy
+      - name: Dźwięk offline (3 min)
+        run: |
+          MUTE=""; [ "${{ matrix.wariant }}" = "bez-impulsu" ] && MUTE="--mute Impuls"
+          FFMPEG=$(which ffmpeg) node tools/render.mjs --psr "$PSR" --min 3 --audio-only --lufs off $MUTE --name t
+      - name: Szukanie trzasków
+        run: |
+          python3 - <<'EOF'
+          import glob, wave, numpy as np
+          f = glob.glob("renders/t/*.wav")[0]
+          w = wave.open(f); sr = w.getframerate()
+          x = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, 2).astype(np.float32) / 32768
+          name = "${{ matrix.wariant }}"
+          peak = np.abs(x).max()
+          # Trzask = nagły skok przebiegu: druga różnica dużo większa niż zwykle w otoczeniu (okno 0,1 s).
+          hits = []
+          for c in range(2):
+              d2 = np.abs(np.diff(x[:, c], 2))
+              win = sr // 10
+              n = len(d2) // win
+              blocks = d2[: n * win].reshape(n, win)
+              med = np.median(blocks, axis=1) + 1e-6
+              for b in range(n):
+                  i = np.argmax(blocks[b]); v = blocks[b, i]
+                  if v > 0.02 and v > 40 * med[b]:
+                      hits.append(((b * win + i) / sr, c, v / med[b]))
+          hits.sort()
+          times = sorted({round(t, 1) for t, _, _ in hits})
+          print(f"{name}: szczyt {20*np.log10(peak+1e-9):.1f} dBFS, ostre skoki: {len(times)}")
+          print("chwile [s]:", times[:60])
+          print(f"::notice title={name}::szczyt {20*np.log10(peak+1e-9):.1f} dBFS, ostre skoki w {len(times)} miejscach (na 180 s); pierwsze: {', '.join(str(t) for t in times[:25])}")
+          EOF
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trzaski-${{ matrix.wariant }}
+          path: renders/t/*.wav
+          retention-days: 3
