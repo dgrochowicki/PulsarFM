@@ -194,8 +194,20 @@ function perfMark(time) {
   if (lead < perfStat.lead) perfStat.lead = lead;
   if (lead < 0.005) perfStat.late++;
 }
+// Krok, który przyszedł po czasie (strona stała dłużej niż zapas 0,1 s, np. przy budowie nowej stacji), gra chwilę później
+// zamiast w przeszłości: obwiednie zaczęte w przeszłości skaczą do środka narastania i trzaskają (10.12.2026). Każdy następny
+// spóźniony krok o 1 ms dalej, bo syntezatory jednogłosowe nie przyjmą dwóch nut w tej samej chwili. Offline bez zmian.
+let lastLate = 0;
+function onTime(time) {
+  if (Tone.context.rawContext.startRendering) return time;
+  const min = Tone.context.currentTime + 0.01;
+  if (time >= min) return time;
+  lastLate = Math.max(min, lastLate + 0.001);
+  return lastLate;
+}
 function onStep(time) {
   perfMark(time);
+  time = onTime(time);
   if (!G) return;
   // Zegar pulsara rusza od pierwszego kroku gatunku. Transport.ticks jest za nim o lookAhead, więc nie nadaje się do wyrównania.
   if (pulsePending) {
@@ -218,6 +230,7 @@ function onStep(time) {
 
 function onPulse(time) {
   perfMark(time);
+  time = onTime(time);
   if (G && G.inst.pulse) G.inst.pulse(time);
   Tone.Draw.schedule(() => vis.pulse(), time);
 }
@@ -262,7 +275,12 @@ function applyPulsarAudio() {
   if (G) {
     const { inst: old, bus: oldBus } = G;
     old.nodes.forEach((n) => n.releaseAll && n.releaseAll());
-    const drop = () => [...old.nodes, ...Object.values(oldBus), ...oldBus.panners].forEach((n) => { try { n.dispose(); } catch (e) {} });
+    // Sprzątanie po kawałku (25 węzłów co 50 ms): całą stację naraz strona sprzątała tak długo, że kroki nowej się spóźniały.
+    const drop = () => {
+      const list = [...old.nodes, ...Object.values(oldBus), ...oldBus.panners];
+      const chunk = () => { list.splice(0, 25).forEach((n) => { try { n.dispose(); } catch (e) {} }); if (list.length) setTimeout(chunk, 50); };
+      chunk();
+    };
     // Po Stop dźwięk jest zamrożony (kontekst uśpiony), więc wyciszanie ruszyłoby dopiero po Play i stary pulsar zagrałby przez chwilę (autor, 18.11.2026).
     if (playing) { Object.values(oldBus).forEach((g) => g.gain.rampTo(0, 3)); setTimeout(drop, 4000); }
     else { drop(); flushTail = true; }
