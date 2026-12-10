@@ -52,6 +52,7 @@ jobs:
           N=${PARTS:-$(node -e "console.log(Math.max(1, Math.ceil($MIN / 12)))")}
           NAME="$PSR-$STYLE-$(date -u +%Y-%m-%d-%H%M)"
           GENRE=$(j genre); G=""; [ "$GENRE" != "undefined" ] && G=" --genre ${GENRE// /_}" # nazwa gatunku na filmie (spacje jako _)
+          [ "$(j tour)" = "true" ] && G="$G --tour" # Lot: wycieczka po niebie wokół pulsara
           echo "args=--psr $PSR --min $MIN --style $STYLE --fps $FPS$G" >> "$GITHUB_OUTPUT"
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
           echo "parts=$(node -e "console.log(JSON.stringify([...Array($N).keys()]))")" >> "$GITHUB_OUTPUT"

@@ -40,6 +40,7 @@ const KEEP = parseInt(arg("keep", "0"), 10);
 // Dane na ekranie (projekt autora z Figmy, 10.12.2026, docs/research/Youtube _test): pulsar na dole po lewej, pomiary na dole
 // po prawej, źródło u góry po prawej, JetBrains Mono 22 px przy 1080. --clean: film bez napisów, jak dawniej.
 const GENRE = arg("genre", "").replace(/_/g, " "); // nazwa gatunku na filmie zamiast tej z aplikacji (autor, 10.12.2026: J0437 jako „Experimental Ambient”); podkreślnik = spacja
+const TOUR = process.argv.includes("--tour"); // Lot: kamera zwiedza niebo wokół pulsara (js/visual/flight.js)
 const OVERLAY = !process.argv.includes("--clean") && !process.argv.includes("--cover"); // okładka zawsze bez napisów
 // --part i/n: tylko i-ty z n kawałków obrazu (chmura liczy kawałki równolegle, potem je skleja). Każdy kawałek liczy cały
 // dźwięk z tym samym ziarnem losowania i tymi samymi danymi (--data), więc zdarzenia obrazu są wszędzie te same; obraz przed
@@ -423,7 +424,7 @@ const ff = spawn(FF, ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2p
   "-pix_fmt", "yuv420p", vidPath], { stdio: ["pipe", "inherit", "inherit"] });
 let ffDead = false;
 const ffDone = new Promise((res) => ff.on("close", (c) => { ffDead = true; res(c); }));
-await page.evaluate(([full, th, raw, cover, coverText, ov, genre]) => { window.__full = full; window.__thumbAt = th; window.__raw = raw; window.__cover = cover; window.__coverText = coverText; window.__overlay = ov; window.__genre = genre; }, [process.argv.includes("--full"), THUMB, gpuArgs.length > 0, process.argv.includes("--cover"), process.argv.includes("--cover-text"), OVERLAY, GENRE]);
+await page.evaluate(([full, th, raw, cover, coverText, ov, genre, tour]) => { window.__full = full; window.__thumbAt = th; window.__raw = raw; window.__cover = cover; window.__coverText = coverText; window.__overlay = ov; window.__genre = genre; window.__fltTour = tour; }, [process.argv.includes("--full"), THUMB, gpuArgs.length > 0, process.argv.includes("--cover"), process.argv.includes("--cover-text"), OVERLAY, GENRE, TOUR ? DUR : 0]);
 if (OVERLAY) await page.evaluate(() => document.fonts.load('22px "JetBrains Mono"')).catch(() => {});
 await page.evaluate(() => {
   // Karta graficzna w Chrome bez okna rysuje czasem w losowym miejscu kropkę ok. 4×2 px prawie czarną (nie NaN z shadera:

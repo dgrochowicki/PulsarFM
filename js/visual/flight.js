@@ -92,7 +92,14 @@ function drawFlight(dt, time) {
   const T = FLT.t;
   // Kierunek: grający pulsar, wokół którego kamera wolno błądzi (kilka stopni), i powolny obrót całości.
   const pd = fltDir(psr.ra, psr.dec), pb = fltBasis(pd, 0);
-  const ox = 0.06 * Math.sin(T * 0.021) + 0.025 * Math.sin(T * 0.057 + 1), oy = 0.04 * Math.sin(T * 0.017 + 2) + 0.015 * Math.sin(T * 0.049);
+  let ox = 0.06 * Math.sin(T * 0.021) + 0.025 * Math.sin(T * 0.057 + 1), oy = 0.04 * Math.sin(T * 0.017 + 2) + 0.015 * Math.sin(T * 0.049);
+  // Wycieczka wokół pulsara na filmie (tools/render.mjs --tour, autor 10.12.2026: „sama zmiana stacji jest fajna, jak niebo się
+  // zmienia”): co 4 minuty kamera skręca jak przy zmianie stacji w inny kawałek nieba 20–35° od pulsara, co trzecia wraca do niego;
+  // ostatnie 2 minuty filmu przy pulsarze. W aplikacji wyłączone.
+  if (window.__fltTour && T < window.__fltTour - 120) {
+    const k = Math.floor(T / 240);
+    if (k % 3) { const a = k * 2.39996, r = k % 3 === 1 ? 0.36 : 0.6; ox += r * Math.cos(a); oy += r * Math.sin(a); }
+  }
   const target = fltNorm(pd.map((v, i) => v + pb.r[i] * ox + pb.u[i] * oy));
   if (!FLT.fwd) FLT.fwd = target;
   // Skręt do celu: prędkość kątowa rośnie i maleje łagodnie, najwyżej ok. 17° na sekundę (przy zmianie stacji przelot).
