@@ -81,9 +81,11 @@ for (const id of ["B0329", "B1919", "J2144", "B0626", "B0727", "Vela", "Crab", "
 }
 
 // Pulsar bez muzyki (gatunek `soon`) jest cicho, a po nim następny znowu gra.
-await page.evaluate(() => { const p = PULSARS.find((p) => p.id === "J0437"), g = p.genre; p.genre = "soon"; selectPulsar(p); p.genre = g; });
+// Gatunek wraca dopiero po pomiarze: przy graniu stacja buduje się 0,12 s po wyborze (przygaśnięcie jak w radiu, 10.12.2026).
+await page.evaluate(() => { const p = PULSARS.find((p) => p.id === "J0437"); window.__g = p.genre; p.genre = "soon"; selectPulsar(p); });
 await page.waitForTimeout(3000);
 const silentRms = await rms();
+await page.evaluate(() => { PULSARS.find((p) => p.id === "J0437").genre = window.__g; });
 await page.evaluate(() => selectPulsar(PULSARS.find((p) => p.id === "B0329")));
 await page.waitForTimeout(3000);
 const backRms = await rms();
