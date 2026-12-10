@@ -266,13 +266,28 @@ function toggleLayer(key, node) {
   UI.layers();
 }
 
+// Zmiana stacji w czasie grania jak w radiu (10.12.2026, autor: trzaski przy zmianie stacji i chwilę po niej, mimo
+// pomiaru spóźnionych kroków): dźwięk przygasa w 80 ms, strona sprząta starą stację i buduje nową w ciszy (Safari gubi
+// wtedy dźwięk na chwilę), potem muzyka wraca w 0,5 s. Wcześniej stara stacja cichła 3 s na własnych szynach.
+let switchT = 0, switching = false;
 function applyPulsarAudio() {
   M = musicFor(psr);
   vis.fast = M.kind === "tone";
   if (!A) return;
+  if (G && playing && !switching && !Tone.context.rawContext.startRendering) {
+    clearTimeout(switchT);
+    const now = Tone.context.currentTime;
+    A.master.volume.cancelScheduledValues(now);
+    A.master.volume.rampTo(-80, 0.08, now);
+    switchT = setTimeout(() => { switching = true; try { applyPulsarAudio(); } finally { switching = false; } }, 120);
+    return;
+  }
   const def = GENRES[psr.genre];
   // Stary gatunek płynnie cichnie na własnych szynach, nowy startuje od początku taktu.
-  if (G) {
+  if (G && switching) {
+    const { inst: old, bus: oldBus } = G;
+    [...old.nodes, ...Object.values(oldBus), ...oldBus.panners].forEach((n) => { try { n.dispose(); } catch (e) {} });
+  } else if (G) {
     const { inst: old, bus: oldBus } = G;
     old.nodes.forEach((n) => n.releaseAll && n.releaseAll());
     // Sprzątanie po kawałku (25 węzłów co 50 ms): całą stację naraz strona sprzątała tak długo, że kroki nowej się spóźniały.
