@@ -394,7 +394,7 @@ function mediaSync() {
   const ms = navigator.mediaSession;
   if (!ms || !window.MediaMetadata) return;
   try {
-    ms.metadata = new MediaMetadata({ title: psrTitle(), artist: GENRES[psr.genre].label, album: "Pulsar.fm", artwork: [{ src: coverArt(), sizes: "512x512" }] });
+    ms.metadata = new MediaMetadata({ title: psrTitle(), artist: GENRES[psr.genre].label, album: "PSR.fm", artwork: [{ src: coverArt(), sizes: "512x512" }] });
     ms.playbackState = playing ? "playing" : "paused";
   } catch (e) {}
 }
