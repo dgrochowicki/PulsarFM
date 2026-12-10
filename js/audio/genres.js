@@ -2861,13 +2861,15 @@ const GENRES = {
       const padHp = new Tone.Filter(150, "highpass"); padOut.connect(padHp); padHp.connect(padDry); // bez dołu na suchej części
       const padOpts = (attack, release, base, oct) => ({ maxPolyphony: 4, voice: Tone.MonoSynth, options: { oscillator: light ? { type: "triangle" } : { type: "fattriangle", count: 2, spread: 11 }, envelope: { attack, decay: 3, sustain: 0.75, release },
         filter: { type: "lowpass", Q: 0.8, rolloff: -12 }, filterEnvelope: { attack: attack * 1.15, decay: 3, sustain: 0.45, release, baseFrequency: base, octaves: oct, exponent: 2 } } });
-      const voices = [0.073, 0.097, 0.131].map((rate) => { const w = wander(padBus, rate); return { syn: vol(new Tone.PolySynth(padOpts(3.2, 6, 260, 2.4)), -19).connect(w.in), parts: w.parts, w }; });
+      // Lżejsza: jeden trójkąt jest głośniejszy niż dwa rozstrojone, więc ciszej o tyle, ile wyszło z pomiaru warstw (10.12.2026: akordy +2,8, bas +4,6 dB).
+      const padDb = light ? -21.8 : -19, lowDb = light ? -17.6 : -13;
+      const voices = [0.073, 0.097, 0.131].map((rate) => { const w = wander(padBus, rate); return { syn: vol(new Tone.PolySynth(padOpts(3.2, 6, 260, 2.4)), padDb).connect(w.in), parts: w.parts, w }; });
       // Nona (czwarty głos) przez pływanie pierwszego głosu, bez własnego toru szumu i LFO: mniej pracy dla przeglądarki (autor słyszał trzaski).
-      voices.push({ syn: vol(new Tone.PolySynth(padOpts(3.2, 6, 260, 2.4)), -19).connect(voices[0].w.in), parts: [] });
+      voices.push({ syn: vol(new Tone.PolySynth(padOpts(3.2, 6, 260, 2.4)), padDb).connect(voices[0].w.in), parts: [] });
       // Bas: dolny głos akordu, szybciej wchodzi, bo przechodzi po dźwiękach także w połowie akordu.
       const lowSat = new Tone.Chebyshev({ order: 2, wet: 0.45 }).connect(B.lim);
       const lowW = wander(lowSat, 0.053);
-      const low = vol(new Tone.PolySynth(padOpts(1.3, 4.5, 180, 1.4)), -13).connect(lowW.in);
+      const low = vol(new Tone.PolySynth(padOpts(1.3, 4.5, 180, 1.4)), lowDb).connect(lowW.in);
       // Melodia: miękki, szklisty dźwięk wysoko, blisko tonu pulsara, niesiony przez długie echo.
       const echo = new Tone.PingPongDelay({ delayTime: "2n.", feedback: 0.4, wet: 0.35 }).connect(B.rev);
       const leadCh = new Tone.Chorus(0.6, 3, 0.35).start().connect(B.side(echo));
