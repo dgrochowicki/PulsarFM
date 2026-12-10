@@ -186,7 +186,16 @@ function formState() {
     : FORM.thinUntil >= 0 ? "przerzedzenie z gęstości" : "pełna";
 }
 
+// Pomiar pod ?dev (10.12.2026, autor: trzaski przy łapaniu mapy i ruszaniu myszą; nagranie offline czyste): ile zapasu
+// ma każdy krok i błysk przed chwilą zagrania. Krok policzony po czasie (zapas < 5 ms) gra za późno i może trzasnąć.
+const perfStat = { late: 0, lead: Infinity, stall: 0 };
+function perfMark(time) {
+  const lead = time - Tone.context.currentTime;
+  if (lead < perfStat.lead) perfStat.lead = lead;
+  if (lead < 0.005) perfStat.late++;
+}
 function onStep(time) {
+  perfMark(time);
   if (!G) return;
   // Zegar pulsara rusza od pierwszego kroku gatunku. Transport.ticks jest za nim o lookAhead, więc nie nadaje się do wyrównania.
   if (pulsePending) {
@@ -208,6 +217,7 @@ function onStep(time) {
 }
 
 function onPulse(time) {
+  perfMark(time);
   if (G && G.inst.pulse) G.inst.pulse(time);
   Tone.Draw.schedule(() => vis.pulse(), time);
 }

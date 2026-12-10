@@ -470,7 +470,15 @@ canvas.addEventListener("touchend", (e) => {
 showStyle();
 $("flare").onclick = () => triggerFlare(mode === "storm" ? 4 : 3);
 $("thinBtn").onclick = () => { FORM.force = !FORM.force; FORM.thinNext = 0; $("thinBtn").classList.toggle("on", FORM.force); };
-setInterval(() => { if (devMode) $("formInfo").textContent = `Forma: ${formState()} · gęstość ${Math.round(densRatio() * 100)}% mediany`; }, 1000);
+// Pod ?dev także pomiar czasu (perfStat w js/audio/player.js): spóźnione kroki od startu, najmniejszy zapas kroku
+// i najdłuższa przerwa między klatkami strony w ostatniej sekundzie (przy łapaniu mapy widać, czy strona zatrzymuje dźwięk).
+if (devMode) { let last = performance.now(); const w = () => { const n = performance.now(); perfStat.stall = Math.max(perfStat.stall, n - last); last = n; requestAnimationFrame(w); }; requestAnimationFrame(w); }
+setInterval(() => {
+  if (!devMode) return;
+  const lead = perfStat.lead === Infinity ? "–" : Math.round(perfStat.lead * 1000) + " ms";
+  $("formInfo").textContent = `Forma: ${formState()} · gęstość ${Math.round(densRatio() * 100)}% mediany · spóźnione kroki: ${perfStat.late} · najmniejszy zapas: ${lead} · najdłuższa przerwa strony: ${Math.round(perfStat.stall)} ms`;
+  perfStat.lead = Infinity; perfStat.stall = 0;
+}, 1000);
 $("toggleSliders").onclick = () => { $("sliders").classList.toggle("open"); syncSliders(); };
 canvas.addEventListener("click", (e) => {
   if (performance.now() - swiped < 500) return; // to było przesunięcie
