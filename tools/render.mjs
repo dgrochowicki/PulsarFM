@@ -37,6 +37,10 @@ const DUR = Math.round(MIN * 60);
 const AUDIO_ONLY = process.argv.includes("--audio-only"), MUTE = arg("mute", "").split(",").filter(Boolean); // do szukania stuków: sam WAV, wybrane warstwy wyciszone
 const LUFS = arg("lufs", "-14"); // głośność całego nagrania jak w YouTube (−14 LUFS); --lufs off = surowy wynik silnika
 const KEEP = parseInt(arg("keep", "0"), 10);
+// Dane na ekranie (projekt autora z Figmy, 10.12.2026, docs/research/Youtube _test): pulsar na dole po lewej, pomiary na dole
+// po prawej, źródło u góry po prawej, JetBrains Mono 22 px przy 1080. --clean: film bez napisów, jak dawniej.
+const GENRE = arg("genre", "").replace(/_/g, " "); // nazwa gatunku na filmie zamiast tej z aplikacji (autor, 10.12.2026: J0437 jako „Experimental Ambient”); podkreślnik = spacja
+const OVERLAY = !process.argv.includes("--clean") && !process.argv.includes("--cover"); // okładka zawsze bez napisów
 // --part i/n: tylko i-ty z n kawałków obrazu (chmura liczy kawałki równolegle, potem je skleja). Każdy kawałek liczy cały
 // dźwięk z tym samym ziarnem losowania i tymi samymi danymi (--data), więc zdarzenia obrazu są wszędzie te same; obraz przed
 // swoim kawałkiem przewija bez rysowania (stan stylu, kolory, bity), żeby na łączeniu nie było skoku.
@@ -169,7 +173,7 @@ await page.addInitScript(() => {
 await page.route(/noaa\.gov/, (r) => r.abort()); // dane podaje renderer
 await page.goto(`http://localhost:${PORT}/`);
 await page.waitForFunction(() => typeof mode !== "undefined" && onRecording(), null, { timeout: 20000 }).catch(() => {});
-const info = await page.evaluate(([id, style]) => {
+const info = await page.evaluate(([id, style, genre]) => {
   window.__applyLive = applyLive; clearInterval(liveTimer);
   window.applyLive = () => {}; // dane podaje renderer, minuta po minucie
   window.frame = () => {};     // pętla klatek aplikacji stoi, klatki rysuje render
@@ -179,14 +183,14 @@ const info = await page.evaluate(([id, style]) => {
   vis.style = style;
   const live = mode === "live" && liveOK && lastLive, g = GENRES[p.genre], f = psrFacts(p);
   return {
-    name: p.name, title: psrTitle(p), aka: p.name.includes(p.short) ? "" : p.name, desc: p.desc, genre: g.label,
+    name: p.name, title: psrTitle(p), aka: p.name.includes(p.short) ? "" : p.name, desc: p.desc, genre: genre || g.label,
     tempo: g.flashes ? `flashes ${fmt(1 / p.P, 1)} times a second` : `${f.bpm} BPM, one beat per flash`,
     flashes: !!g.flashes, rate: fmt(1 / p.P, 1), bpm: f.bpm,
     per: f.per, dist: lightYears(p.dist), live: !!live, mode,
     time: live ? lastLive.time.toISOString() : null, craft: live ? lastLive.src : "",
     wind: target.wind, dens: target.dens, bz: target.bz, kp: target.kp, xray: live && target.xray ? xrayClass(target.xray).letter : "",
   };
-}, [PSR, STYLE]);
+}, [PSR, STYLE, GENRE]);
 if (TL) {
   const rec = TL.slice(30), v = (k) => rec.map((r) => r[k]).filter(Number.isFinite), lo = (k) => Math.min(...v(k)), hi = (k) => Math.max(...v(k));
   const flares = rec.filter((r) => r.flareLevel >= 2);
@@ -260,6 +264,9 @@ audio = await page.evaluate(async ([dur, mute, lufs, tl, seed]) => {
     lastLive = { ...row, time: new Date(row.t + ":00Z"), src: row.src };
     if (time != null) { const f = () => {}; f.data = { wind: row.wind, dens: row.dens, bz: row.bz, by: row.by, kp: row.kp, xray: row.xray ?? null }; window.__events.push([time, f]); }
     window.__applyLive(row);
+    // Nazwy nut melodii z tego pomiaru (te same co w panelu aplikacji) dla napisów na filmie.
+    const mel = windMelody();
+    window.__events.push([time ?? 0, Object.assign(() => {}, { ov: { mel: mel ? mel.map((d) => (d == null ? null : melNoteName(d))) : null } })]);
   };
   // Rozbłysk: dźwięk od razu, obraz w swojej chwili.
   const realFlare = vis.flare.bind(vis);
@@ -303,8 +310,9 @@ audio = await page.evaluate(async ([dur, mute, lufs, tl, seed]) => {
   const names = ["beat", "cut", "mel", "pulse", "note", "chord", "flare"], keep = {}, list = [];
   let at = 0;
   for (const n of names) { keep[n] = vis[n]; vis[n] = (...a) => list.push([at, n, a]); }
-  for (const [t, fn] of window.__events) { at = t; if (fn.data) list.push([t, "data", [fn.data]]); else try { fn(); } catch (e) {} }
-  Object.assign(vis, keep);
+  const uiMel = UI.mel; UI.mel = (i, name) => list.push([at, "uimel", [i, name]]); // zapalenie nuty melodii (napisy na filmie)
+  for (const [t, fn] of window.__events) { at = t; if (fn.data) list.push([t, "data", [fn.data]]); else if (fn.ov) list.push([t, "ov", [fn.ov]]); else try { fn(); } catch (e) {} }
+  Object.assign(vis, keep); UI.mel = uiMel;
   window.__ev = list;
   // Przeplecione próbki 16-bit do pobrania kawałkami (WAV) i do odtworzenia przez MediaRecorder (Opus).
   window.__buf = buf;
@@ -415,7 +423,8 @@ const ff = spawn(FF, ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2p
   "-pix_fmt", "yuv420p", vidPath], { stdio: ["pipe", "inherit", "inherit"] });
 let ffDead = false;
 const ffDone = new Promise((res) => ff.on("close", (c) => { ffDead = true; res(c); }));
-await page.evaluate(([full, th, raw, cover, coverText]) => { window.__full = full; window.__thumbAt = th; window.__raw = raw; window.__cover = cover; window.__coverText = coverText; }, [process.argv.includes("--full"), THUMB, gpuArgs.length > 0, process.argv.includes("--cover"), process.argv.includes("--cover-text")]);
+await page.evaluate(([full, th, raw, cover, coverText, ov, genre]) => { window.__full = full; window.__thumbAt = th; window.__raw = raw; window.__cover = cover; window.__coverText = coverText; window.__overlay = ov; window.__genre = genre; }, [process.argv.includes("--full"), THUMB, gpuArgs.length > 0, process.argv.includes("--cover"), process.argv.includes("--cover-text"), OVERLAY, GENRE]);
+if (OVERLAY) await page.evaluate(() => document.fonts.load('22px "JetBrains Mono"')).catch(() => {});
 await page.evaluate(() => {
   // Karta graficzna w Chrome bez okna rysuje czasem w losowym miejscu kropkę ok. 4×2 px prawie czarną (nie NaN z shadera:
   // strażnik w shaderze jej nie łapie), także przy samym odczycie płótna. Dlatego klatka idzie przez płótno liczone na procesorze
@@ -441,6 +450,44 @@ await page.evaluate(() => {
     o2d.putImageData(img, 0, 0);
     return oc;
   };
+  // Napisy z danymi (projekt autora, 10.12.2026). Wartości płyną jak w aplikacji (cur), nuta melodii żółknie, gdy zabrzmi.
+  const OV = { mel: null, lit: -1, litT: -9 };
+  const g = GENRES[psr.genre], f = psrFacts(psr);
+  const left = [psrTitle(), (window.__genre || g.label).toUpperCase(), g.flashes ? `${fmt(1 / psr.P, 1)} FLASHES/s` : `${f.bpm} BPM`, `PSR rotation ${f.per}`];
+  window.drawOverlay = (t, c2d) => {
+    const k = c2d.canvas.height / 1080, w = c2d.canvas.width, M = 40 * k, LH = 29 * k, GREY = "rgba(255,255,255,0.72)", WHITE = "#fff", YEL = "#ffcf6e";
+    c2d.save();
+    c2d.font = `${22 * k}px "JetBrains Mono", ui-monospace, monospace`;
+    c2d.textBaseline = "middle"; c2d.textAlign = "left";
+    c2d.shadowColor = "rgba(0,0,0,0.55)"; c2d.shadowBlur = 6 * k;
+    const line = (x, y, parts) => { for (const [txt, col] of parts) { c2d.fillStyle = col; c2d.fillText(txt, x, y); x += c2d.measureText(txt).width; } };
+    // U góry po prawej: źródło. Prawa kolumna zaczyna się tam, gdzie ten napis (do prawego marginesu).
+    const top = "RECORDED DATA · NOAA, L1", rx = w - M - c2d.measureText(top).width;
+    line(rx, 54 * k, [[top, GREY]]); line(rx, 91 * k, [["_", GREY]]);
+    // Na dole po lewej: pulsar. Ostatnia linia obu bloków na 816, kursor na 852 (nad paskiem YouTube i znakiem wodnym).
+    const yl = 816 * k - (left.length - 1) * LH;
+    left.forEach((txt, i) => line(M, yl + i * LH, [[txt, i ? GREY : WHITE]]));
+    line(M, 852 * k, [["_", GREY]]);
+    // Na dole po prawej: pomiary. Melodia: nuty z tego pomiaru, ta, która właśnie gra, na żółto.
+    const mel = [["MELODY", GREY]];
+    if (OV.mel) OV.mel.forEach((n, i) => { if (n) mel.push([" " + n, i === OV.lit && t - OV.litT < 0.6 ? YEL : GREY]); });
+    else mel.push([" –", GREY]);
+    const bzSouth = cur.bz < -2;
+    const right = [
+      [[`SOLAR WIND ${fmt(cur.wind, 1)} km/s`, GREY]],
+      mel,
+      [[`DENSITY ${fmt(cur.dens, 1)} p/cm³`, GREY]],
+      [["MAGNETIC FIELD", GREY]],
+      [[`By ${fmt(cur.by, 1)} nT Bz ${fmt(cur.bz, 1)} nT`, bzSouth ? WHITE : GREY]], // Bz na południe: jaśniej, jak na makiecie
+      [[`KP ${fmt(cur.kp, 1)}`, GREY]],
+      [[`SOLAR FLARE ${xrayClass(target.xray).letter}`, GREY]],
+    ];
+    const yr = 816 * k - (right.length - 1) * LH;
+    right.forEach((parts, i) => line(rx, yr + i * LH, parts));
+    line(rx, 852 * k, [["_", GREY]]);
+    c2d.restore();
+  };
+  const ovC = document.createElement("canvas");
   window.__fake = 0; window.__thumb = null;
   performance.now = () => window.__fake;
   window.__frames = (from, n, fps, draw = true) => {
@@ -449,7 +496,15 @@ await page.evaluate(() => {
     for (let i = from; i < from + n; i++) {
       const t = i / fps;
       window.__fake = t * 1000;
-      while (ev.length && ev[0][0] <= t) { const [, n, a] = ev.shift(); try { if (n === "data") Object.assign(target, a[0]); else vis[n](...a); } catch (e) {} }
+      while (ev.length && ev[0][0] <= t) {
+        const [, n, a] = ev.shift();
+        try {
+          if (n === "data") Object.assign(target, a[0]);
+          else if (n === "ov") { OV.mel = a[0].mel ? a[0].mel.slice() : null; }
+          else if (n === "uimel") { OV.lit = a[0]; OV.litT = t; if (a[1] && OV.mel && OV.mel[a[0]]) OV.mel[a[0]] = a[1]; }
+          else vis[n](...a);
+        } catch (e) {}
+      }
       stepData();
       vis.hue = lerp(vis.hue, vis.hueTarget, 1 - Math.exp(-dt * 0.6));
       vis.beatT *= Math.exp(-dt * 7);
@@ -458,7 +513,13 @@ await page.evaluate(() => {
       STYLES[vis.style](dt, t);
       if (!draw) continue;
       // Na procesorze (SwiftShader) kropek z karty graficznej nie ma, więc bez kosztownej naprawy piksel po pikselu.
-      const jpg = (window.__raw ? document.getElementById("c") : patchDots()).toDataURL("image/jpeg", 0.95);
+      let outC = window.__raw ? document.getElementById("c") : patchDots();
+      // Napisy na osobnej kopii klatki: style z „pamięcią” (smugi Lotu) czytają poprzednią klatkę z płótna c.
+      if (window.__overlay) {
+        if (outC.id === "c") { if (ovC.width !== outC.width || ovC.height !== outC.height) { ovC.width = outC.width; ovC.height = outC.height; } ovC.getContext("2d").drawImage(outC, 0, 0); outC = ovC; }
+        drawOverlay(t, outC.getContext("2d"));
+      }
+      const jpg = outC.toDataURL("image/jpeg", 0.95);
       // Miniaturka: pierwsza klatka po sekundzie THUMB tuż po bicie albo błysku (żyłki rozjaśnione), najpóźniej 4 s później.
       if (!window.__thumb && t >= window.__thumbAt && (vis.beatT > 0.5 || vis.pulseT > 0.5 || t >= window.__thumbAt + 4)) window.__thumb = jpg.slice(23);
       out.push(jpg.slice(23));
