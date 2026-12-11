@@ -15,6 +15,9 @@ on:
       min: { description: "Długość w minutach", required: false }
       style: { description: "Styl obrazu (marble, aurora, strings…)", required: false }
       fps: { description: "Klatki na sekundę", required: false }
+permissions:
+  contents: read
+  actions: read # paczka „dzwiek” z poprzedniego przebiegu (dzwiek_z w zamówieniu)
 concurrency:
   group: render-${{ github.ref }}
   cancel-in-progress: false
@@ -26,7 +29,7 @@ jobs:
     timeout-minutes: 300
     outputs:
       args: ${{ steps.plan.outputs.args }}
-      name: ${{ steps.plan.outputs.name }}
+      name: ${{ steps.nazwa.outputs.name }}
       parts: ${{ steps.plan.outputs.parts }}
     steps:
       - uses: actions/checkout@v4
@@ -56,9 +59,25 @@ jobs:
           J=$(j jasno); [ "$J" != "undefined" ] && G="$G --jasno $J" # Lot: jaśniej na filmie
           echo "args=--psr $PSR --min $MIN --style $STYLE --fps $FPS$G" >> "$GITHUB_OUTPUT"
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          # "dzwiek_z": numer przebiegu: ten sam dźwięk, dane i zdarzenia, liczy się tylko obraz (autor, 11.12.2026:
+          # ten sam film J0437 jeszcze raz, jaśniej). Paczka „dzwiek” żyje 2 dni.
+          DZ=$(j dzwiek_z); [ "$DZ" != "undefined" ] && echo "from=$DZ" >> "$GITHUB_OUTPUT"
           echo "parts=$(node -e "console.log(JSON.stringify([...Array($N).keys()]))")" >> "$GITHUB_OUTPUT"
           echo "::notice title=Zamówienie::$PSR, $MIN min, $STYLE, $FPS kl./s, $N kawałków obrazu"
+      - uses: actions/download-artifact@v4
+        if: steps.plan.outputs.from != ''
+        with:
+          name: dzwiek
+          path: renders/
+          run-id: ${{ steps.plan.outputs.from }}
+          github-token: ${{ github.token }}
+      - name: Nazwa
+        id: nazwa
+        run: |
+          if [ -n "${{ steps.plan.outputs.from }}" ]; then N=$(ls renders | head -1); echo "::notice title=Dźwięk z przebiegu ${{ steps.plan.outputs.from }}::$N"; ls -la "renders/$N"; else N="${{ steps.plan.outputs.name }}"; fi
+          echo "name=$N" >> "$GITHUB_OUTPUT"
       - name: Dźwięk i zdarzenia obrazu
+        if: steps.plan.outputs.from == ''
         run: |
           set -o pipefail
           FFMPEG=$(which ffmpeg) node tools/render.mjs ${{ steps.plan.outputs.args }} --name "${{ steps.plan.outputs.name }}" --audio-only 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
