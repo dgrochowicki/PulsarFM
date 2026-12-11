@@ -768,20 +768,22 @@ const GENRES = {
   // akordy grane jakby z echem”). Pomiar nagrania: ok. 80 na minutę, akordy równo ósemkami (160/min), bez wyraźnej stopy
   // i bez pompowania; 71% energii 100–250 Hz, nad 500 Hz 3%; es-moll, bas B♭, E♭, F#. Najpierw pod ?dev (B1541+09, 80,2/min).
   pulsechords: {
-    label: "Ambient", level: -1, /* z pomiaru 11.12.2026: przy 0 −0,3 od mediany; przy −3 −2,4, potem −2,7 (akordy +7), potem akordy jeszcze +3 */ pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
-    how: (psr) => `Pulsing chords in a deep space echo. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, distant beat, and between the flashes short chords pulse in eighth notes and spill into a stereo echo. The top note of each chord follows the melody written by the solar wind, and the chords themselves change with the wind. A low, warm hum holds the root, and a quiet wash of noise grows with the density of the wind.`,
+    label: "Ambient", level: 1, /* z pomiaru 11.12.2026: przy 0 −0,3 od mediany; przy −3 −2,4, potem −2,7 (akordy +7), przy −1 −2,2; potem szesnastki i bas +4 */ pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
+    how: (psr) => `Pulsing chords in a deep space echo. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, distant beat, and between the flashes soft chords pulse in sixteenth notes and spill into a stereo echo. The top note of each chord follows the melody written by the solar wind, and the chords themselves change with the wind. A low, warm hum holds the root, and a quiet wash of noise grows with the density of the wind.`,
     make(B) {
       // Stopa: miękka i daleka, cicho (w nagraniu bitu prawie nie czuć); decay + release krótsze niż odstęp błysków (0,748 s).
       const kF = new Tone.Filter({ type: "lowpass", frequency: 220 }).connect(B.lim);
       const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.08, octaves: 2.2, envelope: { attack: 0.006, decay: 0.5, sustain: 0, release: 0.08 } }), -7).connect(kF); // −3 dB po pierwszym pomiarze: w nagraniu bitu prawie nie czuć
-      // Akordy: krótkie, miękkie uderzenia ósemkami (filtr otwiera się na początku i zamyka), przez echo ósemka z kropką
-      // w stereo, chorus i pogłos; decay + release krótsze niż odstęp ósemek (0,374 s).
+      // Melodia w akordach (autor, 11.12.2026: „akordy to nie to”, warstwa to „Melodia (akordy)”). Z pomiaru nagrania:
+      // uderzenia co szesnastkę (0,19 s), miękkie, ok. 10 dB w dół do następnego, nigdy do zera (echo i pogłos trzymają
+      // tło akordu); nad 400 Hz 5,5 dB mniej niż w 100–400 Hz. Filtr otwiera się lekko na początku; decay + release
+      // krótsze niż odstęp szesnastek. Echo ósemka z kropką w stereo, chorus, pogłos.
       const aEcho = new Tone.PingPongDelay({ delayTime: "8n.", feedback: 0.42, wet: 1 });
       aEcho.connect(B.rev); aEcho.connect(new Tone.Gain(0.8).connect(B.lim));
       const aHp = new Tone.Filter({ type: "highpass", frequency: 110 });
       const aCh = new Tone.Chorus(0.5, 3, 0.5).start().connect(aHp);
       aHp.connect(B.lim); aHp.connect(new Tone.Gain(0.6).connect(aEcho)); aHp.connect(new Tone.Gain(0.3).connect(B.rev));
-      const chords = vol(new Tone.PolySynth(Tone.MonoSynth, { oscillator: { type: "fatsawtooth", count: 2, spread: 14 }, filter: { type: "lowpass", Q: 1.5, rolloff: -24 }, envelope: { attack: 0.004, decay: 0.2, sustain: 0, release: 0.12 }, filterEnvelope: { attack: 0.003, decay: 0.16, sustain: 0, release: 0.1, baseFrequency: 160, octaves: 2.4 } }), 4).connect(aCh); // z pomiaru: przy −26 −24,1 względem stopy, przy −6 −6,0, przy 1 −2,1, cel ok. +1 (akordy prowadzą, bit ledwo czuć)
+      const chords = vol(new Tone.PolySynth(Tone.MonoSynth, { oscillator: { type: "fatsawtooth", count: 2, spread: 14 }, filter: { type: "lowpass", Q: 0.8, rolloff: -24 }, envelope: { attack: 0.012, decay: 0.13, sustain: 0, release: 0.04 }, filterEnvelope: { attack: 0.01, decay: 0.12, sustain: 0, release: 0.04, baseFrequency: 320, octaves: 1.3 } }), 4).connect(aCh); // z pomiaru: przy −26 −24,1 względem stopy, przy −6 −6,0, przy 1 −2,1, cel ok. +1 (akordy prowadzą, bit ledwo czuć)
       chords.maxPolyphony = 24;
       // Tło: niski, ciepły akord trzymany przez 2 takty (podstawa, kwinta, oktawa), wolny chorus, w pogłosie.
       const tF = new Tone.Filter({ type: "lowpass", frequency: 420, rolloff: -24 });
@@ -798,13 +800,13 @@ const GENRES = {
       const bSat = new Tone.Chebyshev({ order: 2, wet: 0.45 }).connect(B.lim);
       const bF = new Tone.Filter({ type: "lowpass", frequency: 200, rolloff: -24, Q: 1.2 }).connect(bSat);
       const bLfo = new Tone.LFO({ frequency: 0.07, min: 140, max: 300 }).connect(bF.frequency).start();
-      const bass = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatcustom", partials: [1, 0.55, 0.3, 0.2, 0.12], count: 2, spread: 9 }, envelope: { attack: 1.2, decay: 0.5, sustain: 1, release: 3 } }), -16).connect(bF);
+      const bass = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatcustom", partials: [1, 0.55, 0.3, 0.2, 0.12], count: 2, spread: 9 }, envelope: { attack: 1.2, decay: 0.5, sustain: 1, release: 3 } }), -12).connect(bF); // +4 dB (autor, 11.12.2026: „bas głośniej”; przy −16 −4,0 względem stopy)
       const prog = [0, 5, 3, 6];
-      const ACC = [1, 0.55, 0.8, 0.6, 0.9, 0.55, 0.75, 0.65]; // siła ósemek w takcie: raz mocniej, reszta falami
+      const ACC = [1, 0.6, 0.75, 0.6, 0.9, 0.6, 0.75, 0.65, 0.95, 0.6, 0.75, 0.6, 0.85, 0.6, 0.75, 0.7]; // siła szesnastek: falami
       let chordDeg = 0, beat = 0;
       const motif = new Motif(16, [2, 9], 0.35);
       return {
-        mix: { Akordy: chords, "Tło": pad, Szum: noise, Bas: bass, Stopa: kick },
+        mix: { Melodia: chords, "Tło": pad, Szum: noise, Bas: bass, Stopa: kick },
         nodes: [kF, kick, aEcho, aHp, aCh, chords, tF, tCh, pad, nF, nHp, nDens, noise, bSat, bF, bLfo, bass],
         tun: [kick, chords, pad, bass],
         step(t, s, bar) {
@@ -820,18 +822,18 @@ const GENRES = {
             E.chord([E.n(chordDeg, -1), E.n(chordDeg + 2, -1), E.n(chordDeg + 4, -1)], t);
           }
           if (s === 0 && bar % 4 === 3) motif.mutate(0.35);
-          // Akordy ósemkami: ciało akordu nisko (tercja, kwinta, septyma), a górna nuta to melodia z wiatru (krok i na ósemkę,
-          // fraza na 2 takty). Bez nuty melodii akord gra sam, ciszej. Rzadki wiatr: część ósemek milknie.
-          if (s % 2) return;
-          const e = s >> 1, i = (bar % 2) * 8 + e, mel = windMelody(), d = mel ? mel[i] : chance(0.5) ? motif.at(i) : null;
-          if (e % 2 && E.busy() < 0.15 && d == null) return;
+          // Akord co szesnastkę: ciało nisko (tercja, kwinta, septyma), górna nuta to melodia z wiatru (krok i na ósemkę, fraza
+          // na 2 takty, ta sama nuta w obu szesnastkach). Bez nuty melodii akord gra sam, ciszej. Rzadki wiatr: część
+          // słabych szesnastek milknie.
+          const i = (bar % 2) * 8 + (s >> 1), mel = windMelody(), d = mel ? mel[i] : chance(0.5) ? motif.at(i) : null;
+          if (s % 2 && E.busy() < 0.1 && s % 4 === 3) return;
           const body = [chordDeg + 2, chordDeg + 4, chordDeg + 6].map((x) => E.n(x, -1));
-          const v = ACC[e] * (0.55 + E.busy() * 0.3);
+          const v = ACC[s] * (0.55 + E.busy() * 0.3);
           if (d != null) {
             const top = E.n(d, 0);
-            chords.triggerAttackRelease([...body, top], 0.18, t, v);
-            E.note(top, t); if (mel) E.mel(i, t, top);
-          } else chords.triggerAttackRelease(body, 0.18, t, v * 0.75);
+            chords.triggerAttackRelease([...body, top], 0.12, t, v);
+            if (s % 2 === 0) { E.note(top, t); if (mel) E.mel(i, t, top); }
+          } else chords.triggerAttackRelease(body, 0.12, t, v * 0.75);
         },
         // Każdy błysk to miękkie, dalekie uderzenie.
         pulse(t) { kick.triggerAttackRelease(E.n(0, -3), 0.3, t, beat++ % 4 === 0 ? 0.8 : 0.6 + Math.random() * 0.1); },
