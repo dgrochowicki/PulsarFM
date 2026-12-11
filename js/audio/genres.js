@@ -782,9 +782,13 @@ const GENRES = {
       aEcho.connect(B.rev); aEcho.connect(new Tone.Gain(0.8).connect(B.lim));
       const aHp = new Tone.Filter({ type: "highpass", frequency: 110 });
       const aCh = new Tone.Chorus(0.5, 3, 0.5).start().connect(aHp);
-      aHp.connect(B.lim); aHp.connect(new Tone.Gain(0.6).connect(aEcho)); aHp.connect(new Tone.Gain(0.3).connect(B.rev));
-      const chords = vol(new Tone.PolySynth(Tone.MonoSynth, { oscillator: { type: "fatsawtooth", count: 2, spread: 14 }, filter: { type: "lowpass", Q: 0.8, rolloff: -24 }, envelope: { attack: 0.012, decay: 0.13, sustain: 0, release: 0.04 }, filterEnvelope: { attack: 0.01, decay: 0.12, sustain: 0, release: 0.04, baseFrequency: 320, octaves: 1.3 } }), 4).connect(aCh); // z pomiaru: przy −26 −24,1 względem stopy, przy −6 −6,0, przy 1 −2,1, cel ok. +1 (akordy prowadzą, bit ledwo czuć)
-      chords.maxPolyphony = 24;
+      // Miękko (autor, 11.12.2026: „brzmi jak stukanie w drewno, ma być bardziej miękkie i przyciszone”): trójkąt zamiast
+      // piły, stały ciemny filtr zamiast otwierania na każdym uderzeniu, wolniejsze wejście i dłuższe wybrzmienie (nuty się
+      // zlewają), więcej w echu i pogłosie niż wprost.
+      const aF = new Tone.Filter({ type: "lowpass", frequency: 850, rolloff: -24, Q: 0.5 }).connect(aCh);
+      aHp.connect(new Tone.Gain(0.55).connect(B.lim)); aHp.connect(new Tone.Gain(0.7).connect(aEcho)); aHp.connect(new Tone.Gain(0.5).connect(B.rev));
+      const chords = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fattriangle", count: 2, spread: 14 }, envelope: { attack: 0.035, decay: 0.15, sustain: 0.35, release: 0.18 } }), -2).connect(aF); // do pomiaru: cel ok. −4 względem stopy (ciszej niż −0,6) // z pomiaru: przy −26 −24,1 względem stopy, przy −6 −6,0, przy 1 −2,1, cel ok. +1 (akordy prowadzą, bit ledwo czuć)
+      chords.maxPolyphony = 32;
       // Tło: niski, ciepły akord trzymany przez 2 takty (podstawa, kwinta, oktawa), wolny chorus, w pogłosie.
       const tF = new Tone.Filter({ type: "lowpass", frequency: 420, rolloff: -24 });
       const tCh = new Tone.Chorus(0.3, 4, 0.6).start();
@@ -807,7 +811,7 @@ const GENRES = {
       const motif = new Motif(16, [2, 9], 0.35);
       return {
         mix: { Melodia: chords, "Tło": pad, Szum: noise, Bas: bass, Stopa: kick },
-        nodes: [kF, kick, aEcho, aHp, aCh, chords, tF, tCh, pad, nF, nHp, nDens, noise, bSat, bF, bLfo, bass],
+        nodes: [kF, kick, aEcho, aHp, aCh, aF, chords, tF, tCh, pad, nF, nHp, nDens, noise, bSat, bF, bLfo, bass],
         tun: [kick, chords, pad, bass],
         step(t, s, bar) {
           if (s === 0) Tone.Draw.schedule(() => vis.beat(), t);
