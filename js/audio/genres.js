@@ -787,7 +787,7 @@ const GENRES = {
       // zlewają), więcej w echu i pogłosie niż wprost.
       const aF = new Tone.Filter({ type: "lowpass", frequency: 850, rolloff: -24, Q: 0.5 }).connect(aCh);
       aHp.connect(new Tone.Gain(0.55).connect(B.lim)); aHp.connect(new Tone.Gain(0.7).connect(aEcho)); aHp.connect(new Tone.Gain(0.5).connect(B.rev));
-      const chords = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fattriangle", count: 2, spread: 14 }, envelope: { attack: 0.035, decay: 0.15, sustain: 0.35, release: 0.18 } }), -2).connect(aF); // do pomiaru: cel ok. −4 względem stopy (ciszej niż −0,6) // z pomiaru: przy −26 −24,1 względem stopy, przy −6 −6,0, przy 1 −2,1, cel ok. +1 (akordy prowadzą, bit ledwo czuć)
+      const chords = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fattriangle", count: 2, spread: 14 }, envelope: { attack: 0.035, decay: 0.09, sustain: 0.3, release: 0.06 } }), -12).connect(aF); // nuta (0,1 s + 0,06) krótsza niż szesnastka (0,187 s), bo Tone 14 rzuca „Start time must be strictly greater…”; z pomiaru: przy −2 (dłuższa nuta) +5,8 względem stopy, cel ok. −4 // z pomiaru: przy −26 −24,1 względem stopy, przy −6 −6,0, przy 1 −2,1, cel ok. +1 (akordy prowadzą, bit ledwo czuć)
       chords.maxPolyphony = 32;
       // Tło: niski, ciepły akord trzymany przez 2 takty (podstawa, kwinta, oktawa), wolny chorus, w pogłosie.
       const tF = new Tone.Filter({ type: "lowpass", frequency: 420, rolloff: -24 });
@@ -835,9 +835,9 @@ const GENRES = {
           const v = ACC[s] * (0.55 + E.busy() * 0.3);
           if (d != null) {
             const top = E.n(d, 0);
-            chords.triggerAttackRelease([...body, top], 0.12, t, v);
+            chords.triggerAttackRelease([...body, top], 0.1, t, v);
             if (s % 2 === 0) { E.note(top, t); if (mel) E.mel(i, t, top); }
-          } else chords.triggerAttackRelease(body, 0.12, t, v * 0.75);
+          } else chords.triggerAttackRelease(body, 0.1, t, v * 0.75);
         },
         // Każdy błysk to miękkie, dalekie uderzenie.
         pulse(t) { kick.triggerAttackRelease(E.n(0, -3), 0.3, t, beat++ % 4 === 0 ? 0.8 : 0.6 + Math.random() * 0.1); },
