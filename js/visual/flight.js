@@ -130,7 +130,8 @@ function drawFlight(dt, time) {
   ctx.globalCompositeOperation = "lighter";
   ctx.lineCap = "round";
   // Okładka na YouTube (tools/render.mjs --cover, autor 9.12.2026: klatka była za ciemna): jaśniej, grubiej, więcej poświat.
-  const cov = !!window.__cover, boost = cov ? 2.4 : 1, wide = cov ? 1.6 : 1; // autor: jeszcze jaśniej
+  const cov = !!window.__cover, fb = window.__fltBoost || 1; // fb: film (render --jasno), autor 11.12.2026: „za ciemno”
+  const boost = cov ? 2.4 : fb, wide = cov ? 1.6 : 1 + (fb - 1) * 0.5; // okładka: autor „jeszcze jaśniej”
   const sky = (1 + vis.pulseT * 0.1 + vis.flareT * Math.min(1, vis.flareLevel / 4) * 0.6) * boost;
   const tint = mix([235, 238, 255], ROSE, south * 0.7).match(/\d+/g).slice(0, 3).map(Number).map((x) => x & ~7);
   const dustCol = mix(tint, pal[2], 0.3).match(/\d+/g).slice(0, 3).map(Number).map((x) => x & ~7);
@@ -146,8 +147,9 @@ function drawFlight(dt, time) {
     const a = clamp((0.95 - s.mag * 0.13) * (0.9 + 0.1 * Math.sin(T * 1.3 + s.ph)) * sky, 0.1, 1), w = Math.max(0.7, 2.3 - s.mag * 0.3);
     const col = south > 0.05 ? mix(s.c, ROSE, south * 0.5).match(/\d+/g).slice(0, 3).map(Number).map((x) => x & ~7) : s.c;
     fltDash(sx, sy, px0, py0, dt, 2.5, w * wide, col, a);
-    if (s.mag < (cov ? 4.2 : 2.2)) {
-      const q = (5 + ((cov ? 4.2 : 2.2) - s.mag) * (cov ? 7 : 5)) * wide;
+    const gm = cov ? 4.2 : 2.2 + (fb - 1) * 1.5; // na filmie poświatę mają też słabsze gwiazdy
+    if (s.mag < gm) {
+      const q = (5 + (gm - s.mag) * (cov ? 7 : 5)) * wide;
       ctx.globalAlpha = clamp(a * 0.6, 0, 1);
       ctx.drawImage(fltSprite(col), sx - q, sy - q, q * 2, q * 2);
       ctx.globalAlpha = 1;

@@ -3,7 +3,7 @@
 //   node tools/render.mjs --psr B0329 --min 1  → folder renders/B0329-marble-<data>/ z plikami:
 //     B0329-marble.webm albo .mp4 z systemowym ffmpeg (film do wgrania), B0329-marble.wav (sam dźwięk), opis.txt (tytuł i opis na YouTube),
 //     miniatura.jpg (klatka na miniaturkę)
-//   opcje: --fps 30  --size 1920x1080  --style marble  --out renders  --thumb 20 (sekunda miniaturki)  --site adres  --cover (okładka: Flight jaśniej)  --cover-text (i z napisem)
+//   opcje: --fps 30  --size 1920x1080  --style marble  --out renders  --thumb 20 (sekunda miniaturki)  --site adres  --cover (okładka: Flight jaśniej)  --jasno 1.6 (film: Flight jaśniej)  --thumb-dane (miniatura z napisami, podgląd)  --cover-text (i z napisem)
 //
 // Jak to działa:
 // 1. Ta sama aplikacja w niewidocznej przeglądarce (Google Chrome bez okna; Chromium z Playwrighta nie dekoduje próbek m4a).
@@ -40,7 +40,8 @@ const KEEP = parseInt(arg("keep", "0"), 10);
 // Dane na ekranie (projekt autora z Figmy, 10.12.2026, docs/research/Youtube _test): pulsar na dole po lewej, pomiary na dole
 // po prawej, źródło u góry po prawej, JetBrains Mono 22 px przy 1080. --clean: film bez napisów, jak dawniej.
 const GENRE = arg("genre", "").replace(/_/g, " "); // nazwa gatunku na filmie zamiast tej z aplikacji (autor, 10.12.2026: J0437 jako „Experimental Ambient”); podkreślnik = spacja
-const TOUR = process.argv.includes("--tour"); // Lot: kamera zwiedza niebo wokół pulsara (js/visual/flight.js)
+const TOUR = process.argv.includes("--tour");
+const BRIGHT = parseFloat(arg("jasno", "1")) || 1; // Lot: jaśniejsze i grubsze gwiazdy na filmie (autor, 11.12.2026: „za ciemno”) // Lot: kamera zwiedza niebo wokół pulsara (js/visual/flight.js)
 const OVERLAY = !process.argv.includes("--clean") && !process.argv.includes("--cover"); // okładka zawsze bez napisów
 // --part i/n: tylko i-ty z n kawałków obrazu (chmura liczy kawałki równolegle, potem je skleja). Każdy kawałek liczy cały
 // dźwięk z tym samym ziarnem losowania i tymi samymi danymi (--data), więc zdarzenia obrazu są wszędzie te same; obraz przed
@@ -424,7 +425,7 @@ const ff = spawn(FF, ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2p
   "-pix_fmt", "yuv420p", vidPath], { stdio: ["pipe", "inherit", "inherit"] });
 let ffDead = false;
 const ffDone = new Promise((res) => ff.on("close", (c) => { ffDead = true; res(c); }));
-await page.evaluate(([full, th, raw, cover, coverText, ov, genre, tour]) => { window.__full = full; window.__thumbAt = th; window.__raw = raw; window.__cover = cover; window.__coverText = coverText; window.__overlay = ov; window.__genre = genre; window.__fltTour = tour; }, [process.argv.includes("--full"), THUMB, gpuArgs.length > 0, process.argv.includes("--cover"), process.argv.includes("--cover-text"), OVERLAY, GENRE, TOUR ? DUR : 0]);
+await page.evaluate(([full, th, raw, cover, coverText, ov, genre, tour, bright, thumbOv]) => { window.__full = full; window.__thumbAt = th; window.__raw = raw; window.__cover = cover; window.__coverText = coverText; window.__overlay = ov; window.__genre = genre; window.__fltTour = tour; window.__fltBoost = bright; window.__thumbOv = thumbOv; }, [process.argv.includes("--full"), THUMB, gpuArgs.length > 0, process.argv.includes("--cover"), process.argv.includes("--cover-text"), OVERLAY, GENRE, TOUR ? DUR : 0, BRIGHT, process.argv.includes("--thumb-dane")]);
 if (OVERLAY) await page.evaluate(() => document.fonts.load('22px "JetBrains Mono"')).catch(() => {});
 await page.evaluate(() => {
   // Karta graficzna w Chrome bez okna rysuje czasem w losowym miejscu kropkę ok. 4×2 px prawie czarną (nie NaN z shadera:
@@ -455,6 +456,16 @@ await page.evaluate(() => {
   const OV = { mel: null, lit: -1, litT: -9 };
   const g = GENRES[psr.genre], f = psrFacts(psr);
   const left = [psrTitle(), (window.__genre || g.label).toUpperCase(), g.flashes ? `${fmt(1 / psr.P, 1)} FLASHES/s` : `${f.bpm} BPM`, `PSR rotation ${f.per}`];
+  // Jak w panelu aplikacji (melLight): krok świeci, a na stacjach z wolno narastającą nutą (melGlow) świeci dłużej
+  // i gaśnie tyle, ile nuta brzmi (autor, 11.12.2026: na filmie J0437 nuta „czasem się gubi”, bo gasła po 0,6 s).
+  const glow = g.melGlow || 0, hold = glow ? 0.9 : 0.6;
+  const litCol = (dt) => {
+    if (dt < hold) return "#ffcf6e";
+    const q = glow ? 1 - (dt - hold) / glow : 0;
+    if (q <= 0) return "rgba(255,255,255,0.72)";
+    const c = (a, b) => Math.round(b + (a - b) * q);
+    return `rgba(${c(255, 255)},${c(207, 255)},${c(110, 255)},${(0.72 + 0.28 * q).toFixed(3)})`;
+  };
   window.drawOverlay = (t, c2d) => {
     const k = c2d.canvas.height / 1080, w = c2d.canvas.width, M = 40 * k, LH = 29 * k, GREY = "rgba(255,255,255,0.72)", WHITE = "#fff", YEL = "#ffcf6e";
     c2d.save();
@@ -471,7 +482,7 @@ await page.evaluate(() => {
     line(M, 852 * k, [["_", GREY]]);
     // Na dole po prawej: pomiary. Melodia: nuty z tego pomiaru, ta, która właśnie gra, na żółto.
     const mel = [["MELODY", GREY]];
-    if (OV.mel) OV.mel.forEach((n, i) => { if (n) mel.push([" " + n, i === OV.lit && t - OV.litT < 0.6 ? YEL : GREY]); });
+    if (OV.mel) OV.mel.forEach((n, i) => { if (n) mel.push([" " + n, i === OV.lit ? litCol(t - OV.litT) : GREY]); });
     else mel.push([" –", GREY]);
     const bzSouth = cur.bz < -2;
     const right = [
@@ -516,13 +527,16 @@ await page.evaluate(() => {
       // Na procesorze (SwiftShader) kropek z karty graficznej nie ma, więc bez kosztownej naprawy piksel po pikselu.
       let outC = window.__raw ? document.getElementById("c") : patchDots();
       // Napisy na osobnej kopii klatki: style z „pamięcią” (smugi Lotu) czytają poprzednią klatkę z płótna c.
+      // Miniaturka: pierwsza klatka po sekundzie THUMB tuż po bicie albo błysku (żyłki rozjaśnione), najpóźniej 4 s później.
+      // Bez napisów z danymi (autor, 11.12.2026: na miniaturę daje własny napis z nazwą pulsara).
+      const wantThumb = !window.__thumb && t >= window.__thumbAt && (vis.beatT > 0.5 || vis.pulseT > 0.5 || t >= window.__thumbAt + 4);
+      if (wantThumb && !window.__thumbOv) window.__thumb = outC.toDataURL("image/jpeg", 0.95).slice(23);
       if (window.__overlay) {
         if (outC.id === "c") { if (ovC.width !== outC.width || ovC.height !== outC.height) { ovC.width = outC.width; ovC.height = outC.height; } ovC.getContext("2d").drawImage(outC, 0, 0); outC = ovC; }
         drawOverlay(t, outC.getContext("2d"));
       }
       const jpg = outC.toDataURL("image/jpeg", 0.95);
-      // Miniaturka: pierwsza klatka po sekundzie THUMB tuż po bicie albo błysku (żyłki rozjaśnione), najpóźniej 4 s później.
-      if (!window.__thumb && t >= window.__thumbAt && (vis.beatT > 0.5 || vis.pulseT > 0.5 || t >= window.__thumbAt + 4)) window.__thumb = jpg.slice(23);
+      if (wantThumb && window.__thumbOv) window.__thumb = jpg.slice(23); // podgląd napisów (klatka.yml, "dane": true)
       out.push(jpg.slice(23));
     }
     window.__nodraw = false;
