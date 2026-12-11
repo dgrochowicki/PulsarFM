@@ -195,7 +195,7 @@ body:not(.dev) .dev-only { display: none !important; }
 .dunit { display: inline-flex; gap: 2px; padding: 2px; margin: 10px 0 4px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.14); }
 .dunit button { min-width: 26px; height: 18px; padding: 0 6px; border: 0; border-radius: 6px; background: none; cursor: pointer;
   color: rgba(255,255,255,0.4); font: 10px/14px var(--mono); }
-.dmode .dh { align-items: center; } .dmode .dunit { margin: 0; } /* tryb danych pod ?dev */
+.dmode { display: flex; justify-content: flex-end; } .dmode .dunit { margin: 0; } /* tryb danych pod ?dev: sam przełącznik, bez karty (autor, 11.12.2026) */
 .dunit button[aria-pressed="true"] { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.8); }
 .dtext { margin: 2px 0 0; font-size: 12px; line-height: 17px; color: rgba(255,255,255,0.55); }
 /* Droga Słońce–L1–Ziemia i pole magnetyczne jako paski: telefon, od 3.12.2026 też komputer. */
