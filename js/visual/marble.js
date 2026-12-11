@@ -13,6 +13,7 @@ const MARBLE_PAL = {
   space: ["#020308", "#0e1838", "#4a6aa8", "#f2c46a"], hypno: ["#050305", "#2c0b1e", "#b02a52", "#ffe8d8"], indus: ["#030303", "#1c1a18", "#8a8478", "#f0e6d0"],
   terzan: ["#04020c", "#2a0a48", "#9a2ad8", "#ff9ae0"], dub: ["#020a04", "#0c3a14", "#3aa048", "#e8f0a0"], spacedub: ["#03060a", "#0e2c3a", "#2a9a8a", "#f0e0a0"], windchords: ["#0a0504", "#3a1810", "#b8583a", "#f6d6a4"],
   deepspace: ["#030208", "#1a0e3a", "#6a3aa8", "#ffc890"], // B1946+35: głęboki fiolet jak mgławica, ciepłe światło (11.12.2026)
+  pulsechords: ["#02050a", "#0a2a3a", "#2a7a98", "#ffd8a0"], // B1541+09: głęboki morski błękit, ciepłe światło (11.12.2026)
 };
 // Nowe wersje gatunków (choral2, drone2, glass2…) grają w kolorach starych (7.12.2026: Chorale i Drone dostały kolory Ambientu).
 for (const g of Object.keys(GENRES)) { const base = g.replace(/\d+$/, ""); if (!MARBLE_PAL[g] && MARBLE_PAL[base]) MARBLE_PAL[g] = MARBLE_PAL[base]; }
