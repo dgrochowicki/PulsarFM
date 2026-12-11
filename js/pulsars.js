@@ -66,6 +66,10 @@ const PULSARS = [
   // Taśmowy Ambient (autor, 8.12.2026), tylko pod ?dev: autor jeszcze go posłucha. Dane z ATNF 2.6.1 (zapytanie z 8.12.2026): P0 1,292241 s, DIST 0,432 kpc, wiek 1,22e8 lat.
   { id: "B0809", genre: "void2", /* na mapie dla wszystkich od 8.12.2026; od 8.12.2026 „pustka” z nagrania autora: wiolonczele, Rhodes (autor: „zajebiste teraz”); pierwsza wersja z dronem w GENRES.void, taśmowy Ambient w GENRES.tape */ name: "PSR B0809+74", short: "B0809+74", P: 1.292241, ra: 8.2499, dec: 74.4849,
     dist: 0.432, desc: "A pulsar in Camelopardalis, so far north that it never sets over Europe. About 120 million years old, it is one of the calmest pulsars known: its pulses march slowly and steadily across the beam. It turns 46 times a minute." },
+  // Kosmiczny ambient z nagrania autora (11.12.2026), najpierw pod ?dev. Dane z ATNF 2.6.1 (zapytanie z 11.12.2026): P0 0,717311174 s,
+  // RA 19:48:25,0, Dec +35:40:11, DM 129,37, DIST 7,651 kpc (z DM, YMW16), wiek 1,61e6 lat, odkryty 1970.
+  { id: "B1946", genre: "deepspace", dev: true, name: "PSR B1946+35", short: "B1946+35", P: 0.717311174, ra: 19.80695, dec: 35.66974, dist: 7.651, dm: 129.37,
+    desc: "A pulsar in Cygnus, deep in the Milky Way, about 25,000 light years away. Its pulses cross so much gas on their way to us that they arrive smeared, low frequencies last. Discovered in 1970, about 1.6 million years old. It turns 84 times a minute." },
   // Na mapie zostaje, ale nie gra, dopóki nie ma swojej eksperymentalnej muzyki.
   { id: "J0437", genre: "orbit2", // od 7.12.2026 nowa jakość dla wszystkich (autor: „zostawimy po zmianach i puszczamy”); stary w GENRES.orbit
     name: "PSR J0437−4715", short: "J0437", P: 0.005757452, ra: 4.621, dec: -47.25, orbit: { pb: 5.7410459, t0: 54530.1722 }, // orbita z ATNF: okres w dniach, T0 w MJD
