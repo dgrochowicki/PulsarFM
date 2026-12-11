@@ -257,7 +257,7 @@ check(listener.every(Boolean), `bez Burzy, rozbłysku i suwaków: ${listener}`);
 const devPage = await browser.newPage();
 await devPage.addInitScript(() => localStorage.setItem("pfm.seen", "1"));
 await devPage.goto("http://localhost:4174/?dev");
-await devPage.click("#modeBtn");
+await devPage.evaluate(() => setDataOn(true)); // przełącznik trybu jest na dole panelu danych (11.12.2026)
 const devTools = await devPage.isVisible("[data-mode=storm]") && await devPage.isVisible("#flare");
 // Nowe stacje i nowe wersje brzmienia (pola dev i devGenre w js/pulsars.js) są tylko pod ?dev i tam grają.
 const devOnly = await devPage.evaluate(async () => {

@@ -92,6 +92,10 @@
         <div class="dunit" role="group" aria-label="Unit"><button type="button" data-u="K" aria-pressed="true">K</button><button type="button" data-u="C" aria-pressed="false">°C</button></div>
       </div></div>
     </section>
+    <!-- Tryb danych, tylko pod ?dev (autor, 11.12.2026): przełącznik na dole panelu, bo dotyczy danych. -->
+    <section class="dcard dmode dev-only">
+      <div class="dh dh-in"><span class="dk">Data</span><div class="dunit" id="modes" role="group" aria-label="Data mode"><button type="button" data-mode="live">Live</button><button type="button" data-mode="replay">Replay 3 h</button><button type="button" data-mode="storm">Storm</button></div></div>
+    </section>
   </div>
   </section>
 
@@ -127,18 +131,6 @@
       <span class="psep d-only"></span>
       <canvas class="pwave d-only" id="pWave" aria-hidden="true"></canvas>
       <span class="psep d-only"></span>
-      <!-- Tryb danych (Live, Replay 3 h, Storm), tylko pod ?dev: zwykły przycisk z ikoną przed satelitą (autor, 11.12.2026;
-           wcześniej duży kafel nad odtwarzaczem). -->
-      <div class="mode-wrap dev-only">
-        <button class="pico" id="modeBtn" type="button" aria-haspopup="true" aria-expanded="false"></button>
-        <div class="pop mode-pop" id="modePop">
-          <div class="modes" id="modes">
-            <button data-mode="live" class="on">Live</button>
-            <button data-mode="replay">Replay 3 h</button>
-            <button data-mode="storm" class="dev-only">Storm</button>
-          </div>
-        </div>
-      </div>
       <!-- Satelita z napisem Live w jednym przycisku (autor, 9.12.2026): ramka po włączeniu danych obejmuje oba. -->
       <button class="pico d-only" id="dataBtn" type="button" aria-pressed="false" title="Data from the Sun" aria-label="Data from the Sun"></button>
       <div class="pop info-pop" id="infoPop" title="Hide"></div>

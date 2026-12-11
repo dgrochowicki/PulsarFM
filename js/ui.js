@@ -161,15 +161,15 @@ setInterval(refreshAutoPulsar, 60000);
 
 // ---------- Haki silnika (js/hooks.js): tu interfejs aplikacji podpina strony ----------
 UI.status = (st) => {
-  $("status").innerHTML = st.sr; $("modeBtn").title = $("status").textContent;
+  $("status").innerHTML = st.sr;
   const lb = $("livebar");
   lb.className = "livebar " + st.cls; $("lbText").textContent = st.text; $("lbMore").textContent = st.more;
   lb.dataset.pre = st.pre; lb.dataset.time = st.time;
-  $("mSun").classList.toggle("live", st.cls === "on"); $("dataBtn").classList.toggle("live", st.cls === "on"); $("sunLive").classList.toggle("on", st.cls === "on"); $("sunText").textContent = st.text + st.more;
+  $("mSun").classList.toggle("live", st.cls === "on"); $("dataBtn").classList.toggle("live", st.cls === "on" && mode === "live"); // przy Replay i Burzy nie miga (autor, 11.12.2026) $("sunLive").classList.toggle("on", st.cls === "on"); $("sunText").textContent = st.text + st.more;
   tickLive();
   if (lb.dataset.tip !== undefined) lb.dataset.tip = st.tip; else lb.title = st.tip;
 };
-UI.mode = (m) => { document.querySelectorAll("#modes button").forEach((b) => b.classList.toggle("on", b.dataset.mode === m)); showMode(); syncSliders(); };
+UI.mode = (m) => { showMode(); syncSliders(); };
 UI.layers = () => renderLayers();
 UI.mel = (i, name, glow) => melLight(i, name, glow);
 UI.beat = () => skyBeat();
@@ -418,18 +418,15 @@ const MODE_ICONS = {
   storm: '<path d="M13 2 5 13.5h6L10 22l9-12h-6z"/>',
 };
 const modeIcon = (m) => m === "live" || !MODE_ICONS[m] ? ICONS.live : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MODE_ICONS[m] || MODE_ICONS.live}</svg>`;
+// Tryb danych pod ?dev: przełącznik Live | Replay 3 h | Storm na dole panelu danych (autor, 11.12.2026: „dotyczy danych”;
+// wcześniej przycisk z okienkiem). Satelita w odtwarzaczu pokazuje ikonę trybu i miga tylko przy Live.
 function showMode() {
-  const b = document.querySelector(`#modes button[data-mode="${mode}"]`);
-  $("modeBtn").innerHTML = modeIcon(b ? mode : "live");
-  $("modeBtn").ariaLabel = "Data: " + (b ? b.textContent.trim() : "manual");
+  document.querySelectorAll("#modes button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+  const own = !!document.querySelector(`#modes button[data-mode="${mode}"]`) && mode !== "live";
+  $("dataBtn").innerHTML = own ? modeIcon(mode) : ICONS.live;
+  if (own) $("dataBtn").classList.remove("live");
 }
-const toggleModePop = (open) => { $("modePop").classList.toggle("open", open); $("modeBtn").setAttribute("aria-expanded", open); };
-document.querySelectorAll("#modes button").forEach((b) => {
-  b.insertAdjacentHTML("afterbegin", modeIcon(b.dataset.mode));
-  b.onclick = () => { enterMode(b.dataset.mode); showMode(); toggleModePop(false); };
-});
-$("modeBtn").onclick = (e) => { e.stopPropagation(); toggleModePop(!$("modePop").classList.contains("open")); };
-document.addEventListener("click", (e) => { if (!$("modePop").contains(e.target)) toggleModePop(false); });
+document.querySelectorAll("#modes button").forEach((b) => { b.onclick = (e) => { e.stopPropagation(); enterMode(b.dataset.mode); showMode(); }; });
 showMode();
 // Wybór stylu obrazu (lista STYLE_LIST w js/visual/styles.js): pigułka na komputerze (nazwa i kropki), kreski i przesunięcie w bok na telefonie.
 function showStyle() {
