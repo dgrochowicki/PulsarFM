@@ -98,16 +98,6 @@
   <div class="side">
     <!-- Styl obrazu na komputerze: pigułka z nazwą i kropkami (projekt autora, 26.11.2026). -->
     <div class="spill d-only" id="spill"><button class="sp-name" id="spName" type="button" title="Next style"></button><span class="sp-dots" id="spDots"></span></div>
-    <div class="mode-wrap dev-only">
-      <button class="sq tile" id="modeBtn" type="button" aria-haspopup="true" aria-expanded="false"></button>
-      <div class="pop mode-pop" id="modePop">
-        <div class="modes" id="modes">
-          <button data-mode="live" class="on">Live</button>
-          <button data-mode="replay">Replay 3 h</button>
-          <button data-mode="storm" class="dev-only">Storm</button>
-        </div>
-      </div>
-    </div>
   </div>
 
   <!-- Komputer: boczne menu przy lewej krawędzi (makieta autora, 6.12.2026): przełącznik mapa | obraz,
@@ -137,6 +127,18 @@
       <span class="psep d-only"></span>
       <canvas class="pwave d-only" id="pWave" aria-hidden="true"></canvas>
       <span class="psep d-only"></span>
+      <!-- Tryb danych (Live, Replay 3 h, Storm), tylko pod ?dev: zwykły przycisk z ikoną przed satelitą (autor, 11.12.2026;
+           wcześniej duży kafel nad odtwarzaczem). -->
+      <div class="mode-wrap dev-only">
+        <button class="pico" id="modeBtn" type="button" aria-haspopup="true" aria-expanded="false"></button>
+        <div class="pop mode-pop" id="modePop">
+          <div class="modes" id="modes">
+            <button data-mode="live" class="on">Live</button>
+            <button data-mode="replay">Replay 3 h</button>
+            <button data-mode="storm" class="dev-only">Storm</button>
+          </div>
+        </div>
+      </div>
       <!-- Satelita z napisem Live w jednym przycisku (autor, 9.12.2026): ramka po włączeniu danych obejmuje oba. -->
       <button class="pico d-only" id="dataBtn" type="button" aria-pressed="false" title="Data from the Sun" aria-label="Data from the Sun"></button>
       <div class="pop info-pop" id="infoPop" title="Hide"></div>

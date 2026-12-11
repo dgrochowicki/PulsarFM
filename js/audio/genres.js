@@ -768,12 +768,12 @@ const GENRES = {
   // akordy grane jakby z echem”). Pomiar nagrania: ok. 80 na minutę, akordy równo ósemkami (160/min), bez wyraźnej stopy
   // i bez pompowania; 71% energii 100–250 Hz, nad 500 Hz 3%; es-moll, bas B♭, E♭, F#. Najpierw pod ?dev (B1541+09, 80,2/min).
   pulsechords: {
-    label: "Ambient", level: 0, /* do pomiaru */ pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
+    label: "Ambient", level: -3, /* z pomiaru 11.12.2026: przy 0 −0,3 od mediany, potem akordy +20 dB (były prawie niesłyszalne) */ pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
     how: (psr) => `Pulsing chords in a deep space echo. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, distant beat, and between the flashes short chords pulse in eighth notes and spill into a stereo echo. The top note of each chord follows the melody written by the solar wind, and the chords themselves change with the wind. A low, warm hum holds the root, and a quiet wash of noise grows with the density of the wind.`,
     make(B) {
       // Stopa: miękka i daleka, cicho (w nagraniu bitu prawie nie czuć); decay + release krótsze niż odstęp błysków (0,748 s).
       const kF = new Tone.Filter({ type: "lowpass", frequency: 220 }).connect(B.lim);
-      const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.08, octaves: 2.2, envelope: { attack: 0.006, decay: 0.5, sustain: 0, release: 0.08 } }), -4).connect(kF);
+      const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.08, octaves: 2.2, envelope: { attack: 0.006, decay: 0.5, sustain: 0, release: 0.08 } }), -7).connect(kF); // −3 dB po pierwszym pomiarze: w nagraniu bitu prawie nie czuć
       // Akordy: krótkie, miękkie uderzenia ósemkami (filtr otwiera się na początku i zamyka), przez echo ósemka z kropką
       // w stereo, chorus i pogłos; decay + release krótsze niż odstęp ósemek (0,374 s).
       const aEcho = new Tone.PingPongDelay({ delayTime: "8n.", feedback: 0.42, wet: 1 });
@@ -781,7 +781,7 @@ const GENRES = {
       const aHp = new Tone.Filter({ type: "highpass", frequency: 110 });
       const aCh = new Tone.Chorus(0.5, 3, 0.5).start().connect(aHp);
       aHp.connect(B.lim); aHp.connect(new Tone.Gain(0.6).connect(aEcho)); aHp.connect(new Tone.Gain(0.3).connect(B.rev));
-      const chords = vol(new Tone.PolySynth(Tone.MonoSynth, { oscillator: { type: "fatsawtooth", count: 2, spread: 14 }, filter: { type: "lowpass", Q: 1.5, rolloff: -24 }, envelope: { attack: 0.004, decay: 0.2, sustain: 0, release: 0.12 }, filterEnvelope: { attack: 0.003, decay: 0.16, sustain: 0, release: 0.1, baseFrequency: 160, octaves: 2.4 } }), -26).connect(aCh);
+      const chords = vol(new Tone.PolySynth(Tone.MonoSynth, { oscillator: { type: "fatsawtooth", count: 2, spread: 14 }, filter: { type: "lowpass", Q: 1.5, rolloff: -24 }, envelope: { attack: 0.004, decay: 0.2, sustain: 0, release: 0.12 }, filterEnvelope: { attack: 0.003, decay: 0.16, sustain: 0, release: 0.1, baseFrequency: 160, octaves: 2.4 } }), -6).connect(aCh); // z pomiaru: przy −26 −24,1 względem stopy, cel ok. +1 (akordy prowadzą, bit ledwo czuć)
       chords.maxPolyphony = 24;
       // Tło: niski, ciepły akord trzymany przez 2 takty (podstawa, kwinta, oktawa), wolny chorus, w pogłosie.
       const tF = new Tone.Filter({ type: "lowpass", frequency: 420, rolloff: -24 });

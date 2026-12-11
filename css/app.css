@@ -106,6 +106,7 @@ button { font: inherit; color: inherit; }
 .info-pop { left: 0; width: 100%; bottom: calc(100% + 6px); cursor: pointer; max-height: calc(100vh - 200px); overflow: auto; }
 .mode-wrap { position: relative; flex: 0 0 auto; }
 .mode-pop { right: 0; padding: 6px; }
+.bar .mode-pop { left: auto !important; right: 0; } /* w odtwarzaczu przy prawej krawędzi: okienko w lewo */
 .modes button { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; color: var(--dim);
   font-size: 14px; font-weight: 500; padding: 9px 12px; border-radius: 11px; cursor: pointer; white-space: nowrap; }
 .modes button.on { background: rgba(255,255,255,0.1); color: var(--text); }

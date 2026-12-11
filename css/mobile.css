@@ -68,7 +68,7 @@
   .side { left: 20px; right: 20px; width: auto; transform: none; bottom: calc(env(safe-area-inset-bottom) + 130px); pointer-events: none; }
   .side > * { pointer-events: auto; }
   .side > :not(.mode-wrap) { display: none !important; } /* zastąpione górnym paskiem, kreskami stylów i kartą „Sun data” */
-  .mode-wrap { flex: 0 0 60px; } .side .sq { height: 30px; } /* tylko ?dev */
+  .bar .mode-wrap { flex: 0 0 auto; } /* tylko ?dev */
   .devbox { top: auto; bottom: 150px; left: 24px; right: 24px; width: auto; max-height: 40vh; }
   .sheet { padding-left: 24px; padding-right: 24px; } /* marginesy po bokach min. 24 px (autor) */
   .sheet-head { padding-left: 0; }
