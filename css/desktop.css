@@ -72,7 +72,7 @@
   /* Style jako kreski jak na telefonie: wybrany dłuższy i jasny; nazwa w podpowiedzi po prawej. */
   .srail { display: flex; flex-direction: column; padding: 4px; border-radius: 14px; transition: opacity .25s ease, transform .3s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s; }
   body.map .srail { opacity: 0; visibility: hidden; transform: translateY(-8px); transition: opacity .2s ease, transform .25s ease, visibility 0s linear .25s; }
-  .srail button { width: 40px; height: 28px; padding: 0; border: 0; border-radius: 9px; background: none; display: grid; place-items: center; cursor: pointer; }
+  .srail button { width: 40px; height: 14px; padding: 0; border: 0; border-radius: 5px; /* kursorem łatwo trafić, więc gęściej niż na telefonie (autor, 11.12.2026; wcześniej 28 px) */ background: none; display: grid; place-items: center; cursor: pointer; }
   .srail i { width: 12px; height: 2px; border-radius: 1px; background: rgba(255,255,255,0.3); transition: width .2s, background-color .2s; }
   @media (hover: hover) { .srail button:hover i { background: rgba(255,255,255,0.8); } }
   .srail button[aria-current="true"] i { width: 20px; background: #fff; }
