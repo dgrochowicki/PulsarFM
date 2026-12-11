@@ -808,9 +808,9 @@ const GENRES = {
       const tF = new Tone.Filter({ type: "lowpass", frequency: 900, rolloff: -24 });
       const tCh = new Tone.Chorus(0.3, 5, 0.8).start(); // szerzej i więcej w pogłosie (autor, 11.12.2026: „w przykładzie więcej przestrzeni”)
       tF.connect(tCh); tCh.connect(B.rev); tCh.connect(new Tone.Gain(0.3).connect(B.lim));
-      const pad = vol(sampler({ C3: "ch-organy-C3", "D#3": "ch-organy-Ds3", "F#3": "ch-organy-Fs3", A3: "ch-organy-A3", C4: "ch-organy-C4", "D#4": "ch-organy-Ds4", "F#4": "ch-organy-Fs4", A4: "ch-organy-A4" }, 3), -26).connect(tF); // poziom do pomiaru (cel jak tło syntezy, ok. −10 względem stopy)
+      const pad = vol(sampler({ C3: "ch-organy-C3", "D#3": "ch-organy-Ds3", "F#3": "ch-organy-Fs3", A3: "ch-organy-A3", C4: "ch-organy-C4", "D#4": "ch-organy-Ds4", "F#4": "ch-organy-Fs4", A4: "ch-organy-A4" }, 3), -30).connect(tF); // z pomiaru: przy −26 −6,7 względem stopy; −4 dB (autor, 11.12.2026: „przez te tła robi się za gęsto”)
       pad.attack = 1.2; pad.curve = "linear";
-      const pedal = vol(sampler({ C2: "ch-pedal-C2", "D#2": "ch-pedal-Ds2", "F#2": "ch-pedal-Fs2", A2: "ch-pedal-A2", C3: "ch-pedal-C3" }, 3), -30).connect(tF);
+      const pedal = vol(sampler({ C2: "ch-pedal-C2", "D#2": "ch-pedal-Ds2", "F#2": "ch-pedal-Fs2", A2: "ch-pedal-A2", C3: "ch-pedal-C3" }, 3), -22).connect(tF); // z pomiaru: przy −30 −19,2; +8 dB (autor: „niskie tło głośniej”)
       pedal.attack = 1.2; pedal.curve = "linear";
       // Szum: niski, jak w B1946+35; ile go jest, wyznacza gęstość wiatru (nigdy nie znika).
       const nF = new Tone.Filter({ type: "lowpass", frequency: 360, rolloff: -24 });
@@ -849,7 +849,7 @@ const GENRES = {
           }
           if (s === 0) {
             const bar1 = Tone.Time("1m").toSeconds();
-            if (pad.loaded) pad.triggerAttackRelease([E.n(chordDeg, -1), E.n(chordDeg + 4, -1), E.n(chordDeg, 0)], bar1 * 0.95, t + 0.03, 0.45);
+            if (pad.loaded) pad.triggerAttackRelease([E.n(chordDeg, -1), E.n(chordDeg + 4, -1)], bar1 * 0.95, /* bez oktawy: mniej gęsto */ t + 0.03, 0.45);
             if (pedal.loaded) pedal.triggerAttackRelease(E.n(chordDeg, -2), bar1 * 0.95, t + 0.03, 0.5);
           }
           if (s === 0 && bar % 4 === 3) motif.mutate(0.35);
