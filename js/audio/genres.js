@@ -701,7 +701,7 @@ const GENRES = {
       const bSat = new Tone.Chebyshev({ order: 2, wet: 0.45 }).connect(pumped(B.lim, 0.85));
       const bF = new Tone.Filter({ type: "lowpass", frequency: 220, rolloff: -24, Q: 1.2 }).connect(bSat);
       const bLfo = new Tone.LFO({ frequency: 0.08, min: 150, max: 320 }).connect(bF.frequency).start();
-      const bass = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatcustom", partials: [1, 0.55, 0.3, 0.2, 0.12], count: 2, spread: 9 }, envelope: { attack: 1.2, decay: 0.5, sustain: 1, release: 3 } }), -15).connect(bF); // z pomiaru: przy −22 −10,4 względem stopy, cel ok. −3 (autor: „basu nie słychać”)
+      const bass = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatcustom", partials: [1, 0.55, 0.3, 0.2, 0.12], count: 2, spread: 9 }, envelope: { attack: 1.2, decay: 0.5, sustain: 1, release: 3 } }), -12).connect(bF); /* +3 dB (autor, 11.12.2026: „głośniej bas”; przy −15 −5,6 względem stopy) */ // z pomiaru: przy −22 −10,4 względem stopy, cel ok. −3 (autor: „basu nie słychać”)
       // Pady: ciemne piły nisko (z septymą i noną) przez ciemny filtr i wolny chorus, głównie w pogłosie, bez błota pod 120 Hz;
       // przysiadają pod stopą mocno, jak w nagraniu (9–12 dB).
       const padHp = new Tone.Filter({ type: "highpass", frequency: 70 }); // 70 zamiast 120: wiolonczele oktawę niżej (autor, 11.12.2026: „akordy niżej, wyłącz wysokie”, skrzypce usunięte)
@@ -712,7 +712,7 @@ const GENRES = {
       // Pady ze smyczków z próbek (autor, 11.12.2026: synteza „brzmi sztuczniej”, tło za podobne do B1541+09, który dostał
       // organy): wiolonczele grają tercję, kwintę i septymę, oktawę niżej (skrzypce z noną usunięte 11.12.2026); próbki 6 s, akord 2 takty (5,7 s). Wcześniej
       // piła z syntezy (przy −24,5 −5,0 względem stopy).
-      const pad = vol(sampler({ D3: "th-wiolonczela-D3", F3: "th-wiolonczela-F3", A3: "th-wiolonczela-A3", C4: "th-wiolonczela-C4", E4: "th-wiolonczela-E4", G4: "th-wiolonczela-G4" }, 3), -20).connect(padF); // z pomiaru: przy −14 +1,8 względem stopy, cel −4
+      const pad = vol(sampler({ D3: "th-wiolonczela-D3", F3: "th-wiolonczela-F3", A3: "th-wiolonczela-A3", C4: "th-wiolonczela-C4", E4: "th-wiolonczela-E4", G4: "th-wiolonczela-G4" }, 3), -23).connect(padF); // z pomiaru: przy −14 +1,8 względem stopy, przy −20 (oktawę niżej) −4,6; −3 dB (autor, 11.12.2026: „ciszej akordy”)
       pad.attack = 1.2; pad.curve = "linear";
       // Tło: niski szum jak przestrzeń, wolno pływający filtr, cały w pogłosie i trochę wprost; też przysiada. Gęstość wiatru
       // wyznacza, ile go jest (autor, 11.12.2026: tło z danych, ale „nie zupełnie wyciąć”): od −5 do +3 dB wokół poziomu
