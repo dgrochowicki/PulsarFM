@@ -182,10 +182,10 @@ body:not(.dev) .dev-only { display: none !important; }
 .dsep { height: 1px; background: rgba(255,255,255,0.08); margin: 14px 0 12px; }
 .dsteps { display: grid; grid-template-columns: repeat(16, 1fr); gap: 2px; margin: 10px 0 8px; }
 .dsteps i { height: 18px; border-radius: 4px; background: rgba(255,255,255,0.06); font: 600 9px/18px -apple-system, BlinkMacSystemFont, sans-serif; font-style: normal; color: #1a1406; text-align: center; overflow: hidden; }
-.dsteps i.on { background: #f3d68e; }
-/* Przy graniu kroki z nutą przygasają, a krok, który właśnie gra, zapala się na żółto (autor, 26.11.2026). */
+/* Kroki z nutą są przygaszone (także przed Play, autor 11.12.2026: „jak nic nie gra, nuty wygaszone”), a krok, który właśnie
+   gra, zapala się na żółto (autor, 26.11.2026). */
+.dsteps i.on { background: rgba(255,207,110,0.22); color: rgba(255,207,110,0.85); }
 .dsteps i { transition: background-color var(--fade, .6s) ease, color var(--fade, .6s) ease, box-shadow var(--fade, .6s) ease; }
-.dsteps.live i.on { background: rgba(255,207,110,0.22); color: rgba(255,207,110,0.85); }
 .dsteps i.on.lit { background: #ffcf6e; color: #1a1406; box-shadow: 0 0 10px rgba(255,207,110,0.55); transition: none; }
 .dchart circle[data-i] { transition: fill var(--fade, .6s) ease, stroke var(--fade, .6s) ease; }
 .dchart circle.lit { fill: #ffcf6e; stroke: #ffcf6e; transition: none; }

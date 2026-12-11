@@ -695,9 +695,13 @@ const GENRES = {
       // Stopa: głęboka i okrągła, stłumiona; decay + release krótsze niż odstęp błysków (0,717 s).
       const kF = new Tone.Filter({ type: "lowpass", frequency: 260 }).connect(B.lim);
       const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.08, octaves: 2.5, envelope: { attack: 0.004, decay: 0.55, sustain: 0, release: 0.08 } }), -4).connect(kF);
-      // Bas: sub na podstawie akordu, nasycony (słychać go na małych głośnikach), przysiada pod stopą.
-      const bSat = new Tone.Chebyshev({ order: 2, wet: 0.35 }).connect(pumped(B.lim, 0.35));
-      const bass = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "sine" }, envelope: { attack: 0.6, decay: 0.5, sustain: 1, release: 2.5 } }), -21).connect(bSat); // z pomiaru: przy −20 −3,0 względem stopy, cel −4
+      // Bas: ciągłe mruczenie zamiast uderzeń (autor, 11.12.2026: „basu nie słychać, mógłby to być mruczenie, a nie uderzenia
+      // w tle”; wcześniej czysty sinus mocno przysiadał pod stopą). Dwa lekko rozstrojone głosy z alikwotami (wolne dudnienie)
+      // przez ciemny filtr, który wolno pływa, nasycone; pod stopą prawie nie przysiada.
+      const bSat = new Tone.Chebyshev({ order: 2, wet: 0.45 }).connect(pumped(B.lim, 0.85));
+      const bF = new Tone.Filter({ type: "lowpass", frequency: 220, rolloff: -24, Q: 1.2 }).connect(bSat);
+      const bLfo = new Tone.LFO({ frequency: 0.08, min: 150, max: 320 }).connect(bF.frequency).start();
+      const bass = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatcustom", partials: [1, 0.55, 0.3, 0.2, 0.12], count: 2, spread: 9 }, envelope: { attack: 1.2, decay: 0.5, sustain: 1, release: 3 } }), -22).connect(bF); // cel −2 względem stopy (do pomiaru)
       // Pady: ciemne piły nisko (z septymą i noną) przez ciemny filtr i wolny chorus, głównie w pogłosie, bez błota pod 120 Hz;
       // przysiadają pod stopą mocno, jak w nagraniu (9–12 dB).
       const padHp = new Tone.Filter({ type: "highpass", frequency: 120 });
@@ -722,7 +726,7 @@ const GENRES = {
       const motif = new Motif(16, [0, 7], 0.35);
       return {
         mix: { Melodia: melody, Akordy: pad, "Tło": noise, Bas: bass, Stopa: kick },
-        nodes: [kF, kick, bSat, bass, padHp, padCh, padF, padLfo, pad, nF, nHp, nLfo, noise, mF, melody, ...pumps.map(([g]) => g)],
+        nodes: [kF, kick, bSat, bF, bLfo, bass, padHp, padCh, padF, padLfo, pad, nF, nHp, nLfo, noise, mF, melody, ...pumps.map(([g]) => g)],
         tun: [kick, bass, pad, melody],
         step(t, s, bar) {
           if (s === 0) Tone.Draw.schedule(() => vis.beat(), t);
