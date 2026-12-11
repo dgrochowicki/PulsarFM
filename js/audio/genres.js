@@ -703,8 +703,11 @@ const GENRES = {
       const bLfo = new Tone.LFO({ frequency: 0.08, min: 150, max: 320 }).connect(bF.frequency).start();
       // Bas gra melodię z wiatru (autor, 11.12.2026: „co jakbyśmy basem grali też melodię”, jak w Dubie): jeden głos,
       // nuta do nuty z poślizgiem (legato), trzyma ostatnią nutę w pauzach; dwie oktawy pod środkową melodią.
-      const bass = vol(new Tone.Synth({ portamento: 0.12, oscillator: { type: "fatcustom", partials: [1, 0.55, 0.3, 0.2, 0.12], count: 2, spread: 9 }, envelope: { attack: 0.25, decay: 0.5, sustain: 1, release: 2 } }), -12).connect(bF);
-      let bassOn = false; /* +3 dB (autor, 11.12.2026: „głośniej bas”; przy −15 −5,6 względem stopy) */ // z pomiaru: przy −22 −10,4 względem stopy, cel ok. −3 (autor: „basu nie słychać”)
+      // Głos włączony raz i już nie zwalniany (po Stop i szybkim Play Tone 14 rzucał „Start time must be strictly greater…”,
+      // bo oscylator jeszcze wybrzmiewał): ciszę po Stop robi bramka.
+      const bGate = new Tone.Gain(0).connect(bF);
+      const bass = vol(new Tone.Synth({ portamento: 0.12, oscillator: { type: "fatcustom", partials: [1, 0.55, 0.3, 0.2, 0.12], count: 2, spread: 9 }, envelope: { attack: 0.25, decay: 0.5, sustain: 1, release: 2 } }), -15).connect(bGate); // z pomiaru: przy −12 (melodia) −0,6 względem stopy, cel ok. −3
+      let bassOn = false, gateOpen = false; /* +3 dB (autor, 11.12.2026: „głośniej bas”; przy −15 −5,6 względem stopy) */ // z pomiaru: przy −22 −10,4 względem stopy, cel ok. −3 (autor: „basu nie słychać”)
       // Pady: ciemne piły nisko (z septymą i noną) przez ciemny filtr i wolny chorus, głównie w pogłosie, bez błota pod 120 Hz;
       // przysiadają pod stopą mocno, jak w nagraniu (9–12 dB).
       const padHp = new Tone.Filter({ type: "highpass", frequency: 70 }); // 70 zamiast 120: wiolonczele oktawę niżej (autor, 11.12.2026: „akordy niżej, wyłącz wysokie”, skrzypce usunięte)
@@ -718,7 +721,7 @@ const GENRES = {
       // Pady ze smyczków z próbek (autor, 11.12.2026: synteza „brzmi sztuczniej”, tło za podobne do B1541+09, który dostał
       // organy): wiolonczele grają tercję, kwintę i septymę, oktawę niżej (skrzypce z noną usunięte 11.12.2026); próbki 6 s, akord 2 takty (5,7 s). Wcześniej
       // piła z syntezy (przy −24,5 −5,0 względem stopy).
-      const pad = vol(sampler({ D3: "th-wiolonczela-D3", F3: "th-wiolonczela-F3", A3: "th-wiolonczela-A3", C4: "th-wiolonczela-C4", E4: "th-wiolonczela-E4", G4: "th-wiolonczela-G4" }, 3), -28).connect(padF); /* −5 dB i dalej (pomruki z tyłu); */ // z pomiaru: przy −14 +1,8 względem stopy, przy −20 (oktawę niżej) −4,6; −3 dB (autor, 11.12.2026: „ciszej akordy”)
+      const pad = vol(sampler({ D3: "th-wiolonczela-D3", F3: "th-wiolonczela-F3", A3: "th-wiolonczela-A3", C4: "th-wiolonczela-C4", E4: "th-wiolonczela-E4", G4: "th-wiolonczela-G4" }, 3), -24).connect(padF); /* pomruki z tyłu: przy −28 −16,1 względem stopy, cel ok. −12; */ // z pomiaru: przy −14 +1,8 względem stopy, przy −20 (oktawę niżej) −4,6; −3 dB (autor, 11.12.2026: „ciszej akordy”)
       pad.attack = 1.2; pad.curve = "linear";
       // Tło: niski szum jak przestrzeń, wolno pływający filtr, cały w pogłosie i trochę wprost; też przysiada. Gęstość wiatru
       // wyznacza, ile go jest (autor, 11.12.2026: tło z danych, ale „nie zupełnie wyciąć”): od −5 do +3 dB wokół poziomu
@@ -739,7 +742,7 @@ const GENRES = {
       const motif = new Motif(16, [0, 7], 0.35);
       return {
         mix: { Melodia: melody, Akordy: pad, "Tło": noise, Bas: bass, Stopa: kick },
-        nodes: [kF, kick, bSat, bF, bLfo, bass, { releaseAll() { bass.triggerRelease(); bassOn = false; }, dispose() {} }, padDry, padHp, padCh, padF, padLfo, pad, nF, nHp, nLfo, nDens, noise, mF, melody, ...pumps.map(([g]) => g)],
+        nodes: [kF, kick, bSat, bF, bLfo, bass, bGate, { releaseAll() { const now = Tone.now(); bGate.gain.cancelScheduledValues(now); bGate.gain.setTargetAtTime(0, now, 0.15); gateOpen = false; }, dispose() {} }, padDry, padHp, padCh, padF, padLfo, pad, nF, nHp, nLfo, nDens, noise, mF, melody, ...pumps.map(([g]) => g)],
         tun: [kick, bass, melody], // próbki smyczków bez strojenia w centach
         step(t, s, bar) {
           if (s === 0) Tone.Draw.schedule(() => vis.beat(), t);
@@ -765,6 +768,7 @@ const GENRES = {
           melody.triggerAttackRelease(n, Tone.Time("4n").toSeconds() * 1.2, t, mel ? 0.45 + Math.min(windChange(i) / 12, 1) * 0.3 : 0.5);
           const bn = E.n(d, -2);
           if (bassOn) bass.setNote(bn, t); else { bass.triggerAttack(bn, t, 0.85); bassOn = true; }
+          if (!gateOpen) { bGate.gain.cancelScheduledValues(t); bGate.gain.setTargetAtTime(1, t, 0.12); gateOpen = true; }
           E.note(n, t); if (mel) E.mel(i, t, n);
         },
         // Każdy błysk to głęboka stopa; pady, tło i bas przysiadają i wracają przed następnym błyskiem.
