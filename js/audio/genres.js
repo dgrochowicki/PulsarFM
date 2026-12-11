@@ -687,7 +687,7 @@ const GENRES = {
   // całość przysiada o 9–12 dB (pompowanie); 79% energii poniżej 250 Hz, 98% poniżej 500 Hz, nad 1 kHz prawie nic;
   // b-moll / Des-dur, bas B♭1 i C#2, akordy zmieniają się co kilka sekund. Najpierw pod ?dev (B1946+35, 83,6 błysku/min).
   deepspace: {
-    label: "Ambient", level: -2, /* z pomiaru 11.12.2026: przy 0 +0,9 od mediany, przy −1 −0,2 (przed głośniejszym basem, +7 dB) */ pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
+    label: "Ambient", level: -3.5, /* przy −2 ze smyczkami +2,3 od mediany (przed smyczkami −6 dB); wcześniej: z pomiaru 11.12.2026: przy 0 +0,9 od mediany, przy −1 −0,2 (przed głośniejszym basem, +7 dB) */ pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
     how: (psr) => `Deep space ambient. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, deep beat, and everything breathes in after it. Dark pads drift slowly through a wide reverb, a low wash of noise fills the space, and a sub bass holds the chord. A soft, dark melody written by the solar wind floats in the middle, and the chords follow the wind too.`,
     make(B) {
       const pumps = [];
@@ -712,9 +712,9 @@ const GENRES = {
       // Pady ze smyczków z próbek (autor, 11.12.2026: synteza „brzmi sztuczniej”, tło za podobne do B1541+09, który dostał
       // organy): wiolonczele grają tercję, kwintę i septymę, skrzypce nonę; próbki 6 s, akord 2 takty (5,7 s). Wcześniej
       // piła z syntezy (przy −24,5 −5,0 względem stopy).
-      const pad = vol(sampler({ D3: "th-wiolonczela-D3", F3: "th-wiolonczela-F3", A3: "th-wiolonczela-A3", C4: "th-wiolonczela-C4", E4: "th-wiolonczela-E4", G4: "th-wiolonczela-G4" }, 3), -14).connect(padF); // poziom do pomiaru, cel −4
+      const pad = vol(sampler({ D3: "th-wiolonczela-D3", F3: "th-wiolonczela-F3", A3: "th-wiolonczela-A3", C4: "th-wiolonczela-C4", E4: "th-wiolonczela-E4", G4: "th-wiolonczela-G4" }, 3), -20).connect(padF); // z pomiaru: przy −14 +1,8 względem stopy, cel −4
       pad.attack = 1.2; pad.curve = "linear";
-      const vln = vol(sampler({ G3: "th-skrzypce-G3", B3: "th-skrzypce-B3", D4: "th-skrzypce-D4", "F#4": "th-skrzypce-Fs4", A4: "th-skrzypce-A4", C5: "th-skrzypce-C5", E5: "th-skrzypce-E5" }, 3), -20).connect(padF);
+      const vln = vol(sampler({ G3: "th-skrzypce-G3", B3: "th-skrzypce-B3", D4: "th-skrzypce-D4", "F#4": "th-skrzypce-Fs4", A4: "th-skrzypce-A4", C5: "th-skrzypce-C5", E5: "th-skrzypce-E5" }, 3), -14).connect(padF); // z pomiaru: przy −20 −16,2, cel ok. −10
       vln.attack = 1.5; vln.curve = "linear"; // (autor: niosą pady, tło i bit)
       // Tło: niski szum jak przestrzeń, wolno pływający filtr, cały w pogłosie i trochę wprost; też przysiada. Gęstość wiatru
       // wyznacza, ile go jest (autor, 11.12.2026: tło z danych, ale „nie zupełnie wyciąć”): od −5 do +3 dB wokół poziomu
