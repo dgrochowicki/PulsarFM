@@ -778,16 +778,24 @@ const GENRES = {
       // uderzenia co szesnastkę (0,19 s), miękkie, ok. 10 dB w dół do następnego, nigdy do zera (echo i pogłos trzymają
       // tło akordu); nad 400 Hz 5,5 dB mniej niż w 100–400 Hz. Filtr otwiera się lekko na początku; decay + release
       // krótsze niż odstęp szesnastek. Echo ósemka z kropką w stereo, chorus, pogłos.
-      const aEcho = new Tone.PingPongDelay({ delayTime: "8n.", feedback: 0.42, wet: 1 });
-      aEcho.connect(B.rev); aEcho.connect(new Tone.Gain(0.8).connect(B.lim));
+      // Echo, które odpływa (autor, 11.12.2026: „brakuje przestrzeni”): ósemka z kropką na zmianę lewo i prawo, a każde
+      // powtórzenie przechodzi przez filtr, więc jest coraz ciemniejsze (jak w dub techno), zamiast wracać tak samo jasne.
+      // Czas z okresu pulsara (ćwierćnuta = błysk, 1:1).
+      const eT = psr.P * 0.75, aEcho = new Tone.Gain(1);
+      const dL = new Tone.Delay(eT, 2), dR = new Tone.Delay(eT, 2);
+      const fL = new Tone.Filter({ type: "lowpass", frequency: 1300 }), fR = new Tone.Filter({ type: "lowpass", frequency: 1300 });
+      const gL = new Tone.Gain(0.5), gR = new Tone.Gain(0.5), pL = new Tone.Panner(-0.85), pR = new Tone.Panner(0.85);
+      aEcho.connect(dL); dL.connect(fL); fL.connect(pL); fL.connect(gL); gL.connect(dR); dR.connect(fR); fR.connect(pR); fR.connect(gR); gR.connect(dL);
+      for (const p of [pL, pR]) { p.connect(B.rev); p.connect(new Tone.Gain(0.7).connect(B.lim)); }
       const aHp = new Tone.Filter({ type: "highpass", frequency: 110 });
       const aCh = new Tone.Chorus(0.5, 3, 0.5).start().connect(aHp);
       // Miękko (autor, 11.12.2026: „brzmi jak stukanie w drewno, ma być bardziej miękkie i przyciszone”): trójkąt zamiast
       // piły, stały ciemny filtr zamiast otwierania na każdym uderzeniu, wolniejsze wejście i dłuższe wybrzmienie (nuty się
       // zlewają), więcej w echu i pogłosie niż wprost.
       const aF = new Tone.Filter({ type: "lowpass", frequency: 850, rolloff: -24, Q: 0.5 }).connect(aCh);
-      aHp.connect(new Tone.Gain(0.55).connect(B.lim)); aHp.connect(new Tone.Gain(0.7).connect(aEcho)); aHp.connect(new Tone.Gain(0.5).connect(B.rev));
-      const chords = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fattriangle", count: 2, spread: 14 }, envelope: { attack: 0.035, decay: 0.09, sustain: 0.3, release: 0.06 } }), -15.5).connect(aF); // nuta (0,1 s + 0,06) krótsza niż szesnastka (0,187 s), bo Tone 14 rzuca „Start time must be strictly greater…”; z pomiaru: przy −2 (dłuższa nuta) +5,8 względem stopy, przy −12 −0,5, cel ok. −4 // z pomiaru: przy −26 −24,1 względem stopy, przy −6 −6,0, przy 1 −2,1, cel ok. +1 (akordy prowadzą, bit ledwo czuć)
+      // Daleko: wprost tylko trochę, reszta w echu i pogłosie (autor: „więcej przestrzeni”).
+      aHp.connect(new Tone.Gain(0.22).connect(B.lim)); aHp.connect(new Tone.Gain(0.8).connect(aEcho)); aHp.connect(new Tone.Gain(0.85).connect(B.rev));
+      const chords = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "triangle" }, /* czysto: jeden głos (autor: przykład „czystszy”) */ envelope: { attack: 0.035, decay: 0.09, sustain: 0.3, release: 0.06 } }), -15.5).connect(aF); // nuta (0,1 s + 0,06) krótsza niż szesnastka (0,187 s), bo Tone 14 rzuca „Start time must be strictly greater…”; z pomiaru: przy −2 (dłuższa nuta) +5,8 względem stopy, przy −12 −0,5, cel ok. −4 // z pomiaru: przy −26 −24,1 względem stopy, przy −6 −6,0, przy 1 −2,1, cel ok. +1 (akordy prowadzą, bit ledwo czuć)
       chords.maxPolyphony = 32;
       // Tło: niski, ciepły akord trzymany przez 2 takty (podstawa, kwinta, oktawa), wolny chorus, w pogłosie.
       const tF = new Tone.Filter({ type: "lowpass", frequency: 420, rolloff: -24 });
@@ -815,7 +823,7 @@ const GENRES = {
       const motif = new Motif(16, [2, 9], 0.35);
       return {
         mix: { Melodia: chords, "Tło": pad, Szum: noise, Bas: bass, Stopa: kick },
-        nodes: [kF, kick, aEcho, aHp, aCh, aF, chords, tF, tCh, pad, nF, nHp, nDens, noise, bCh, bSat, bF, bLfo, bass],
+        nodes: [kF, kick, aEcho, dL, dR, fL, fR, gL, gR, pL, pR, aHp, aCh, aF, chords, tF, tCh, pad, nF, nHp, nDens, noise, bCh, bSat, bF, bLfo, bass],
         tun: [kick, chords, pad, bass],
         step(t, s, bar) {
           if (s === 0) Tone.Draw.schedule(() => vis.beat(), t);
@@ -835,7 +843,7 @@ const GENRES = {
           // słabych szesnastek milknie.
           const i = (bar % 2) * 8 + (s >> 1), mel = windMelody(), d = mel ? mel[i] : chance(0.5) ? motif.at(i) : null;
           if (s % 2 && E.busy() < 0.1 && s % 4 === 3) return;
-          const body = [chordDeg + 2, chordDeg + 4, chordDeg + 6].map((x) => E.n(x, -1));
+          const body = [chordDeg + 2, chordDeg + 4].map((x) => E.n(x, -1)); // czysto: tercja i kwinta (w przykładzie słychać 1–2 dźwięki naraz)
           const v = ACC[s] * (0.55 + E.busy() * 0.3);
           if (d != null) {
             const top = E.n(d, 0);
