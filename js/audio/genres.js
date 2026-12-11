@@ -687,7 +687,7 @@ const GENRES = {
   // całość przysiada o 9–12 dB (pompowanie); 79% energii poniżej 250 Hz, 98% poniżej 500 Hz, nad 1 kHz prawie nic;
   // b-moll / Des-dur, bas B♭1 i C#2, akordy zmieniają się co kilka sekund. Najpierw pod ?dev (B1946+35, 83,6 błysku/min).
   deepspace: {
-    label: "Ambient", level: -1, /* z pomiaru 11.12.2026: przy 0 +0,9 od mediany (przed zmianą warstw) */ pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
+    label: "Ambient", level: -2, /* z pomiaru 11.12.2026: przy 0 +0,9 od mediany, przy −1 −0,2 (przed głośniejszym basem, +7 dB) */ pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
     how: (psr) => `Deep space ambient. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, deep beat, and everything breathes in after it. Dark pads drift slowly through a wide reverb, a low wash of noise fills the space, and a sub bass holds the chord. A soft, dark melody written by the solar wind floats in the middle, and the chords follow the wind too.`,
     make(B) {
       const pumps = [];
@@ -701,7 +701,7 @@ const GENRES = {
       const bSat = new Tone.Chebyshev({ order: 2, wet: 0.45 }).connect(pumped(B.lim, 0.85));
       const bF = new Tone.Filter({ type: "lowpass", frequency: 220, rolloff: -24, Q: 1.2 }).connect(bSat);
       const bLfo = new Tone.LFO({ frequency: 0.08, min: 150, max: 320 }).connect(bF.frequency).start();
-      const bass = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatcustom", partials: [1, 0.55, 0.3, 0.2, 0.12], count: 2, spread: 9 }, envelope: { attack: 1.2, decay: 0.5, sustain: 1, release: 3 } }), -22).connect(bF); // cel −2 względem stopy (do pomiaru)
+      const bass = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatcustom", partials: [1, 0.55, 0.3, 0.2, 0.12], count: 2, spread: 9 }, envelope: { attack: 1.2, decay: 0.5, sustain: 1, release: 3 } }), -15).connect(bF); // z pomiaru: przy −22 −10,4 względem stopy, cel ok. −3 (autor: „basu nie słychać”)
       // Pady: ciemne piły nisko (z septymą i noną) przez ciemny filtr i wolny chorus, głównie w pogłosie, bez błota pod 120 Hz;
       // przysiadają pod stopą mocno, jak w nagraniu (9–12 dB).
       const padHp = new Tone.Filter({ type: "highpass", frequency: 120 });
@@ -709,7 +709,7 @@ const GENRES = {
       const padCh = new Tone.Chorus(0.4, 4, 0.6).start().connect(padHp);
       const padF = new Tone.Filter({ type: "lowpass", frequency: 600, rolloff: -24, Q: 0.7 }).connect(padCh);
       const padLfo = new Tone.LFO({ frequency: 0.06, min: 420, max: 760 }).connect(padF.frequency).start();
-      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 26 }, envelope: { attack: 1.8, decay: 1, sustain: 0.85, release: 4 } }), -25.5).connect(padF); // z pomiaru: przy −30 −8,5, cel −4 (autor: niosą pady, tło i bit)
+      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 26 }, envelope: { attack: 1.8, decay: 1, sustain: 0.85, release: 4 } }), -24.5).connect(padF); // z pomiaru: przy −30 −8,5, przy −25,5 −5,0, cel −4 (autor: niosą pady, tło i bit)
       // Tło: niski szum jak przestrzeń, wolno pływający filtr, cały w pogłosie i trochę wprost; też przysiada.
       const nF = new Tone.Filter({ type: "lowpass", frequency: 380, rolloff: -24 });
       nF.connect(pumped(B.rev, 0.45)); nF.connect(pumped(B.lim, 0.45));
