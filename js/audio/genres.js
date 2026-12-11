@@ -797,11 +797,17 @@ const GENRES = {
       aHp.connect(new Tone.Gain(0.22).connect(B.lim)); aHp.connect(new Tone.Gain(0.8).connect(aEcho)); aHp.connect(new Tone.Gain(0.85).connect(B.rev));
       const chords = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "triangle" }, /* czysto: jeden głos (autor: przykład „czystszy”) */ envelope: { attack: 0.035, decay: 0.09, sustain: 0.3, release: 0.06 } }), -20.5).connect(aF); /* −5 dB po pomiarze z echem i pogłosem (+0,4 względem stopy), cel −5 jak w wersji, która się podobała */ // nuta (0,1 s + 0,06) krótsza niż szesnastka (0,187 s), bo Tone 14 rzuca „Start time must be strictly greater…”; z pomiaru: przy −2 (dłuższa nuta) +5,8 względem stopy, przy −12 −0,5, cel ok. −4 // z pomiaru: przy −26 −24,1 względem stopy, przy −6 −6,0, przy 1 −2,1, cel ok. +1 (akordy prowadzą, bit ledwo czuć)
       chords.maxPolyphony = 32;
-      // Tło: niski, ciepły akord trzymany przez 2 takty (podstawa, kwinta, oktawa), wolny chorus, w pogłosie.
-      const tF = new Tone.Filter({ type: "lowpass", frequency: 420, rolloff: -24 });
+      // Tło: organy piszczałkowe z próbek (VCSL, jak w Chorale) zamiast syntezy (autor, 11.12.2026: „jeżeli sample dadzą
+      // lepszy efekt, nie chcę syntezy, brzmi sztuczniej”): podstawa, kwinta i oktawa nisko plus pedał, ciemny filtr,
+      // szeroki chorus, prawie całe w pogłosie. Próbki mają 4 s, akord trwa 2 takty (6 s), więc organy wchodzą od nowa
+      // co takt z miękkim wejściem i długim wybrzmieniem (szwów nie słychać).
+      const tF = new Tone.Filter({ type: "lowpass", frequency: 900, rolloff: -24 });
       const tCh = new Tone.Chorus(0.3, 5, 0.8).start(); // szerzej i więcej w pogłosie (autor, 11.12.2026: „w przykładzie więcej przestrzeni”)
       tF.connect(tCh); tCh.connect(B.rev); tCh.connect(new Tone.Gain(0.3).connect(B.lim));
-      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fattriangle", count: 3, spread: 24 }, envelope: { attack: 2.5, decay: 1, sustain: 0.9, release: 4 } }), -26).connect(tF);
+      const pad = vol(sampler({ C3: "ch-organy-C3", "D#3": "ch-organy-Ds3", "F#3": "ch-organy-Fs3", A3: "ch-organy-A3", C4: "ch-organy-C4", "D#4": "ch-organy-Ds4", "F#4": "ch-organy-Fs4", A4: "ch-organy-A4" }, 3), -26).connect(tF); // poziom do pomiaru (cel jak tło syntezy, ok. −10 względem stopy)
+      pad.attack = 1.2; pad.curve = "linear";
+      const pedal = vol(sampler({ C2: "ch-pedal-C2", "D#2": "ch-pedal-Ds2", "F#2": "ch-pedal-Fs2", A2: "ch-pedal-A2", C3: "ch-pedal-C3" }, 3), -30).connect(tF);
+      pedal.attack = 1.2; pedal.curve = "linear";
       // Szum: niski, jak w B1946+35; ile go jest, wyznacza gęstość wiatru (nigdy nie znika).
       const nF = new Tone.Filter({ type: "lowpass", frequency: 360, rolloff: -24 });
       nF.connect(B.rev); nF.connect(new Tone.Gain(0.4).connect(B.lim));
@@ -822,20 +828,25 @@ const GENRES = {
       let chordDeg = 0, beat = 0;
       const motif = new Motif(16, [2, 9], 0.35);
       return {
-        mix: { Melodia: chords, "Tło": pad, Szum: noise, Bas: bass, Stopa: kick },
-        nodes: [kF, kick, aEcho, dL, dR, fL, fR, gL, gR, pL, pR, aHp, aCh, aF, chords, tF, tCh, pad, nF, nHp, nDens, noise, bCh, bSat, bF, bLfo, bass],
-        tun: [kick, chords, pad, bass],
+        mix: { Melodia: chords, "Tło": pad, "Tło niskie": pedal, Szum: noise, Bas: bass, Stopa: kick },
+        nodes: [kF, kick, aEcho, dL, dR, fL, fR, gL, gR, pL, pR, aHp, aCh, aF, chords, tF, tCh, pad, pedal, nF, nHp, nDens, noise, bCh, bSat, bF, bLfo, bass],
+        tun: [kick, chords, bass], // próbki organów bez strojenia w centach (jak w Chorale)
         step(t, s, bar) {
           if (s === 0) Tone.Draw.schedule(() => vis.beat(), t);
           // Akord co 2 takty (ok. 6 s): z wiatru, a bez danych z kolejki; tło i bas trzymają podstawę.
           if (s === 0 && bar % 2 === 0) {
             const part = (bar / 2) % 4;
             chordDeg = windChord(part) ?? prog[part];
-            pad.releaseAll(t); pad.triggerAttack([E.n(chordDeg, -2), E.n(chordDeg + 4, -2), E.n(chordDeg, -1)], t + 0.03, 0.5);
+            // (organy grają co takt niżej, razem z pedałem)
             bass.releaseAll(t); bass.triggerAttack(E.n(chordDeg, -2), t + 0.03, 0.8);
             const k = clamp(Math.log(Math.max(cur.dens, 0.1) / 0.5) / Math.log(30), 0, 1);
             nDens.volume.rampTo(-5 + k * 8, 8, t);
             E.chord([E.n(chordDeg, -1), E.n(chordDeg + 2, -1), E.n(chordDeg + 4, -1)], t);
+          }
+          if (s === 0) {
+            const bar1 = Tone.Time("1m").toSeconds();
+            if (pad.loaded) pad.triggerAttackRelease([E.n(chordDeg, -1), E.n(chordDeg + 4, -1), E.n(chordDeg, 0)], bar1 * 0.95, t + 0.03, 0.45);
+            if (pedal.loaded) pedal.triggerAttackRelease(E.n(chordDeg, -2), bar1 * 0.95, t + 0.03, 0.5);
           }
           if (s === 0 && bar % 4 === 3) motif.mutate(0.35);
           // Akord co szesnastkę: ciało nisko (tercja, kwinta, septyma), górna nuta to melodia z wiatru (krok i na ósemkę, fraza
