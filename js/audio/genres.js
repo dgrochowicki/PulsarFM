@@ -704,18 +704,16 @@ const GENRES = {
       const bass = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatcustom", partials: [1, 0.55, 0.3, 0.2, 0.12], count: 2, spread: 9 }, envelope: { attack: 1.2, decay: 0.5, sustain: 1, release: 3 } }), -15).connect(bF); // z pomiaru: przy −22 −10,4 względem stopy, cel ok. −3 (autor: „basu nie słychać”)
       // Pady: ciemne piły nisko (z septymą i noną) przez ciemny filtr i wolny chorus, głównie w pogłosie, bez błota pod 120 Hz;
       // przysiadają pod stopą mocno, jak w nagraniu (9–12 dB).
-      const padHp = new Tone.Filter({ type: "highpass", frequency: 120 });
+      const padHp = new Tone.Filter({ type: "highpass", frequency: 70 }); // 70 zamiast 120: wiolonczele oktawę niżej (autor, 11.12.2026: „akordy niżej, wyłącz wysokie”, skrzypce usunięte)
       padHp.connect(pumped(B.rev, 0.3)); padHp.connect(pumped(B.lim, 0.3));
       const padCh = new Tone.Chorus(0.4, 4, 0.6).start().connect(padHp);
       const padF = new Tone.Filter({ type: "lowpass", frequency: 600, rolloff: -24, Q: 0.7 }).connect(padCh);
       const padLfo = new Tone.LFO({ frequency: 0.06, min: 700, max: 1300 }).connect(padF.frequency).start();
       // Pady ze smyczków z próbek (autor, 11.12.2026: synteza „brzmi sztuczniej”, tło za podobne do B1541+09, który dostał
-      // organy): wiolonczele grają tercję, kwintę i septymę, skrzypce nonę; próbki 6 s, akord 2 takty (5,7 s). Wcześniej
+      // organy): wiolonczele grają tercję, kwintę i septymę, oktawę niżej (skrzypce z noną usunięte 11.12.2026); próbki 6 s, akord 2 takty (5,7 s). Wcześniej
       // piła z syntezy (przy −24,5 −5,0 względem stopy).
       const pad = vol(sampler({ D3: "th-wiolonczela-D3", F3: "th-wiolonczela-F3", A3: "th-wiolonczela-A3", C4: "th-wiolonczela-C4", E4: "th-wiolonczela-E4", G4: "th-wiolonczela-G4" }, 3), -20).connect(padF); // z pomiaru: przy −14 +1,8 względem stopy, cel −4
       pad.attack = 1.2; pad.curve = "linear";
-      const vln = vol(sampler({ G3: "th-skrzypce-G3", B3: "th-skrzypce-B3", D4: "th-skrzypce-D4", "F#4": "th-skrzypce-Fs4", A4: "th-skrzypce-A4", C5: "th-skrzypce-C5", E5: "th-skrzypce-E5" }, 3), -14).connect(padF); // z pomiaru: przy −20 −16,2, cel ok. −10
-      vln.attack = 1.5; vln.curve = "linear"; // (autor: niosą pady, tło i bit)
       // Tło: niski szum jak przestrzeń, wolno pływający filtr, cały w pogłosie i trochę wprost; też przysiada. Gęstość wiatru
       // wyznacza, ile go jest (autor, 11.12.2026: tło z danych, ale „nie zupełnie wyciąć”): od −5 do +3 dB wokół poziomu
       // z pomiaru, w skali logarytmicznej (0,5 → 15 p/cm³), zmiana przez 8 s.
@@ -734,8 +732,8 @@ const GENRES = {
       let chordDeg = 0, beat = 0;
       const motif = new Motif(16, [0, 7], 0.35);
       return {
-        mix: { Melodia: melody, Akordy: pad, "Akordy wysoko": vln, "Tło": noise, Bas: bass, Stopa: kick },
-        nodes: [kF, kick, bSat, bF, bLfo, bass, padHp, padCh, padF, padLfo, pad, vln, nF, nHp, nLfo, nDens, noise, mF, melody, ...pumps.map(([g]) => g)],
+        mix: { Melodia: melody, Akordy: pad, "Tło": noise, Bas: bass, Stopa: kick },
+        nodes: [kF, kick, bSat, bF, bLfo, bass, padHp, padCh, padF, padLfo, pad, nF, nHp, nLfo, nDens, noise, mF, melody, ...pumps.map(([g]) => g)],
         tun: [kick, bass, melody], // próbki smyczków bez strojenia w centach
         step(t, s, bar) {
           if (s === 0) Tone.Draw.schedule(() => vis.beat(), t);
@@ -749,8 +747,7 @@ const GENRES = {
             chordDeg = windChord(part) ?? prog[part];
             padLfo.min = 650 + E.bright() * 200; padLfo.max = 1150 + E.bright() * 500; // smyczki jaśniej niż piła
             const notes = [...chordDegs(chordDeg, 4), chordDeg + 8].map((d) => E.n(d, -1)), two = Tone.Time("2m").toSeconds();
-            if (pad.loaded) pad.triggerAttackRelease(notes.slice(1, 4), two * 0.95, t + 0.03, 0.5 + E.busy() * 0.2);
-            if (vln.loaded) vln.triggerAttackRelease(E.n(chordDeg + 8, 0), two * 0.95, t + 0.03, 0.4 + E.busy() * 0.2);
+            if (pad.loaded) pad.triggerAttackRelease(notes.slice(1, 4).map((n) => Tone.Frequency(n).transpose(-12).toNote()), two * 0.95, t + 0.03, 0.5 + E.busy() * 0.2);
             bass.releaseAll(t); bass.triggerAttack(E.n(chordDeg, -3), t + 0.03, 0.8);
             E.chord(notes, t);
           }
