@@ -768,7 +768,7 @@ const GENRES = {
   // akordy grane jakby z echem”). Pomiar nagrania: ok. 80 na minutę, akordy równo ósemkami (160/min), bez wyraźnej stopy
   // i bez pompowania; 71% energii 100–250 Hz, nad 500 Hz 3%; es-moll, bas B♭, E♭, F#. Najpierw pod ?dev (B1541+09, 80,2/min).
   pulsechords: {
-    label: "Ambient", level: -1.5, /* z pomiaru 11.12.2026: przy −0,5 +1,0; przy 0 −0,3 od mediany; przy −3 −2,4, potem −2,7 (akordy +7), przy −1 −2,2; przy 1 (miękka melodia) +2,1, potem melodia −3,5 */ pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
+    label: "Ambient", level: -1.5, /* z pomiaru 11.12.2026: przy −1,5 +0,5 (przed melodią −5); przy −0,5 +1,0; przy 0 −0,3 od mediany; przy −3 −2,4, potem −2,7 (akordy +7), przy −1 −2,2; przy 1 (miękka melodia) +2,1, potem melodia −3,5 */ pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
     how: (psr) => `Pulsing chords in a deep space echo. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, distant beat, and between the flashes soft chords pulse in sixteenth notes and spill into a stereo echo. The top note of each chord follows the melody written by the solar wind, and the chords themselves change with the wind. A low, warm hum holds the root, and a quiet wash of noise grows with the density of the wind.`,
     make(B) {
       // Stopa: miękka i daleka, cicho (w nagraniu bitu prawie nie czuć); decay + release krótsze niż odstęp błysków (0,748 s).
@@ -795,7 +795,7 @@ const GENRES = {
       const aF = new Tone.Filter({ type: "lowpass", frequency: 850, rolloff: -24, Q: 0.5 }).connect(aCh);
       // Daleko: wprost tylko trochę, reszta w echu i pogłosie (autor: „więcej przestrzeni”).
       aHp.connect(new Tone.Gain(0.22).connect(B.lim)); aHp.connect(new Tone.Gain(0.8).connect(aEcho)); aHp.connect(new Tone.Gain(0.85).connect(B.rev));
-      const chords = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "triangle" }, /* czysto: jeden głos (autor: przykład „czystszy”) */ envelope: { attack: 0.035, decay: 0.09, sustain: 0.3, release: 0.06 } }), -15.5).connect(aF); // nuta (0,1 s + 0,06) krótsza niż szesnastka (0,187 s), bo Tone 14 rzuca „Start time must be strictly greater…”; z pomiaru: przy −2 (dłuższa nuta) +5,8 względem stopy, przy −12 −0,5, cel ok. −4 // z pomiaru: przy −26 −24,1 względem stopy, przy −6 −6,0, przy 1 −2,1, cel ok. +1 (akordy prowadzą, bit ledwo czuć)
+      const chords = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "triangle" }, /* czysto: jeden głos (autor: przykład „czystszy”) */ envelope: { attack: 0.035, decay: 0.09, sustain: 0.3, release: 0.06 } }), -20.5).connect(aF); /* −5 dB po pomiarze z echem i pogłosem (+0,4 względem stopy), cel −5 jak w wersji, która się podobała */ // nuta (0,1 s + 0,06) krótsza niż szesnastka (0,187 s), bo Tone 14 rzuca „Start time must be strictly greater…”; z pomiaru: przy −2 (dłuższa nuta) +5,8 względem stopy, przy −12 −0,5, cel ok. −4 // z pomiaru: przy −26 −24,1 względem stopy, przy −6 −6,0, przy 1 −2,1, cel ok. +1 (akordy prowadzą, bit ledwo czuć)
       chords.maxPolyphony = 32;
       // Tło: niski, ciepły akord trzymany przez 2 takty (podstawa, kwinta, oktawa), wolny chorus, w pogłosie.
       const tF = new Tone.Filter({ type: "lowpass", frequency: 420, rolloff: -24 });
