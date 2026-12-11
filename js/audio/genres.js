@@ -687,7 +687,7 @@ const GENRES = {
   // całość przysiada o 9–12 dB (pompowanie); 79% energii poniżej 250 Hz, 98% poniżej 500 Hz, nad 1 kHz prawie nic;
   // b-moll / Des-dur, bas B♭1 i C#2, akordy zmieniają się co kilka sekund. Najpierw pod ?dev (B1946+35, 83,6 błysku/min).
   deepspace: {
-    label: "Ambient", level: 0, /* do pomiaru */ pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
+    label: "Ambient", level: -1, /* z pomiaru 11.12.2026: przy 0 +0,9 od mediany (przed zmianą warstw) */ pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
     how: (psr) => `Deep space ambient. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, deep beat, and everything breathes in after it. Dark pads drift slowly through a wide reverb, a low wash of noise fills the space, and a sub bass holds the chord. A soft, dark melody written by the solar wind floats in the middle, and the chords follow the wind too.`,
     make(B) {
       const pumps = [];
@@ -697,7 +697,7 @@ const GENRES = {
       const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.08, octaves: 2.5, envelope: { attack: 0.004, decay: 0.55, sustain: 0, release: 0.08 } }), -4).connect(kF);
       // Bas: sub na podstawie akordu, nasycony (słychać go na małych głośnikach), przysiada pod stopą.
       const bSat = new Tone.Chebyshev({ order: 2, wet: 0.35 }).connect(pumped(B.lim, 0.35));
-      const bass = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "sine" }, envelope: { attack: 0.6, decay: 0.5, sustain: 1, release: 2.5 } }), -20).connect(bSat);
+      const bass = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "sine" }, envelope: { attack: 0.6, decay: 0.5, sustain: 1, release: 2.5 } }), -21).connect(bSat); // z pomiaru: przy −20 −3,0 względem stopy, cel −4
       // Pady: ciemne piły nisko (z septymą i noną) przez ciemny filtr i wolny chorus, głównie w pogłosie, bez błota pod 120 Hz;
       // przysiadają pod stopą mocno, jak w nagraniu (9–12 dB).
       const padHp = new Tone.Filter({ type: "highpass", frequency: 120 });
@@ -705,18 +705,18 @@ const GENRES = {
       const padCh = new Tone.Chorus(0.4, 4, 0.6).start().connect(padHp);
       const padF = new Tone.Filter({ type: "lowpass", frequency: 600, rolloff: -24, Q: 0.7 }).connect(padCh);
       const padLfo = new Tone.LFO({ frequency: 0.06, min: 420, max: 760 }).connect(padF.frequency).start();
-      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 26 }, envelope: { attack: 1.8, decay: 1, sustain: 0.85, release: 4 } }), -30).connect(padF);
+      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 26 }, envelope: { attack: 1.8, decay: 1, sustain: 0.85, release: 4 } }), -25.5).connect(padF); // z pomiaru: przy −30 −8,5, cel −4 (autor: niosą pady, tło i bit)
       // Tło: niski szum jak przestrzeń, wolno pływający filtr, cały w pogłosie i trochę wprost; też przysiada.
       const nF = new Tone.Filter({ type: "lowpass", frequency: 380, rolloff: -24 });
       nF.connect(pumped(B.rev, 0.45)); nF.connect(pumped(B.lim, 0.45));
       const nHp = new Tone.Filter({ type: "highpass", frequency: 90 }).connect(nF);
       const nLfo = new Tone.LFO({ frequency: 0.035, min: 220, max: 520 }).connect(nF.frequency).start();
-      const noise = vol(new Tone.Noise("brown"), -24).connect(nHp).start();
+      const noise = vol(new Tone.Noise("brown"), -24).connect(nHp).start(); // z pomiaru −7,8 względem stopy, cel −8
       // Melodia: miękki, ciemny dźwięk w środku (poniżej 1 kHz, jak cała barwa nagrania): FM z małym indeksem, wolne
       // wejście, długie wybrzmienie, w pogłosie i echu, w głosie z By.
       const mF = new Tone.Filter({ type: "lowpass", frequency: 950, rolloff: -24 });
       mF.connect(B.side(B.rev)); mF.connect(B.side(new Tone.Gain(0.5).connect(B.lim))); mF.connect(new Tone.Gain(0.35).connect(B.delay));
-      const melody = vol(new Tone.PolySynth(Tone.FMSynth, { harmonicity: 2, modulationIndex: 1.4, oscillator: { type: "sine" }, modulation: { type: "triangle" }, envelope: { attack: 0.06, decay: 1.6, sustain: 0.35, release: 2.2 }, modulationEnvelope: { attack: 0.05, decay: 0.8, sustain: 0.3, release: 1.5 } }), -16).connect(mF);
+      const melody = vol(new Tone.PolySynth(Tone.FMSynth, { harmonicity: 2, modulationIndex: 1.4, oscillator: { type: "sine" }, modulation: { type: "triangle" }, envelope: { attack: 0.06, decay: 1.6, sustain: 0.35, release: 2.2 }, modulationEnvelope: { attack: 0.05, decay: 0.8, sustain: 0.3, release: 1.5 } }), -23).connect(mF); // z pomiaru: przy −16 −4,7, cel −12 (pod padami)
       const prog = [0, 5, 3, 6];
       let chordDeg = 0, beat = 0;
       const motif = new Motif(16, [0, 7], 0.35);
