@@ -688,7 +688,7 @@ const GENRES = {
   // b-moll / Des-dur, bas B♭1 i C#2, akordy zmieniają się co kilka sekund. Najpierw pod ?dev (B1946+35, 83,6 błysku/min).
   deepspace: {
     label: "Ambient", level: -3.5, /* przy −2 ze smyczkami +2,3 od mediany (przed smyczkami −6 dB); wcześniej: z pomiaru 11.12.2026: przy 0 +0,9 od mediany, przy −1 −0,2 (przed głośniejszym basem, +7 dB) */ pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
-    how: (psr) => `Deep space ambient. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, deep beat, and everything breathes in after it. Dark pads drift slowly through a wide reverb, a low wash of noise fills the space, and a low, humming bass glides through the melody written by the solar wind, which a soft, dark voice repeats in the middle. Distant chords murmur far behind and follow the wind too.`,
+    how: (psr) => `Deep space ambient. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, deep beat, and everything breathes in after it. Dark pads drift slowly through a wide reverb, a low wash of noise fills the space, and a low, humming bass glides through the melody written by the solar wind, which a soft, dark voice repeats in the middle. Far behind, the solar wind itself sings the chords: a soft noise tuned to the notes, purer when the wind is slow and breathier when it is fast.`,
     make(B) {
       const pumps = [];
       const pumped = (dest, depth) => { const g = new Tone.Gain(1).connect(dest); pumps.push([g, depth]); return g; };
@@ -721,8 +721,14 @@ const GENRES = {
       // Pady ze smyczków z próbek (autor, 11.12.2026: synteza „brzmi sztuczniej”, tło za podobne do B1541+09, który dostał
       // organy): wiolonczele grają tercję, kwintę i septymę, oktawę niżej (skrzypce z noną usunięte 11.12.2026); próbki 6 s, akord 2 takty (5,7 s). Wcześniej
       // piła z syntezy (przy −24,5 −5,0 względem stopy).
-      const pad = vol(sampler({ D3: "th-wiolonczela-D3", F3: "th-wiolonczela-F3", A3: "th-wiolonczela-A3", C4: "th-wiolonczela-C4", E4: "th-wiolonczela-E4", G4: "th-wiolonczela-G4" }, 3), -30).connect(padF); /* pomruki z tyłu: przy −28 −16,1, przy −24 −12,1; −6 dB (autor, 12.12.2026: „akordy i melodia znacznie ciszej”); */ // z pomiaru: przy −14 +1,8 względem stopy, przy −20 (oktawę niżej) −4,6; −3 dB (autor, 11.12.2026: „ciszej akordy”)
-      pad.attack = 1.2; pad.curve = "linear";
+      // Akordy: śpiewający szum (autor, 12.12.2026, z trzech pomysłów na „bardziej oryginalny dźwięk” wybrał ten; wcześniej
+      // wiolonczele z próbek): różowy szum przez cztery wąskie filtry nastrojone na nuty akordu, jak wiatr świszczący w rurach,
+      // ale w tonacji. Wiatr słoneczny gra akord dosłownie: wolny wiatr śpiewa czysto (wąskie filtry), szybki szumi (szersze),
+      // gęstość wyznacza, ile go jest. Przy zmianie akordu filtry płyną do nowych nut przez 2 s.
+      const pad = vol(new Tone.Noise("pink"), -6).start(); // poziom do pomiaru
+      const padSum = new Tone.Gain(14).connect(padF), padDens = new Tone.Volume(0).connect(padSum);
+      const bands = [0, 1, 2, 3].map(() => new Tone.Filter({ type: "bandpass", frequency: 200, Q: 40 }).connect(padDens));
+      bands.forEach((b) => pad.connect(b));
       // Tło: niski szum jak przestrzeń, wolno pływający filtr, cały w pogłosie i trochę wprost; też przysiada. Gęstość wiatru
       // wyznacza, ile go jest (autor, 11.12.2026: tło z danych, ale „nie zupełnie wyciąć”): od −5 do +3 dB wokół poziomu
       // z pomiaru, w skali logarytmicznej (0,5 → 15 p/cm³), zmiana przez 8 s.
@@ -742,7 +748,7 @@ const GENRES = {
       const motif = new Motif(16, [0, 7], 0.35);
       return {
         mix: { Melodia: melody, Akordy: pad, "Tło": noise, Bas: bass, Stopa: kick },
-        nodes: [kF, kick, bSat, bF, bLfo, bass, bGate, { releaseAll() { const now = Tone.now(); bGate.gain.cancelScheduledValues(now); bGate.gain.setTargetAtTime(0, now, 0.15); gateOpen = false; }, dispose() {} }, padDry, padHp, padCh, padF, padLfo, pad, nF, nHp, nLfo, nDens, noise, mF, melody, ...pumps.map(([g]) => g)],
+        nodes: [kF, kick, bSat, bF, bLfo, bass, bGate, { releaseAll() { const now = Tone.now(); bGate.gain.cancelScheduledValues(now); bGate.gain.setTargetAtTime(0, now, 0.15); gateOpen = false; }, dispose() {} }, padDry, padHp, padCh, padF, padLfo, pad, padSum, padDens, ...bands, nF, nHp, nLfo, nDens, noise, mF, melody, ...pumps.map(([g]) => g)],
         tun: [kick, bass, melody], // próbki smyczków bez strojenia w centach
         step(t, s, bar) {
           if (s === 0) Tone.Draw.schedule(() => vis.beat(), t);
@@ -754,9 +760,13 @@ const GENRES = {
           if (s === 0 && bar % 2 === 0) {
             const part = (bar / 2) % 4;
             chordDeg = windChord(part) ?? prog[part];
-            padLfo.min = 650 + E.bright() * 200; padLfo.max = 1150 + E.bright() * 500; // smyczki jaśniej niż piła
+            padLfo.min = 650 + E.bright() * 200; padLfo.max = 1150 + E.bright() * 500;
             const notes = [...chordDegs(chordDeg, 4), chordDeg + 8].map((d) => E.n(d, -1)), two = Tone.Time("2m").toSeconds();
-            if (pad.loaded) pad.triggerAttackRelease(notes.slice(1, 4).map((n) => Tone.Frequency(n).transpose(-12).toNote()), two * 0.95, t + 0.03, 0.5 + E.busy() * 0.2);
+            // Podstawa nisko, tercja, kwinta i septyma oktawę wyżej (w wąskim paśmie szum śpiewa wyraźniej trochę wyżej).
+            const sing = [E.n(chordDeg, -2), ...notes.slice(1, 4)], q = 55 - E.bright() * 30;
+            bands.forEach((b, k) => { b.frequency.rampTo(Tone.Frequency(sing[k]).toFrequency(), 2, t); b.Q.rampTo(q, 2, t); });
+            const dk = clamp(Math.log(Math.max(cur.dens, 0.1) / 0.5) / Math.log(30), 0, 1);
+            padDens.volume.rampTo(-5 + dk * 8, 6, t); void two;
             E.chord(notes, t);
           }
           if (s === 0 && bar % 4 === 3) motif.mutate(0.35);
