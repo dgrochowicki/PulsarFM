@@ -725,7 +725,7 @@ const GENRES = {
       // wiolonczele z próbek): różowy szum przez cztery wąskie filtry nastrojone na nuty akordu, jak wiatr świszczący w rurach,
       // ale w tonacji. Wiatr słoneczny gra akord dosłownie: wolny wiatr śpiewa czysto (wąskie filtry), szybki szumi (szersze),
       // gęstość wyznacza, ile go jest. Przy zmianie akordu filtry płyną do nowych nut przez 2 s.
-      const pad = vol(new Tone.Noise("pink"), -6).start(); // poziom do pomiaru
+      const pad = vol(new Tone.Noise("pink"), -30).start(); // z pomiaru: −24 dB, akordy ok. −18 względem stopy (pomruki z tyłu, autor)
       const padSum = new Tone.Gain(14).connect(padF), padDens = new Tone.Volume(0).connect(padSum);
       const bands = [0, 1, 2, 3].map(() => new Tone.Filter({ type: "bandpass", frequency: 200, Q: 40 }).connect(padDens));
       bands.forEach((b) => pad.connect(b));
