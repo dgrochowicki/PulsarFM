@@ -687,7 +687,7 @@ const GENRES = {
   // całość przysiada o 9–12 dB (pompowanie); 79% energii poniżej 250 Hz, 98% poniżej 500 Hz, nad 1 kHz prawie nic;
   // b-moll / Des-dur, bas B♭1 i C#2, akordy zmieniają się co kilka sekund. Najpierw pod ?dev (B1946+35, 83,6 błysku/min).
   deepspace: {
-    label: "Ambient", level: -3.5, /* przy −2 ze smyczkami +2,3 od mediany (przed smyczkami −6 dB); wcześniej: z pomiaru 11.12.2026: przy 0 +0,9 od mediany, przy −1 −0,2 (przed głośniejszym basem, +7 dB) */ pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
+    label: "Ambient", level: -4, /* 12.12.2026 ze śpiewającym szumem: przy −3,5 +0,7 od mediany; wcześniej przy −2 ze smyczkami +2,3 od mediany (przed smyczkami −6 dB); wcześniej: z pomiaru 11.12.2026: przy 0 +0,9 od mediany, przy −1 −0,2 (przed głośniejszym basem, +7 dB) */ pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
     how: (psr) => `Deep space ambient. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, deep beat, and everything breathes in after it. Dark pads drift slowly through a wide reverb, a low wash of noise fills the space, and a low, humming bass glides through the melody written by the solar wind, which a soft, dark voice repeats in the middle. Far behind, the solar wind itself sings the chords: a soft noise tuned to the notes, purer when the wind is slow and breathier when it is fast.`,
     make(B) {
       const pumps = [];
@@ -725,7 +725,7 @@ const GENRES = {
       // wiolonczele z próbek): różowy szum przez cztery wąskie filtry nastrojone na nuty akordu, jak wiatr świszczący w rurach,
       // ale w tonacji. Wiatr słoneczny gra akord dosłownie: wolny wiatr śpiewa czysto (wąskie filtry), szybki szumi (szersze),
       // gęstość wyznacza, ile go jest. Przy zmianie akordu filtry płyną do nowych nut przez 2 s.
-      const pad = vol(new Tone.Noise("pink"), -30).start(); // z pomiaru: −24 dB, akordy ok. −18 względem stopy (pomruki z tyłu, autor)
+      const pad = vol(new Tone.Noise("pink"), -35).start(); // z pomiaru (dwie rundy), akordy ok. −18 względem stopy (pomruki z tyłu, autor)
       const padSum = new Tone.Gain(14).connect(padF), padDens = new Tone.Volume(0).connect(padSum);
       const bands = [0, 1, 2, 3].map(() => new Tone.Filter({ type: "bandpass", frequency: 200, Q: 40 }).connect(padDens));
       bands.forEach((b) => pad.connect(b));
